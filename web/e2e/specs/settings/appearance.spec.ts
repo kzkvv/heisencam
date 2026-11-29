@@ -33,7 +33,9 @@ test("dark profile recolors navigation and persists @high @mobile", async ({
   const blackProfile = darkProfiles.getByRole("radio", { name: "Black" });
   await expect(blackProfile).toBeChecked();
   await blackProfile.press("ArrowRight");
-  await expect(darkProfiles.getByRole("radio", { name: "Blue" })).toBeChecked();
+  await expect(
+    darkProfiles.getByRole("radio", { name: "Blue (Classic)", exact: true }),
+  ).toBeChecked();
   await expect(shell).toHaveCSS("background-color", "rgb(4, 15, 42)");
 
   await page.reload();

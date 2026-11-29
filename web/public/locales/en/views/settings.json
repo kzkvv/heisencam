@@ -46,7 +46,8 @@
     "designProfiles": "Design profiles",
     "darkProfile": "Dark mode profile",
     "lightProfile": "Light mode profile",
-    "black": "Black"
+    "black": "Black",
+    "classicMark": "(Classic)"
   },
   "menuDot": {
     "overrideGlobal": "This section overrides the global configuration",

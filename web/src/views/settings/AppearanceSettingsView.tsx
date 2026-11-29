@@ -103,6 +103,9 @@ export default function AppearanceSettingsView() {
                     {scheme === "theme-default"
                       ? t("appearance.black")
                       : t(friendlyColorSchemeName(scheme), { ns: "common" })}
+                    {scheme === "theme-blue" && (
+                      <> {t("appearance.classicMark")}</>
+                    )}
                   </span>
                 </span>
               </Label>

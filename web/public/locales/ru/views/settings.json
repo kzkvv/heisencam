@@ -25,7 +25,8 @@
     "designProfiles": "Профили дизайна",
     "darkProfile": "Профиль тёмной темы",
     "lightProfile": "Профиль светлой темы",
-    "black": "Чёрный"
+    "black": "Чёрный",
+    "classicMark": "(Classic)"
   },
   "menu": {
     "cameras": "Настройки камеры",
