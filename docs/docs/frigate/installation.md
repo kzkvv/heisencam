@@ -7,8 +7,8 @@ import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/component
 
 ## HeisenCam Docker image
 
-Start with the <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</ReleaseLink>.
-The published image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
+Start with the [versioned Docker example](../guides/heisencam-demo.md#run-the-full-recorder).
+The published image supports AMD64 and ARM64.
 
 
 import ShmCalculator from '@site/src/components/ShmCalculator'
@@ -408,7 +408,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
+Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -450,7 +450,7 @@ Next, you should configure [hardware object detection](../configuration/object_d
 
 #### Setup
 
-The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> describes how to use a matching hardware image as a base.
+Use the Synaptics image <ReleaseImage variant="synaptics" />. For candidate builds, the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> describes how to use a matching hardware image as a base.
 
 Next, you need to grant docker permissions to access your hardware:
 

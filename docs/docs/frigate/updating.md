@@ -26,7 +26,7 @@ Run these commands from the example Compose directory to use <ReleaseImage />.
 ].join("\n")}
 </ReleaseCodeBlock>
 
-Check the camera wall, open a recent recording and inspect detector activity in System. Use the release image shown above to pin the version, or substitute its image digest to pin the exact build. A custom deployment can use that image reference directly in the service's `image` setting.
+Check the camera wall, open a recent recording and inspect detector activity in System. Substitute an image digest to pin the exact build. A custom deployment can use the digest reference directly in the service's `image` setting.
 
 ## Home Assistant
 

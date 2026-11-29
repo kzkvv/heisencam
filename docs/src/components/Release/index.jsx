@@ -3,6 +3,7 @@ import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDocsVersion } from "@docusaurus/plugin-content-docs/client";
 import CodeBlock from "@theme/CodeBlock";
+import { resolveHardwareImage } from "./image";
 
 export function useReleaseMetadata() {
   const { version } = useDocsVersion();
@@ -23,7 +24,10 @@ export function useReleaseTemplate() {
       .replaceAll("{ref}", ref)
       .replaceAll("{branch}", sourceName)
       .replaceAll("{encodedBranch}", encodeURIComponent(sourceName))
-      .replaceAll("{image}", image);
+      .replaceAll("{image}", image)
+      .replaceAll(/\{image-([a-z0-9-]+)\}/g, (_, variant) =>
+        resolveHardwareImage(image, variant)
+      );
 }
 
 export function ReleaseLink({ href, children }) {
@@ -40,7 +44,7 @@ export function ReleaseCodeBlock({ language, metastring, children }) {
   );
 }
 
-export function ReleaseImage() {
+export function ReleaseImage({ variant }) {
   const { image } = useReleaseMetadata();
-  return <code>{image}</code>;
+  return <code>{variant ? resolveHardwareImage(image, variant) : image}</code>;
 }

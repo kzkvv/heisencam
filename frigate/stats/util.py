@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+import re
 import shutil
 import time
 from json import JSONDecodeError
@@ -44,19 +45,33 @@ def get_latest_version(config: FrigateConfig) -> str:
     if not config.telemetry.version_check:
         return "disabled"
 
+    url = "https://api.github.com/repos/kzkvv/heisencam/releases?per_page=100"
     try:
-        request = requests.get(
-            "https://api.github.com/repos/kzkvv/heisencam/releases/latest",
-            timeout=10,
-        )
-        response = request.json()
+        while url:
+            request = requests.get(url, timeout=10)
+            if not request.ok:
+                break
+            releases = request.json()
+            if not isinstance(releases, list):
+                break
+            for release in releases:
+                if release.get("draft") or release.get("prerelease"):
+                    continue
+                tag = release.get("tag_name", "")
+                if not isinstance(tag, str) or not re.fullmatch(
+                    r"v[0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*", tag
+                ):
+                    continue
+                if any(
+                    asset.get("name") == "heisencam-images-ready.txt"
+                    and asset.get("state") == "uploaded"
+                    for asset in release.get("assets", [])
+                ):
+                    return tag[1:]
+            url = request.links.get("next", {}).get("url")
     except (RequestException, JSONDecodeError):
         return "unknown"
-
-    if request.ok and response and "tag_name" in response:
-        return str(response["tag_name"]).removeprefix("v")
-    else:
-        return "unknown"
+    return "unknown"
 
 
 def stats_init(
