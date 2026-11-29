@@ -6,6 +6,9 @@ from frigate.config import MotionConfig
 
 
 class MotionDetector(ABC):
+    # True when the most recent frame exceeded the configured motion skip threshold.
+    motion_skipped: bool = False
+
     @abstractmethod
     def __init__(
         self,

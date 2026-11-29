@@ -424,6 +424,26 @@ class CameraState:
             for c in self.callbacks["start"]:
                 c(self.name, new_obj, frame_name)
 
+            if (
+                object_type == "person"
+                and new_obj.obj_data["position_changes"] > 0
+                and new_obj.obj_data["frame_time"] == frame_time
+                and new_obj.obj_data.get("detector_evidence", True)
+                and len(new_obj.score_history) >= 2
+                and new_obj.compute_score()
+                >= self.camera_config.objects.filters[object_type].threshold
+            ):
+                # Use the retained history without counting this frame twice.
+                new_obj.update(
+                    frame_time,
+                    new_obj.obj_data,
+                    current_frame is not None,
+                    record_score=False,
+                )
+                for c in self.callbacks["update"]:
+                    c(self.name, new_obj, frame_name)
+                new_obj.last_published = frame_time
+
         for id in updated_ids:
             updated_obj = tracked_objects[id]
             thumb_update, significant_update, path_update, autotracker_update = (
@@ -635,6 +655,7 @@ class CameraState:
             # so we remove the label from the best objects
             if updated:
                 self.best_objects[object_type] = new_obj
+                new_obj.new_zone_entered = False
             else:
                 if object_type in self.best_objects:
                     self.best_objects.pop(object_type)
