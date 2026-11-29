@@ -26,7 +26,12 @@ export function DebugReplayConfigSheet({
   return (
     <PlatformAwareSheet
       trigger={
-        <Button variant="outline" size="sm" className="flex items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="flex items-center gap-2"
+          aria-label={t("page.configuration")}
+        >
           <LuSettings className="size-4" />
           <span className="hidden md:inline">{t("page.configuration")}</span>
         </Button>
