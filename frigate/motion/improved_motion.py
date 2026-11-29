@@ -52,6 +52,7 @@ class ImprovedMotionDetector(MotionDetector):
 
     def detect(self, frame: np.ndarray) -> list[tuple[int, int, int, int]]:
         motion_boxes: list[tuple[int, int, int, int]] = []
+        self.motion_skipped = False
 
         if not self.config.enabled:
             return motion_boxes
@@ -190,6 +191,7 @@ class ImprovedMotionDetector(MotionDetector):
         ):
             # force a recalibration so we transition to the new background
             self.calibrating = True
+            self.motion_skipped = True
             return []
 
         # once the motion is less than 5% and the number of contours is < 4, assume its calibrated
