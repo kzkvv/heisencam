@@ -9,6 +9,7 @@
     "motionTuner": "Motion Tuner - HeisenCam",
     "object": "Debug - HeisenCam",
     "general": "UI Settings - HeisenCam",
+    "appearance": "Appearance - HeisenCam",
     "globalConfig": "Global Configuration - HeisenCam",
     "cameraConfig": "Camera Configuration - HeisenCam",
     "frigatePlus": "Frigate+ Settings - HeisenCam",
@@ -40,6 +41,13 @@
       "profilePrefix": "{{profile}} profile: {{fields}}"
     }
   },
+  "appearance": {
+    "themeMode": "Theme mode",
+    "designProfiles": "Design profiles",
+    "darkProfile": "Dark mode profile",
+    "lightProfile": "Light mode profile",
+    "black": "Black"
+  },
   "menuDot": {
     "overrideGlobal": "This section overrides the global configuration",
     "overrideProfile": "This section is overridden by the {{profile}} profile",
@@ -53,6 +61,7 @@
     "cameras": "Camera configuration",
     "ui": "UI",
     "uiSettings": "UI settings",
+    "appearance": "Appearance",
     "profiles": "Profiles",
     "globalDetect": "Object detection",
     "globalRecording": "Recording",
