@@ -3,7 +3,7 @@ import { copyFileSync, readFileSync } from "node:fs";
 
 const release = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
 if (!/^\d{4}\.([1-9]|1[0-2])\.[1-9]\d*$/.test(release)) {
-  throw new Error("Expected a calendar version in the root VERSION file.");
+  throw new Error("Expected a stable calendar version in the root VERSION file.");
 }
 
 const releases = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8"));
