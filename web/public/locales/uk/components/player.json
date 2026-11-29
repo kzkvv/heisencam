@@ -32,7 +32,7 @@
   },
   "noPreviewFound": "Попередній перегляд не знайдені",
   "submitFrigatePlus": {
-    "title": "Відправити це зображення Hosted Models?",
+    "title": "Відправити це зображення Frigate+?",
     "submit": "Посилати",
     "previewError": "Не вдалося завантажити прев'ю. Запис може бути наразі недоступним."
   },
@@ -43,10 +43,10 @@
   "cameraDisabled": "Камера вимкнена",
   "toast": {
     "success": {
-      "submittedFrigatePlus": "Зображення успішно завантажено до Hosted Models"
+      "submittedFrigatePlus": "Зображення успішно завантажено до Frigate+"
     },
     "error": {
-      "submitFrigatePlusFailed": "Не вдалося надіслати фрейм Hosted Models"
+      "submitFrigatePlusFailed": "Не вдалося надіслати фрейм Frigate+"
     }
   },
   "cameraOff": "Камера вимкнена"

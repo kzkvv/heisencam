@@ -399,6 +399,7 @@ def clear_and_unlink(file: Path, missing_ok: bool = True) -> None:
         raise FileNotFoundError()
 
     # Truncate before unlinking to release disk space held by readers.
+    # https://github.com/blakeblackshear/frigate/issues/4769
     with open(file, "w"):
         pass
 

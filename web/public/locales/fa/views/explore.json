@@ -205,8 +205,8 @@
       "label": "رونویسی"
     },
     "submitToPlus": {
-      "aria": "ارسال به HeisenCam Plus",
-      "label": "ارسال به Hosted Models"
+      "aria": "ارسال به Frigate Plus",
+      "label": "ارسال به Frigate+"
     },
     "viewInHistory": {
       "label": "مشاهده در تاریخچه",

@@ -8,7 +8,7 @@
     "motionTuner": "移動調校器 - HeisenCam",
     "object": "除錯 - HeisenCam",
     "general": "介面設定 - HeisenCam",
-    "frigatePlus": "Hosted Models 設定 - HeisenCam",
+    "frigatePlus": "Frigate+ 設定 - HeisenCam",
     "notifications": "通知設定 - HeisenCam",
     "enrichments": "進階功能設定 - HeisenCam",
     "cameraManagement": "管理鏡頭 - HeisenCam",
@@ -23,7 +23,7 @@
     "debug": "除錯",
     "users": "用戶",
     "notifications": "通知",
-    "frigateplus": "Hosted Models",
+    "frigateplus": "Frigate+",
     "enrichments": "進階功能",
     "triggers": "觸發器",
     "roles": "角色",
@@ -658,12 +658,12 @@
     "unsavedChanges": "通知設定更改尚未儲存"
   },
   "frigatePlus": {
-    "title": "Hosted Models設定",
+    "title": "Frigate+設定",
     "apiKey": {
-      "title": "Hosted Models API金鑰",
+      "title": "Frigate+ API金鑰",
       "validated": "已偵測並驗證Hosted Models API金鑰",
       "notValidated": "未偵測到Hosted Models API金鑰或驗證失敗",
-      "desc": "Hosted Models API金鑰可啟用與Hosted Models服務的整合功能。",
+      "desc": "Frigate+ API金鑰可啟用與Hosted Models服務的整合功能。",
       "plusLink": "了解更多Hosted Models資料"
     },
     "snapshotConfig": {
@@ -696,10 +696,10 @@
     },
     "toast": {
       "error": "儲存設定變更失敗：{{errorMessage}}",
-      "success": "Hosted Models設定已儲存。請重新啟動HeisenCam以套用更改。"
+      "success": "Frigate+設定已儲存。請重新啟動HeisenCam以套用更改。"
     },
     "restart_required": "需要重新啟動（已更改Hosted Models模型）",
-    "unsavedChanges": "Hosted Models 設定更改尚未儲存"
+    "unsavedChanges": "Frigate+ 設定更改尚未儲存"
   },
   "enrichments": {
     "faceRecognition": {

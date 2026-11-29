@@ -2,7 +2,7 @@
   "noRecordingsFoundForThisTime": "Не найдено ни одной записи",
   "noPreviewFound": "Предпросмотр не найден",
   "submitFrigatePlus": {
-    "title": "Отправить этот кадр в Облачные модели?",
+    "title": "Отправить этот кадр в Frigate+?",
     "submit": "Отправить"
   },
   "noPreviewFoundFor": "Не найдено предпросмотра для {{cameraName}}",
@@ -42,10 +42,10 @@
   },
   "toast": {
     "error": {
-      "submitFrigatePlusFailed": "Не удалось отправить кадр в Облачные модели"
+      "submitFrigatePlusFailed": "Не удалось отправить кадр в Frigate+"
     },
     "success": {
-      "submittedFrigatePlus": "Кадр успешно загружен в Облачные модели"
+      "submittedFrigatePlus": "Кадр успешно загружен в Frigate+"
     }
   }
 }

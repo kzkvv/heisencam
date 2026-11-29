@@ -216,6 +216,8 @@ services:
               capabilities: [gpu]
 ```
 
+To select a specific GPU on a multi-GPU host, replace `count: 1` with `device_ids: ["0"]`. Use `nvidia-smi` to find the device ID.
+
 #### Docker Run CLI - Nvidia GPU
 
 ```bash {4}

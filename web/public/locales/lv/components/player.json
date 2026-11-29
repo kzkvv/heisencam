@@ -3,7 +3,7 @@
   "noPreviewFound": "Priekšskatījums nav atrasts",
   "noPreviewFoundFor": "{{cameraName}} nav atrasts priekšskatījums",
   "submitFrigatePlus": {
-    "title": "Nosūtīt šo kadru uz Hosted Models?",
+    "title": "Nosūtīt šo kadru uz Frigate+?",
     "submit": "Iesniegt",
     "previewError": "Nevar ielādēt atēla priekškatījumu. Ieraksts var nebūt pieejams, šōbrīd."
   },
@@ -43,10 +43,10 @@
   },
   "toast": {
     "success": {
-      "submittedFrigatePlus": "Kadrs veiksmīgi iesniegts pakalpojumam Hosted Models"
+      "submittedFrigatePlus": "Kadrs veiksmīgi iesniegts pakalpojumam Frigate+"
     },
     "error": {
-      "submitFrigatePlusFailed": "Neizdevās iesniegt kadru Hosted Models"
+      "submitFrigatePlusFailed": "Neizdevās iesniegt kadru Frigate+"
     }
   },
   "cameraOff": "Kamera ir izslēgta"

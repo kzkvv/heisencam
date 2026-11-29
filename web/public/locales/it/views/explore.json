@@ -198,8 +198,8 @@
       "aria": "Trova oggetti tracciati simili"
     },
     "submitToPlus": {
-      "label": "Invia a Hosted Models",
-      "aria": "Invia a HeisenCam Plus"
+      "label": "Invia a Frigate+",
+      "aria": "Invia a Frigate Plus"
     },
     "addTrigger": {
       "label": "Aggiungi attivatore",

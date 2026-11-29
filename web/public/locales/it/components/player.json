@@ -3,7 +3,7 @@
   "noRecordingsFoundForThisTime": "Nessuna registrazione trovata per questo intervallo",
   "noPreviewFoundFor": "Nessuna anteprima trovata per {{cameraName}}",
   "submitFrigatePlus": {
-    "title": "Vuoi inviare questo fotogramma a Hosted Models?",
+    "title": "Vuoi inviare questo fotogramma a Frigate+?",
     "submit": "Invia",
     "previewError": "Impossibile caricare l'anteprima dell'istantanea. La registrazione potrebbe non essere disponibile al momento."
   },
@@ -42,10 +42,10 @@
   },
   "toast": {
     "success": {
-      "submittedFrigatePlus": "Fotogramma inviato correttamente a Hosted Models"
+      "submittedFrigatePlus": "Fotogramma inviato correttamente a Frigate+"
     },
     "error": {
-      "submitFrigatePlusFailed": "Impossibile inviare il fotogramma a Hosted Models"
+      "submitFrigatePlusFailed": "Impossibile inviare il fotogramma a Frigate+"
     }
   },
   "cameraDisabled": "La telecamera è disabilita",

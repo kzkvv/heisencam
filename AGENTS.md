@@ -447,3 +447,4 @@ Always conform new and refactored code to the existing coding style in the proje
 
 - Documentation: https://docs.heisen.cam
 - Main Repository: https://github.com/kzkvv/heisencam
+- Home Assistant integration: https://docs.heisen.cam/integrations/home-assistant/

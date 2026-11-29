@@ -9,6 +9,8 @@ import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/component
 
 Each verified build publishes images for AMD64 and ARM64. System → General displays the build channel and commit when provided by the image. The `/api/version` response keeps the existing integration format.
 
+See the [upstream 0.18.3 release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) for the changes included in the base release.
+
 ## Before you begin
 
 Record your current image digest, configuration file, model selection and volume locations. Back up the database using SQLite's backup operation, or stop the recorder before copying its database files. Test an upgrade against copies of both the configuration and the database before switching a recorder that holds important footage.

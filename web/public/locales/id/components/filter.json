@@ -51,7 +51,7 @@
     "hasSnapshot": "Memiliki Cuplikan",
     "hasVideoClip": "Memiliki Klip Video",
     "submittedToFrigatePlus": {
-      "label": "Dikirim ke Hosted Models"
+      "label": "Dikirim ke Frigate+"
     }
   },
   "cameras": {

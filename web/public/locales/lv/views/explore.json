@@ -20,8 +20,8 @@
       "aria": "Atrast līdzīgus izsekotos priekšmetus"
     },
     "submitToPlus": {
-      "label": "Iesniegt Hosted Models",
-      "aria": "Iesniegt HeisenCam Plus"
+      "label": "Iesniegt Frigate+",
+      "aria": "Iesniegt Frigate Plus"
     },
     "viewInHistory": {
       "label": "Atrast vēsturē"

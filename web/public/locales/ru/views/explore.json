@@ -191,8 +191,8 @@
       "aria": "Найти похожие отслеживаемые объекты"
     },
     "submitToPlus": {
-      "label": "Отправить в Облачные модели",
-      "aria": "Отправить в HeisenCam Plus"
+      "label": "Отправить в Frigate+",
+      "aria": "Отправить в Frigate Plus"
     },
     "viewInHistory": {
       "label": "Посмотреть в Истории",

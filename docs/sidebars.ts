@@ -149,7 +149,7 @@ const sidebars: SidebarsConfig = {
           type: "generated-index",
           title: "HeisenCam HTTP API",
           description: "HTTP API",
-          slug: "/integrations/api/http-api",
+          slug: "/integrations/api/frigate-http-api",
         },
         items: frigateHttpApiSidebar,
       },

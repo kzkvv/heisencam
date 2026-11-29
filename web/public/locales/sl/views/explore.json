@@ -123,8 +123,8 @@
       "label": "Najdi podobne"
     },
     "submitToPlus": {
-      "label": "Pošlji v Hosted Models",
-      "aria": "Pošlji v HeisenCam Plus"
+      "label": "Pošlji v Frigate+",
+      "aria": "Pošlji v Frigate Plus"
     },
     "viewInHistory": {
       "label": "Ogled v zgodovini",

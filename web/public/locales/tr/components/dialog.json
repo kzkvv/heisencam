@@ -18,25 +18,25 @@
         "true": {
           "true_one": "Bu bir {{label}}",
           "true_other": "Bu bir {{label}}",
-          "label": "Hosted Models için bu etiketi onaylayın"
+          "label": "Frigate+ için bu etiketi onaylayın"
         },
         "false": {
-          "label": "Bu etiketi Hosted Models için onaylamaktan vazgeç",
+          "label": "Bu etiketi Frigate+ için onaylamaktan vazgeç",
           "false_one": "Bu bir {{label}} değil",
           "false_other": "Bu bir {{label}} değil"
         },
         "question": {
           "ask_an": "Bu nesne bir <code>{{label}}</code> nesnesi mi?",
-          "label": "Bu etiketi Hosted Models için onaylayın",
+          "label": "Bu etiketi Frigate+ için onaylayın",
           "ask_a": "Bu nesne bir <code>{{label}}</code> mi?",
           "ask_full": "Bu nesne bir <code>{{untranslatedLabel}}</code> ({{translatedLabel}}) nesnesi mi?"
         },
         "toast": {
-          "error": "Hosted Models'a gönderilemedi. Lütfen ağ bağlantınızı kontrol edin ve tekrar deneyin."
+          "error": "Frigate+'a gönderilemedi. Lütfen ağ bağlantınızı kontrol edin ve tekrar deneyin."
         }
       },
       "submitToPlus": {
-        "label": "Hosted Models'ya Gönder",
+        "label": "Frigate+'ya Gönder",
         "desc": "Görülmesini istemediğiniz yerlerdeki nesneler yanlış pozitif değildir. Bunları yanlış pozitif olarak göndermek modeli yanıltacaktır."
       }
     },
