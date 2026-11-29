@@ -1,0 +1,64 @@
+---
+id: get-export-cases-cases-get
+title: "Get export cases"
+description: "**Access:** Any authenticated user."
+sidebar_label: "Get export cases"
+hide_title: true
+hide_table_of_contents: true
+api: eJy1VVFv20YM/isEX9IGiu0O2IvejKwNumHLsCTYg2sEZ4m2rjndKXdUYsPQfx94JyWy3Q4F2vpBlk4kP/LTR3KPrDYB8wW+3zbOMy4zLCkUXjesncUcz8/nRUEh5OfnMLc7UC1XZFkXiqmENpCffLKf7BVxAGUMUIwDhQoUYO1dDVwRlIrVSgWaYIauIa8k+scSc9wQ3yef++jTXzfEmKGn0DgbKGC+x19mM/k7TO+mjdmtWwP/9MaYYeEsk2UxV01jJFnt7PRzEJ89hqKiWskd7xrCHJX3aocZaqY6YjVesmSdkHU5sg3std1ghqzZyMHHEo9Ju7P6sSXQpTC11uRh7XwkYkQPdhlaVdP/xf5L3h9H/+A12dLsQLzBrb8U+MBjj8rurteYL46RuuzlxLbGYLd8xf5tFOI4het4owyMjr+SSeFJpHKveFSobesV+VGhl8kK5vwlMrfAuqbAqm7guSJ7jAPPKkAPJJhtU34D5l2y+h5MowJDj4Zdlw1YbvWZiqTgx1Z7KqXFtAjFpi86YuUg3RH/qSMvVaA/XUnmJMd4Cp4aT0F0ZjegIGi7MQd5ToSQIebQI3BFDAkALmOrpusVMXbyyzBQ0XrNu6iatdcbxXQXyM9brjBfLEUq24uhvgvvIoCy0ke0ZbJBOxui9wPtMD8xzvBJmXZwknA1ceX6oYAZNkqQcBonAkpG/ol8Ctl6gzlWzE0+nRpXKFO5wPmvs9m7qWp0DDdUcCPtnjq5r2Ne1tqmQl5nQKP/oDgEhNzCuQdNw/fKB8d7dg902g7zg6EYKEjt8Fy5QOApOPNEJUjRoAOcKUE/m8BtRS+2OoBobWV0qKiEJ62i3n7/9xZSKqBDaKmE1Q7+vr65halxG20zcD4aN95t03CGilRJPsAbT7VjupAZDVPonySLt0nQH1JN4FsbYEWVtiUoO57woilPQjolhCimEzH8GA5PlsvAzZvI3NmTpmfyZ1JxpTcV+bfZD+fsO3jppOq1i2z03SYSJx9SfbPJu8lM6Gtc4FrFsdwTI8043pvH3OxfF9pP2Mf9t2Pa8rQxSts4QaW/9n0LLjCltcxQukwO9ntxv/Om6+T4sSUvk2IpTe21Wkn9i2WXYWJ2NAYk/YbH3X+8oQ9GwdX7W8xQnejsIeqsvxkttjSAhtjHkkspyHW0+Q5d9vuk4q57sU+vvurRlzhYC4HLruv+A6x+P80=
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Get export cases"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/cases"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Any authenticated user.
+
+Gets all export cases from the database.
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"type":"array","items":{"properties":{"id":{"type":"string","title":"Id","description":"Unique identifier for the export case"},"name":{"type":"string","title":"Name","description":"Friendly name of the export case"},"description":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Description","description":"Optional description of the export case"},"created_at":{"type":"number","title":"Created At","description":"Unix timestamp when the export case was created"},"updated_at":{"type":"number","title":"Updated At","description":"Unix timestamp when the export case was last updated"}},"type":"object","required":["id","name","created_at","updated_at"],"title":"ExportCaseModel","description":"Model representing a single export case."},"title":"Response Get Export Cases Cases Get"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

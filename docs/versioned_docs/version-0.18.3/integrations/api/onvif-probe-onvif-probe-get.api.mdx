@@ -1,0 +1,72 @@
+---
+id: onvif-probe-onvif-probe-get
+title: "Probe ONVIF device"
+description: "**Access:** Admin role required."
+sidebar_label: "Probe ONVIF device"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVt9v2zYQ/lcO95I4YGw32IBCb8HWbtmvpo3TPaRGQEtniw1FqiTlRDD0vw9HSbYcL0OC5nEviSwd7+77ePfdbTDIlcfkBn+SBTmJc4EZ+dSpMihrMMGTk/M0Je+TkxM4zwplwFlN4OhbpRxl4y/mi7l0dkEgDXz46/PFe8horVKCYCGjQK5QhiCVpVworYIiD9JkYGMAqXUNgXwAuZZKy4Um8MGRLOD604Ufw8eKXA2ldLLwCeTWBzjuY48ElNYFOM5oKSsd4O10JKDy5IwsSEApvb+3LhNthOOFtZqkGQmQVchvQ10SHC+kVylYB5lakQ8Cemfxw2iMAm1JTnK2FxkmaM1aLW9Lhnw7fF5RQIExU0bNpG6QE8EEOW8UqJjQb4wIBfYoMFlK7UmgT3MqJCYb5MwwQR+cMisUGFTQ/OJXdtM0YuuX4b/crzKBVuSQrzpixeTtdBflkp0Oo/SMfgeCbSAcwLnu/e5B6i7ttYNd9n6HwbguXh6oq6NhpM60DzajRxe1LbhXgRVLc4DtvAo5zNi8aebs05fWePLs5Ww65X/7TX1VxZ5eVho+dcYoMLUmkAlsLstSqzQW/eSr5zObXWZN0zQCfzg7O3T8WWqVxWPwzjnrXuAVS8eNxgLR+g1SaX5SgQp/aKBtuvdVmvrDMjbdPnF8C48Kv5k3on8nnZP1gMs/bJsgNgILv/qvdvyTvJcrwq2zp00jGf0VbWPbxVdKw14V3ERcbejObr5zs6O3ZfdpGD+39P1bsK2azGaXBw7bu/WUVk6FOtK5dGolA0Xx50rD5GbOZfZw2qd9yiOBk2ATFEgPgYxX1rQieEc1JgfmAtdSV7tj7LKgkFsW2V5MORpOosxOoswiJ+fWvb5WTrO8hlAmk4m2qdQstcmP0+mbiSxVdNqDueJKa2vnENL26mSpfqe6b9PU2jvFQbs+7g7eBntHrQAMq59dkQlc4pSBJ88cwH1uPQ9Mb/WasnZ8Kg9HEfbRGGY5bW2VB/JBLrTyOWWwVhJCTvDb3zNoUwHlfUUZLGq4/HA1g4m2K2UEDzA2Lp19qON4g5xkRs7zuCxsoFNWcZhA94uzGMF9Tgbet5jAVcbDgnJlMp7lcgdGmRU4YtKpjTDmyuu4YBV/TQ5NPQw94PE4Mne0VnRP7ogR52qVkxuJV+fsO3hpGPXSRja6RuNSJ+dbfNPxm/GU6SutD4WMGtgR065Rwx3qMTubnZr+v5htlS3QQ5iUWqoo2lESNp123LTrGmtJVI+5aHex5AY3m4X0dO100/DrdiCzpmTKM9zdSG71q9vhetGKc+UJ024te47pYLd6lufddvQc826/eY7pcEPZ2c/5h1N8IMq+wLZFBrrOVVgOoxxM+T1l/+XdDEWMti8Yd1EwuofBFJemHvh+rB1tCvx3MOb3j2w2rRw1zda+/fTkiQ5ibx1nU9M0/wCtLoH3
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Probe ONVIF device"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/onvif/probe"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Probe an ONVIF device to determine capabilities and optionally test available stream URIs. Query params: host (required), port (default 80), username, password, test (boolean), auth_type (basic or digest, default basic).
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"host","in":"query","required":false,"schema":{"type":"string","title":"Host"}},{"name":"port","in":"query","required":false,"schema":{"type":"integer","default":80,"title":"Port"}},{"name":"username","in":"query","required":false,"schema":{"type":"string","default":"","title":"Username"}},{"name":"password","in":"query","required":false,"schema":{"type":"string","default":"","title":"Password"}},{"name":"test","in":"query","required":false,"schema":{"type":"boolean","default":false,"title":"Test"}},{"name":"auth_type","in":"query","required":false,"schema":{"type":"string","default":"basic","title":"Auth Type"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

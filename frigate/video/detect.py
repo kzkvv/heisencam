@@ -227,6 +227,8 @@ def process_frames(
     stationary_frame_counter = 0
     idle_frames = 0
     idle_tile = 0
+    calibration_scan_budget = 0
+    was_calibrating = False
     camera_enabled = True
 
     region_min_size = get_min_region_size(model_config)
@@ -312,6 +314,10 @@ def process_frames(
 
         # look for motion if enabled
         motion_boxes = motion_detector.detect(frame)
+        calibrating = motion_detector.is_calibrating()
+        if calibrating and not was_calibrating:
+            calibration_scan_budget = 2 * len(idle_tiles)
+        was_calibrating = calibrating
 
         regions = []
         consolidated_detections = []
@@ -341,7 +347,7 @@ def process_frames(
                     # and it doesn't overlap with any current motion boxes when not calibrating
                     and not intersects_any(
                         obj["box"],
-                        [] if motion_detector.is_calibrating() else motion_boxes,
+                        [] if calibrating else motion_boxes,
                     )
                 ]
 
@@ -372,7 +378,8 @@ def process_frames(
             # only add in the motion boxes when not calibrating and a ptz is not moving via autotracking
             # the ptz timestamps are only maintained while autotracking is on, so gate
             # on the metric rather than trusting them to be reset otherwise
-            ptz_moving = ptz_metrics.autotracker_enabled.value and (
+            ptz_autotracking = ptz_metrics.autotracker_enabled.value
+            ptz_moving = ptz_autotracking and (
                 ptz_moving_at_frame_time(
                     frame_time,
                     ptz_metrics.start_time.value,
@@ -380,7 +387,7 @@ def process_frames(
                 )
             )
 
-            if not motion_detector.is_calibrating() and not ptz_moving:
+            if not calibrating and not ptz_moving:
                 # find motion boxes that are not inside tracked object regions
                 standalone_motion_boxes = [
                     b for b in motion_boxes if not inside_any(b, regions)
@@ -412,14 +419,23 @@ def process_frames(
                     regions.append(region)
                 startup_scan = False
 
+            # The watchdog can set a stop time even while the motor reports motion.
+            if (
+                calibrating
+                and calibration_scan_budget
+                and not regions
+                and not ptz_moving
+                and (not ptz_autotracking or ptz_metrics.motor_stopped.is_set())
+                and camera_config.motion.enabled
+                and not motion_detector.motion_skipped
+            ):
+                regions.append(idle_tiles[idle_tile])
+                idle_tile = (idle_tile + 1) % len(idle_tiles)
+                calibration_scan_budget -= 1
+
             # Scan independent of motion when the detector is otherwise idle.
             idle_interval = camera_config.detect.idle_scan_interval
-            if (
-                idle_interval
-                and not regions
-                and not motion_detector.is_calibrating()
-                and not ptz_moving
-            ):
+            if idle_interval and not regions and not calibrating and not ptz_moving:
                 idle_frames += 1
                 if idle_frames >= idle_interval:
                     regions.append(idle_tiles[idle_tile])

@@ -1,0 +1,75 @@
+---
+id: create-face-faces-name-create-post
+title: "Create a new face name"
+description: "**Access:** Admin role required."
+sidebar_label: "Create a new face name"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVsly2zgQ/ZUuXLwULSmumQtvrsy+JWUrMwdbpYLIFokYAhg0aFth8d9TDYASZY0zW45zoSjyoZfX3a/ZCS8rEvmteK0lkVqrQnpljVhkokQqnGrC31ycn18VBRLl5+dwVW6UAWc1gsMPrXJYTu7MnXntUHokkGDwEdZWl+hgbR1IWMsCwcgNgjLgawwPCErlsPDWbSd3BgBgXisCRdASluAtWFdJoz5GOHgnlVGmArWRFdIE5slQskxA0iivPmIJ0pTRJDXBk3QcbKNlgSU8Kl9Da0p0VFjHlq7Rt85w6NSGPGGDRLJC4PANoHPWgVpHm8Gnw8JW7M4adm2sBzRypbGciEzYBl2g8sdS5KIIzCz5XLjQcskhL5fpRWPJi0w00skNenRckk4wROTxJxOKy9BIX4tMDLSL3LsWM0FFjRsp8k74bcNnyDtlKpEJr7zmB7+xkb5f8FlqrCEkhl/OZvxzWOubSMG61XCdwCIThTUejWe4bBqdOmX6nvhMNwqhcZy8V9FD4nMU28pajdKMgksORZ+JRPvnUvk1Qfo+GzB29R4Lf0DM7c7z3uhib+R7NOhUscuv79ncV5eXx3T8LrUqQ7LwLbfBv+eiRC+V5jvlcUPHAG2Lg7fSbN+sQy8cktFnuyfKeKzQiX6xp0M6J7cjxn6xaayZYKr+FrmDsZehgQyY89u/KgXnFV0n3KgSe3ojuy+n8U2k78+cDZAf5vO3RwZjbQmL1im/DXSunaqkx6BkV62vRX674OF4uhjCvmB94yAYIjKBTx4NKWvibN7jVuRH8Ew8SN3uj7HJDfrasgjshpzdiWnQgWnH091Pow4IjtI9DPPfOi1yUXvf5NOptoXUtSWffz2bvZrKRgXrQ1Y33HKxiY5z29VQNupn3A5iUlh7r9hpEpp0cOntPXLKh2PAptB47nUsgZCYDHisLbEWktUPWMaloAhOQv4nUaIHrCJA8nKlFdVYwoOSYRX89MccYiigiFosYbWFt29u5jDVtlImYw1mcOPs0xZk62uoUbJ6w6nDjfV40RI6mEL6x1GcwWONBr6LOYFrDcEKa2V4NwQjKRleKA6ZdIweJtyCiYt3hO5Lcmi2Y9cjHk8DcycPCh/RnXDGtapqdGfZF+fsP/DSc9ZrG9hIE8c9j45ifrPJq8mM6eNe38gghomY+HEwfBsMS/s5Q91eWv//5PiHnxypPz0++WmjpQpyHzSkS6JzKwIHIhN5Ij/pziITLC2M6LqVJHzndN/z4w8tOpbMBUubU+wsaFOpKDgW+Vpqws+U8fQ6FewMXgpymCyzHSmoyJLIhlDDeosdPNJfbpDGj2X3+TY+UGAeEJEJeTTQ92Gg081o3R5G9Hy2Ywx8He3jwyNdF+Wi73f4+OrFEynHAR2WSN/3nwB/twau
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Create a new face name"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/{name}/create"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Creates a new folder for a face name in the faces directory.
+    This is used to organize face training images. The face name is sanitized and
+    spaces are replaced with underscores. Returns a success message or an error if
+    face recognition is not enabled.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

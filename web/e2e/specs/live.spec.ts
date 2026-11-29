@@ -242,13 +242,13 @@ test.describe("Live PTZ preset dropdown @critical", () => {
 });
 
 test.describe("Live mobile layout @critical @mobile", () => {
-  test("mobile dashboard has no sidebar and renders cameras", async ({
+  test("mobile dashboard renders cameras and a navigation button", async ({
     frigateApp,
   }) => {
     test.skip(!frigateApp.isMobile, "Mobile-only");
     await frigateApp.goto("/");
-    await expect(frigateApp.page.locator("aside")).toHaveCount(0);
     const live = new LivePage(frigateApp.page, false);
+    await expect(live.mobileNavigationButton).toBeVisible();
     await expect(live.cameraCard("front_door")).toBeVisible({
       timeout: 10_000,
     });

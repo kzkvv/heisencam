@@ -1,0 +1,73 @@
+---
+id: update-trigger-embedding-trigger-embedding-camera-name-name-put
+title: "Update trigger embedding"
+description: "**Access:** Admin role required."
+sidebar_label: "Update trigger embedding"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVttu4zYQ/ZXBvOQCxXaC7ove0t0UvW+QOO1DYhi0NLa4kUgtSSUxBP37YkjKluMkxaJBgb5EDjmXM4fDM2zRiZXF9BYvHkg5i7MEc7KZkbWTWmGKx8fnWUbWpsfHcJ5XUoHRJYGhr400lI/u1J26qXPhyIIAZ+RqRQaoWlCeS7WCpTYgwNaUyaXMeoPRnQIAuCLXGMWOtvFZoCJrxYqAvRSQMdqAXIIraBNbWlDawVI3Kh9hgromIxjtLzmm2Hgs82g83wB5YWWeiYqMmCtR0XweP3XjMMFaGFGRI8PctMhbmOLAHhOUTE8tXIEJ9nRg6kxDCdqsoEpg2qJb1+xqnZFqhQk66Upe+OhjwZ8cq+uSTY53CR6jzoIvWfejztfs8DxUppUj5XhL1HUpM0/k+Ivls28HmWrDNDtJdpt3Pz+ppuJmckVTLZSQJe6202wLcRqOY8oRugRz4d6s6BPvdwm6wpAtdJkPjFVTLchggpV4khUjOE2wkir8ngxybpwZ1lI0pcN0MvrQceAQSy++UOZ2SL8NexHjfgkXfUN5kruOoxmytVY2sHU2mfBn915dh4ZfNiVcRWP8jvN4DrfH1MeCcCchYoQNyBdWBq0IED+XjYul/HB2to/+L1HK3GODC76j3wN9t5VyctwnaYvSUWX3DUqd7ewKtf689Ldyt1f4DsUVqRytyGA32x6sMEasB0T9rgNAbqrKrt7qvT+CJuEm2OumngwITf0PTcV1hdTRbtBZW3oDu6+X8SnQ91Ky3uTn6fRyL2A4W0tZY6RbezqXRq6EIy/y540rML2dsYQ8nfSwT1j6GQSb8HV/cqSs1Cqo5D2tMd0zT/BBlM3WjUNW5ArNat2rLWfDcZTo8Uaix+1Acrtx6z/IuM1Dr82NKTHFwrk6HY9LnYmy0NalHyaT07Gopc/X13nNTRjaar/azamKWv5G616EM63vJZcRBTo6zp2+J4XPxyWHIuW4+ykHS5bpgcdCW56ZVpcPlIcJKi0ceEYORjAtaGMrLZB1YlFKW1AOD1L46ffr31MIUEBa21AOizVcfr6ewrjUK6kSHplsXBv9tAbRuAIKEjkZC4eGKu3opLFkYAzxP0ZxBI8FKfgp1ASmURYWVEiV8/gV22JYJwwx6RQyjLgpIxc3lsx7cqjWw9QDHg89cwcPkh7JHHDFhVwVZI6Sd+fsX/DSJciqd7UdvRdPoqrLoXLsTEg/+wZisp1xPJyYw6X2vvFG850iYwNbk9HpaMKHUWvrKuHFNtIcZ8Deo+w54+1WvP8H772eQXpy47oU0ku4V4E2KsktRl/WqEHR6e4DLvXfWYIsGOzVtgth6caUXcfLXxsyLI0zljAjxYLJv20xl5Z/55guRWnpDTIPryJtR/Aa8P6+qPVAKTGJYjoEzAPuP0wdcvIEDVdiIPEfQ5aTaXgXbfT9+dhnxMGDe6p2b9oOx8LlzRQTXMRHa6VzdjHikUeoeAwotS/aa7lfa7EUatXwoE4xhOSbKPZ06d7rUvwxeEfs8vBcokId/Hfw0Nh1adugel23sQ9br3pEZntrPx27rvsGbjuujA==
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Update trigger embedding"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/trigger/embedding/{camera_name}/{name}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Updates a trigger embedding for a specific trigger.
+    Returns a success message or an error if the trigger is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"camera_name","in":"path","required":true,"schema":{"type":"string","title":"Camera Name"}},{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"type":{"type":"string","enum":["thumbnail","description"],"title":"TriggerType"},"data":{"type":"string","title":"Data"},"threshold":{"type":"number","maximum":1,"minimum":0,"title":"Threshold","default":0.5}},"type":"object","required":["type","data"],"title":"TriggerEmbeddingBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"type":"object","title":"Response Update Trigger Embedding Trigger Embedding Camera Name   Name  Put"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

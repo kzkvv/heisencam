@@ -1,0 +1,70 @@
+---
+id: set-not-reviewed-review-review-id-viewed-delete
+title: "Set Not Reviewed"
+description: "**Access:** Authenticated user with access to the referenced camera."
+sidebar_label: "Set Not Reviewed"
+hide_title: true
+hide_table_of_contents: true
+api: eJytld9v2zYQx/8V4l7yA4rlBtuL3gI027p1a5G424NhGLR0tthIpEqekgiC/vfiSMqW66UbtrxYsni8+96Hd8ceSO4cZEu4w0eFT7BKwDRoJSmj3xWQgUNaa0Nr69exiC/r8amK9TquFFghISTQSCtrJLTsuQcta4QM9hsgAaUhg0ZSCQlY/NIqiwVkZFtMwOUl1hKyHqhreKMjq/QOEiBFFX8IWsW7AoZhxQ5cY7RDx3uu53N+FOhyqxpOAzK4b/Mcndu2lbiLxpBAbjShJjaXTVOp3Gedfna8p5/oaCwzIRUiuOBsInBjTIVSTxTGgDAkUKNzcoffy+f3aDIMyWhjNp8xpyM6y33kg9PVwcnPqNGqfJ/fMLC7H66vT3H8KStV+GTFrbXG/ncWBZJUFb8pwtqdGlQmP1qVuvuw9VVxDGNI9l+UJtyhhWF1wCGtld2E2HsTBHrAbvev4I7OXjb1MMSCV//pKDivEDraTU7igDfQfTmNtwHf3wUbTX5ZLD6eOAxn6zBvraLO49xatZOEnxzam5ZKyJYr7o3nq1H1lTXeYS5rtBKSb2ri8vLGF1d2eSnYAWriIsBCtA6teFJUCuktBBlBJQqLW7SocyxE8DmDBPCZUDtldGj9B+wgOxGRwKOs2okYVlojlYYnzmSMcB6QhsGR9vsBMqRh4gAzsI/jnGltBRmURE2WppXJZVUaR9mP8/mbVDbKRxmZ3XNBhxKN5G6KWumAbl8hslG/YTfOq9yYB8XC4kCLG9dkHlCfAD2G6NAxFfFUGsfonKkesRCMQygnziRHP5uJRYl7W+UEOpKbSrkSC/GopOf+618LEaQI5VyLhdh04uOH+4VIK7NTOhHGeuPGmudOyJZKUaIs0DpxbrE2hFf+TFMR/7GKC/FUohY/hZyEbbUTGyyVLoTU3klMRumdsMjQMUSYcYGflN/rMNTdNPSE47knd+brwJ5xxqXalWgvkldn9j+4DJz11ngasZ+5+NG6kN989mY2Z3yNcVRLP2ojmHsk8YchcYf7Wj9i0x9G9mv1bjwwwmdKm0oqP119U/WxF5fxEocEsul1HiWuEuCOY7u+30iHn2w1DPz5S4uW59SKW98quWEWyx4K5fi9gGwrK4ffyfH8Lo6QC/GS1LHgdDeZMJDEIXTQ6y+WcLqTIcUIG5rsPLkHj6bU29v3t4tbSECelPuDL/f4MrnqjoV9W/lBBf9O7sLjLX0fmmkY9vZh6cUdMcvRmjmthmH4Cuy0cMw=
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set Not Reviewed"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/review/{review_id}/viewed"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to the referenced camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"review_id","in":"path","required":true,"schema":{"type":"string","title":"Review Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

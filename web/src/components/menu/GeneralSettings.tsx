@@ -8,6 +8,7 @@ import {
   LuLogOut,
   LuMessageSquare,
   LuMoon,
+  LuPalette,
   LuSquarePen,
   LuScanFace,
   LuRotateCw,
@@ -30,12 +31,7 @@ import {
 } from "../ui/dropdown-menu";
 import { Link } from "react-router-dom";
 import { CgDarkMode } from "react-icons/cg";
-import {
-  colorSchemes,
-  friendlyColorSchemeName,
-  useTheme,
-} from "@/context/theme-provider";
-import { IoColorPalette } from "react-icons/io5";
+import { useTheme } from "@/context/theme-provider";
 import { useMemo, useState } from "react";
 import { useRestart } from "@/api/ws";
 import {
@@ -46,6 +42,7 @@ import {
 import { isDesktop, isMobile } from "react-device-detect";
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
   DrawerDescription,
   DrawerTitle,
@@ -163,7 +160,7 @@ export default function GeneralSettings({
   // settings
 
   const { language, setLanguage } = useLanguage();
-  const { theme, colorScheme, setTheme, setColorScheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const [restartDialogOpen, setRestartDialogOpen] = useState(false);
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
   const { send: sendRestart } = useRestart();
@@ -174,6 +171,7 @@ export default function GeneralSettings({
   const Trigger = isDesktop ? DropdownMenuTrigger : DrawerTrigger;
   const Content = isDesktop ? DropdownMenuContent : DrawerContent;
   const MenuItem = isDesktop ? DropdownMenuItem : DialogClose;
+  const AppearanceMenuItem = isDesktop ? DropdownMenuItem : DrawerClose;
   const SubItem = isDesktop ? DropdownMenuSub : Dialog;
   const SubItemTrigger = isDesktop ? DropdownMenuSubTrigger : DialogTrigger;
   const SubItemContent = isDesktop ? DropdownMenuSubContent : DialogContent;
@@ -220,7 +218,7 @@ export default function GeneralSettings({
   return (
     <>
       <Container>
-        <Trigger>
+        <Trigger aria-label={t("menu.settings")}>
           <Tooltip>
             <TooltipTrigger asChild>
               <div
@@ -689,58 +687,19 @@ export default function GeneralSettings({
                 </SubItemContent>
               </Portal>
             </SubItem>
-            <SubItem>
-              <SubItemTrigger
-                className={
-                  isDesktop ? "cursor-pointer" : "flex items-center p-2 text-sm"
-                }
-              >
-                <LuSunMoon className="mr-2 size-4" />
-                <span>{t("menu.theme.label")}</span>
-              </SubItemTrigger>
-              <Portal>
-                <SubItemContent
-                  className={
-                    isDesktop ? "" : "w-[92%] rounded-lg md:rounded-2xl"
-                  }
-                >
-                  {!isDesktop && (
-                    <>
-                      <DialogTitle className="sr-only">
-                        {t("menu.theme.label")}
-                      </DialogTitle>
-                      <DialogDescription className="sr-only">
-                        {t("menu.theme.label")}
-                      </DialogDescription>
-                    </>
-                  )}
-                  <span tabIndex={0} className="sr-only" />
-                  {colorSchemes.map((scheme) => (
-                    <MenuItem
-                      key={scheme}
-                      className={
-                        isDesktop
-                          ? "cursor-pointer"
-                          : "flex items-center p-2 text-sm"
-                      }
-                      aria-label={`Color scheme - ${scheme}`}
-                      onClick={() => setColorScheme(scheme)}
-                    >
-                      {scheme === colorScheme ? (
-                        <>
-                          <IoColorPalette className="mr-2 size-4 rotate-0 scale-100 transition-all" />
-                          {t(friendlyColorSchemeName(scheme))}
-                        </>
-                      ) : (
-                        <span className="ml-6 mr-2">
-                          {t(friendlyColorSchemeName(scheme))}
-                        </span>
-                      )}
-                    </MenuItem>
-                  ))}
-                </SubItemContent>
-              </Portal>
-            </SubItem>
+            <AppearanceMenuItem
+              asChild
+              className={
+                isDesktop ? "cursor-pointer" : "flex items-center p-2 text-sm"
+              }
+            >
+              <Link to="/settings?page=appearance">
+                <LuPalette className="mr-2 size-4" />
+                <span>
+                  {t("appearance.designProfiles", { ns: "views/settings" })}
+                </span>
+              </Link>
+            </AppearanceMenuItem>
             <DropdownMenuLabel className={isDesktop ? "mt-3" : "mt-1"}>
               {t("menu.help")}
             </DropdownMenuLabel>

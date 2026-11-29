@@ -1,0 +1,70 @@
+---
+id: get-snapshot-from-recording-camera-name-recordings-frame-time-snapshot-format-get
+title: "Get Snapshot From Recording"
+description: "**Access:** Authenticated user with access to the referenced camera."
+sidebar_label: "Get Snapshot From Recording"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVE1v3EYM/SsDXpwY8mpjtBfdjKZGkzZNUG/Sg2EIsxJXM7Y0o3CotYWF/nvAkfYr6wAJkpMkivMe+fiGG2BdBchu4R2WVsNdAr5F0my9e1NCBhVyHpxug/Gcr8g3OWHhqbSuyvNCN0g6d7rBfB8Peb4iCbGV+O50vvLUaM7zChkSaLUkMZLQb0BAIIMDSEjAOsig1WwgAcLPnSUsIWPqMIFQGGw0ZBvQrn+/iiDctwISmKyrYEh2EdfVNQx3CbDlWgJ/RB71r/AMkjjx7yv/bvodRbNEgj3FtUCphf2aIarwo+hTSwmg6xqZVxu/7tsKDrq6HrEP6QzayuzoPndI/RHfStfhOULrGKujfv4akQaRkTC03gUMcuJyPpdHiaEg24p1IIObrigwhFVXq/+mZEig8I7RcZxa29a2iE5L74Oc2eyrGIZhSOC3y8tT4E+6tmU8pv4k8vQDqNCSuJvtWHeJrG0tb5axCacJtS+O/n6H0bayDXdDso1pIt0fCPmPHwuEIYEmVM9NeZv6DkPQFcIO7NupUQy1kL/Dntsv77Hgo4nfxr5G6invwEJ7eUd1v93G61G+58h2llksPpwAjrMNWHRkuY9yrshWmvFjQLrq2EB2eycue7rYVn1Bvt6vB0i+8sT5+VV0W3Z+rgQAHYsJsFRdQFKPlo3SMUOxV2xQEa6Q0BVYqhFzJnfridEF6924kh6wh+ykiATWuu4OipFKG2Tjp30Zd5s0AenmYJ0N6X5Dppv9nhnS7YacbcbdMIDIQ+vtauyolovM3GZpWvtC18YHzn6fz1+lurWxgK2cN+L10b2TqFdlY92o6s48urV/Y79dCoX3D1Ya2+3AeDBn/4DuROtjfQMGEUw9Gh9E1eDrNZZKlFI2qDMt7GcztTC4y7VBYWC9rG0wWKq11XEkb/9fqLEUZUPosFTLXn14f7NQae0r6xLlKSa35J96pTs2yqAukYJ6Qdh4xos47lRNX1LFS/Vo0KnrsSdFnQtqica6UmkXQaZmrKsUoYiOI8NMvH/izF+joesPqQ90fBGVO1tbfEQ6k46NrQzSy+SXa/YTugzS9cpHNaarLvcCKYz9zWevZnMYhi8e0emg
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Get Snapshot From Recording"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/{camera_name}/recordings/{frame_time}/snapshot.{format}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to the referenced camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"camera_name","in":"path","required":true,"schema":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Camera Name"}},{"name":"frame_time","in":"path","required":true,"schema":{"type":"number","title":"Frame Time"}},{"name":"format","in":"path","required":true,"schema":{"type":"string","enum":["png","jpg"],"title":"Format"}},{"name":"height","in":"query","required":false,"schema":{"type":"integer","title":"Height"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

@@ -121,13 +121,10 @@ test.describe("Replay — active session @medium", () => {
       frigateApp.page.getByRole("heading", { level: 3, name: /Debug Replay/i }),
     ).toBeVisible({ timeout: 10_000 });
 
-    // On mobile the Configuration button text span is hidden (md:inline).
-    // It is the first button inside the right-side action group div
-    // (the flex container that holds Config + Stop, sibling of the Back button).
-    const actionGroup = frigateApp.page.locator(
-      ".flex.items-center.gap-2 button",
-    );
-    await actionGroup.first().click();
+    await frigateApp.page
+      .locator("#pageRoot")
+      .getByRole("button", { name: "Configuration", exact: true })
+      .click();
 
     // On mobile PlatformAwareSheet renders a MobilePage (full-screen panel)
     // instead of a Radix Dialog, so assert the panel title heading is visible.

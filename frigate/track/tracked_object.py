@@ -128,17 +128,24 @@ class TrackedObject:
         return median(self.score_history) if self.score_history else 0.0
 
     def update(
-        self, current_frame_time: float, obj_data: dict[str, Any], has_valid_frame: bool
+        self,
+        current_frame_time: float,
+        obj_data: dict[str, Any],
+        has_valid_frame: bool,
+        *,
+        record_score: bool = True,
     ) -> tuple[bool, bool, bool, bool]:
         thumb_update = False
         significant_change = False
         path_update = False
         autotracker_update = False
+        is_current_frame = obj_data["frame_time"] == current_frame_time
         # if the object is not in the current frame, add a 0.0 to the score history
-        if obj_data["frame_time"] != current_frame_time:
-            self.score_history.append(0.0)
-        elif obj_data.get("detector_evidence", True):
-            self.score_history.append(obj_data["score"])
+        if record_score:
+            if not is_current_frame:
+                self.score_history.append(0.0)
+            elif obj_data.get("detector_evidence", True):
+                self.score_history.append(obj_data["score"])
 
         # only keep the last 10 scores
         if len(self.score_history) > 10:
@@ -183,14 +190,14 @@ class TrackedObject:
                         f"{self.camera_config.name}: Object frame time {obj_data['frame_time']} is not equal to the current frame time {current_frame_time}, not updating thumbnail"
                     )
 
-        # check zones
-        current_zones = []
+        # Preserve the last zone state if the track missed this frame.
+        current_zones = [] if is_current_frame else self.current_zones.copy()
         bottom_center = (obj_data["centroid"][0], obj_data["box"][3])
-        in_loitering_zone = False
+        in_loitering_zone = not is_current_frame and self.pending_loitering
         in_speed_zone = False
 
-        # check each zone
-        for name, zone in self.camera_config.zones.items():
+        zones = self.camera_config.zones if is_current_frame else {}
+        for name, zone in zones.items():
             # skip disabled zones
             if not zone.enabled:
                 continue
@@ -359,7 +366,7 @@ class TrackedObject:
             width = self.camera_config.detect.width
             height = self.camera_config.detect.height
 
-            if width is not None and height is not None:
+            if is_current_frame and width is not None and height is not None:
                 bottom_center = (
                     round(obj_data["centroid"][0] / width, 4),
                     round(obj_data["box"][3] / height, 4),

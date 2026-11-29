@@ -115,6 +115,9 @@ import { TooltipPortal } from "@radix-ui/react-tooltip";
 const CameraManagementView = lazy(
   () => import("@/views/settings/CameraManagementView"),
 );
+const AppearanceSettingsView = lazy(
+  () => import("@/views/settings/AppearanceSettingsView"),
+);
 const MotionTunerView = lazy(() => import("@/views/settings/MotionTunerView"));
 const MasksAndZonesView = lazy(
   () => import("@/views/settings/MasksAndZonesView"),
@@ -146,6 +149,7 @@ const SingleSectionPage = lazy(() =>
 
 const allSettingsViews = [
   "uiSettings",
+  "appearance",
   "profiles",
   "globalDetect",
   "globalRecording",
@@ -332,6 +336,10 @@ const settingsGroups = [
     items: [{ key: "uiSettings", component: UiSettingsView }],
   },
   {
+    label: "appearance",
+    items: [{ key: "appearance", component: AppearanceSettingsView }],
+  },
+  {
     label: "globalConfig",
     items: [
       { key: "profiles", component: ProfilesView },
@@ -499,7 +507,7 @@ const CAMERA_SELECT_BUTTON_PAGES = [
   "regionGrid",
 ];
 
-const ALLOWED_VIEWS_FOR_VIEWER = ["uiSettings", "notifications"];
+const ALLOWED_VIEWS_FOR_VIEWER = ["uiSettings", "appearance", "notifications"];
 
 // keys for camera sections
 const CAMERA_SECTION_MAPPING: Record<string, SettingsType> = {
@@ -698,7 +706,7 @@ export default function Settings() {
 
   const hasPendingChanges = Object.keys(pendingDataBySection).length > 0;
   const needsSchema =
-    page !== "uiSettings" ||
+    (page !== "uiSettings" && page !== "appearance") ||
     hasPendingChanges ||
     !collapsedGroups.has("cameras");
   const { data: fullSchema } = useSWRImmutable<RJSFSchema>(
@@ -1290,7 +1298,6 @@ export default function Settings() {
 
   useSearchEffect("page", (page: string) => {
     if (allSettingsViews.includes(page as SettingsType)) {
-      // Restrict viewer to UI settings
       if (
         !isAdmin &&
         !ALLOWED_VIEWS_FOR_VIEWER.includes(page as SettingsType)

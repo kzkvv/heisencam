@@ -1,0 +1,74 @@
+---
+id: create-classification-category-classification-name-dataset-category-create-post
+title: "Create an empty classification category folder"
+description: "**Access:** Admin role required."
+sidebar_label: "Create an empty classification category folder"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVktv40YM/isEL3lAsbJBe9EtSN+vXSTe9pAYxliirdnIM9rhyIkg6L8XlEa2FDfborvopRdbGvH5kfw4DXq1YUzu8aZQzHqtU+W1NbiIMCNOnS671wTPz6/TlJiT83O4zrbagLMFgaOPlXaUzR7Mg7lxpDwxKAO0LX0Na1tk5GBtHShIJx4gVZ421tWzBwMAMM81g2aomDLwFtLOVrDAnYmgoYnB58pDZs2Jh1ztCPRWbYihJh/M3ZKvnGFQwFUXN2yJWW0IJBYD5Jx1oNfgcwKjtiS+tdmpQmczjNCW5Lo4f8wwwT6Y5TSD5ZDBy/Ol2FsuM+UVk18e5JbBTmnZY4SlcmpLnpwUoEHRwqT/i1AL6KXyOUY4gIyJdxVFyGlOW4VJg74uRYe902aDEXrtCzn4TYy0bbS3OsTw2ZZvBkNtuxB9Lq1hYlG5uryUv2nf3PXwr6sCboMwRpha48l4EVdlWQTk4g8sOs0ojNJJJbzuPYRajuJbWVuQMqMAg0NsIwwl/1Q6vwaRto0GGbv6QKmfgHO/93wwujgY+Z4MOZ3u82tbMffV1dUxHL9Lg/UD8K204L/HIiOvdCFP2tOWjwUKm06+KlO/XXedNgVDuiScaONpQw7bxQEO5ZyqR4j9YgNFCMC8+UfgDsZeF+3AgLl8/btSSF696yA3qsQB3h7d19P4pofvr5wNIj/M5++ODPa1ZUorp33dwbl2eqM8dax4Xfkck/uFDMfzxRD2hXClBCEiGCE9ezKsrekn/5FqTI7EI9ypojqoickt+dwKI+0pRNxhPGWguJGpb+PAQHEzTH8b9wyEkoHbDcxTuQITzL0vkzgubKqK3LJPvr68fBOrUneeh4zvpB37BjvOe19fVeqfaU82qbWPWpwGMgqKS28fSeCYjoiYIuMlF8qAiQUoeMoty7phW+wo65ePZjjpsDmZwTynvaxmIPZqVWjOKYOdVh3N//THHPpQQDNXlMGqhndv7+YQF3ajTSS7QYRLZ59rUJXPISfV7Z9TR1vr6aJichBDeJMozuApJwPf9TmBqwzDinJtMtkz6pCMNhtwJKBT72Em7RmweM/kviSGph67HuF42iF3stP0RO5EMs71Jid3Fn1xzD4Dl1ayXtsOjTCNMg/kuM/vcvZmdinwyRxsVUeUAZj+EnK4g7xy7Qg3i5fINQc6/r9deULbeXr2cVko3TF8Rw1N4Jl7nCaEESbhuhKoRk5GV43ANosIhVDEQNOsFNN7V7StHH+syAmJLoTsnFYrKfV9g5lmec4wWauC6RNFOr0N5TiD13IY5snUI07FKNBul4DswP/Q5x6ibtH28zLaBNJ2pR8vgJf3gskukHHECNURfTx29BEeRot/GtVLJuljkN/RzWCq0jQ9ObXtXr7/9KpGyHGQ7tZZ27Z/AnioVXE=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Create an empty classification category folder"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/{name}/dataset/{category}/create"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Creates an empty folder for a classification category.
+    This is used to create folders for categories that don't have images yet.
+    Returns a success message or an error if the name is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}},{"name":"category","in":"path","required":true,"schema":{"type":"string","title":"Category"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

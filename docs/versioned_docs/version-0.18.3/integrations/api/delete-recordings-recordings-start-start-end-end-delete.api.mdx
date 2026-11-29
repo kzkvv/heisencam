@@ -1,0 +1,73 @@
+---
+id: delete-recordings-recordings-start-start-end-end-delete
+title: "Delete recordings"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete recordings"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVk1z4zYM/SsYXvIxiuXNtBfdMo37tdvZncTbHhJPhhZhixuK1JJUEo1H/70DirLkOG7TbXroJZKjB+DhgQSwYZ6vHctu2BXmxgqp144tEibQ5VZWXhrNMnZ6epHn6Fx2egoXopQarFEIFr/W0qKY3OpbfYkKPTqwWz/wKH0hNfgCwVWYy5VEAV6WCJbrNU5uNQDAEBhyrmGJsJLKo0UBywZyXqLlDrgWcI+VhyV3KMBoKA2xS8Asv2DuXQLGAq+FNMC9t3JZe3QTljBToeUE/UWwjIlA825gOX51nlt/1z9Qi/inM2IJq7jlJXq0JNmGaV4iy1jAs4RJ0qrivmAJ67Vhmbc1JszlBZacZRvmm4qMdF0u0bLnUl+TryCS87ys4LjW8umEJcxLr7AHsPaVdm2yZYlavBHHmRZ/xXCmxT6/F21G7O4Rq57e1xpts8NvxZXbIch183EVahCpOm+lXgePW/JKsXYx8HpPIdpRzHi2/qOwAle8Vp5ljCs1kueHGLUlkEVXGe3Qkffz6ZQezwpbh6u3qhVcRTBLWG60R+0Dp6pSMg8nPP3iyGYzYlxZOv9edhFc52xU4qUxCrkeH7CIaRNWonN8jSN4zHdA/xYhbZv0mO5C7gh5s408OB1V5ifUaGW+za9tyd135+f7cvzOlRQhWZhZa+y3ayHQc6noTXos3T5AmXzn6yuKL7XHNVrWLgY5uLW8GSn2wXQEg8Bu/Spxe2eHoUEMmNPXvysF5dWFjrhRJQZ5O3UPp3HZyfdSsB7y83z+ac9hV1uHeW2lb4KcKyvX3GOYLBe1L1h2s6DL8XTW0z6jeUMkCMIShk8etZNGd334HhuW7cET9sBVPZiRyxJ9YYY5EFo6BWTpMAbS0M/TTXi0KWqRblCLlhFt+9A3/9oqlrHC+ypLU2VyrgrjfPb9dPou5ZUM4fo0r+kMdqdqP9ltUXkl32PTt6PcmHtJDGO3ioZ33tyj3uvJ5Aq1p8OPAhw6UgceC+NoTjujHlB0U1s6OAqCHE1gTqM5YqUD6s5LJV2BAh4kD5P71z/m0FEB6VzdTeVPH6/nkCqzljrMXQJX1jw1wGtfQIFcoHVwbLE0Hs9qhxZSiL+IxQk8Fqjhxy4nsLV2sMRCagFcBycxGanXYJFExy7ChM5k1OKzQ/uWGupmHHqk43FQ7uhB4iPaI8q4kOsC7Uny5pr9C11aynplghrxCtIlQOu6/KaTd5MpyVcZ50seumMUptveRsvbc3E2Q5v9f6+D8Zx4fPJppbgMfTjc5U3sBTdsR4Z+u8v6l26RyuixSBhderLZbIjKZ6valv7dLRPUJ4R0fKlG60TXreLC07eoMEUOQIc9ZUAv6IeVBH85ysHqHV/FOp3A4WXzJZH6G6abMZOepIt76TdSObRT/nMiVJcwf7sbNRoQdGorP54Lz9eFnRFxOfswm89Ywvhei7kPLSa+jDaCXUrPu01f+Ga8MuyabDZdA2vbLb77dNAiZtmjw5xr2/ZPdI3EvA==
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete recordings"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/recordings/start/{start}/end/{end}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes recordings within the specified time range.
+    Recordings can be filtered by cameras and kept based on motion, objects, or audio attributes.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"start","in":"path","required":true,"schema":{"type":"number","description":"Start timestamp (unix)","title":"Start"},"description":"Start timestamp (unix)"},{"name":"end","in":"path","required":true,"schema":{"type":"number","description":"End timestamp (unix)","title":"End"},"description":"End timestamp (unix)"},{"name":"keep","in":"query","required":false,"schema":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Keep"}},{"name":"cameras","in":"query","required":false,"schema":{"anyOf":[{"type":"string"},{"type":"null"}],"default":"all","title":"Cameras"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

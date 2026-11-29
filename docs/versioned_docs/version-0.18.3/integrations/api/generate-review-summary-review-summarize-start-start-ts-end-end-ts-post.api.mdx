@@ -1,0 +1,72 @@
+---
+id: generate-review-summary-review-summarize-start-start-ts-end-end-ts-post
+title: "Generate Review Summary"
+description: "**Access:** Authenticated user with access to all cameras."
+sidebar_label: "Generate Review Summary"
+hide_title: true
+hide_table_of_contents: true
+api: eJzFVUtv2zgQ/iuDueQBxXKD3YtuAdrtdh9okTi7B9cwaGlssZFIlaScqIL+ezEk5UfcLLBosXuRRGqe38w306MTG4vZHG9pK+kRFwkWZHMjGye1wgwvL2/ynKzNLi/hpnUlKSdz4aiA1pKBR+lKEF4CnAZRVZCLmoywk4/qo7q3BG9J3bzjn7ata2HkFwLjnYF0VFvQWzIgoCEjdQF6DU7WNMEEdUNGcBjvCsxwQ4qPtAzKy2CtOz7KL7S0Thi3jC9nl0tSRXjwodHWYYKNMKImR4aT71GJmjDDUQcTlJx8I1yJCRr63EpDBWbOtJSgzUuqBWY9uq5hPdXWKzKYoJOu4os7NgQzi8OQ7KyHEL7b9htVBMsL1raNVpYsK1xPp/w6rt9d64uzbiu4jcKYYK6VI+VYXDRNxRWVWqWfLOv0+yCGYRgS/On6+tTwX6KShVeDN8Zo8y+sYmO4tk6GuAtyQlb85RviVKDS+dFfobr3a1+3iJF1RqoNMtbxRipHGzI4LIZkvBPGiO4AyD90CBCHBGu7OcA82tuL/knWig3hztjLoh4MmPHfYe9brz5R7o7qPfd5BddRbrE3s4c3oPtyGq8DfN9yNor8Opt9ODEYamspb410nYdzbeRGOLq3ZJjrmM0X3GVPV2PUV0Z7g6KqlpHnmCA9OVJWahXI9EAdZidKCW5F1T5XZvM1uVIzxXfcZNeYBmanO2annp5pP7J0SEkVaR9oNSDnYrYjo1tTYYalc02WppXORVVq67Kfp9NXqWikdzzmfseNGVotInBT1FIFCHaVFo38nbqRvrnWD5KziuSOikunH0jh8yl6PDktWUYLHktteRhaXW2pAIYJpIUzwd7PJjAraScrLZB1YlVJW1IBWynAlQS//T2DEApIa1sqYNXBh/d3M0grvZEqAW28cGP0UweidSWUJAoyFs4N1drRlR/kKcQTR3EBjyUp+CXkBKZVFlZUSlWAUN5ITEaqDQ9zMpaChwk36kkb/RgMVXfo+gDHc4/cGXcLmTPOuJSbksxF8sMx+w5cBs56rT0akZdMCjI25DedvJpMGT6mQS38yIzAvI27D8KWhruw+55D1O8n8P+5t2OtHT25tKmE9APW87GP3J5jsMScHY3zNxMbE8wO9jCpgm/i7lwkyDRmC32/EpbuTTUMfP25JcNDbMFzxkixYoDnPRbS8neB2VpUlv4BsfPbOK8u4KUkxi5W3cE4wyROvF3UvIf+Q78RG7/qQp8ejGHugsYdTt/nm/loBDMNMEFxQtsHT9v4cbB6j2N6zuAQAz8PdvOxSt+HoTAMO/nw60WNmOMozRAthmH4Cs0MvQI=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Generate Review Summary"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/review/summarize/start/{start_ts}/end/{end_ts}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to all cameras.
+
+Use GenAI to summarize review items over a period of time.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"start_ts","in":"path","required":true,"schema":{"type":"number","title":"Start Ts"}},{"name":"end_ts","in":"path","required":true,"schema":{"type":"number","title":"End Ts"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

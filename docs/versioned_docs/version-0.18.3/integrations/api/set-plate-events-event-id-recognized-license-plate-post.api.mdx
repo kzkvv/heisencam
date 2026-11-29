@@ -1,0 +1,73 @@
+---
+id: set-plate-events-event-id-recognized-license-plate-post
+title: "Set event license plate"
+description: "**Access:** Admin role required."
+sidebar_label: "Set event license plate"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVktz2zYQ/iuYvfgxtCRn2gtvbuu2aZ2Jx1Lag63RQORKRAwCDADKUjj8750FQImyIqWT5tCLSIH7/Hb3WzTg+NJC+gi3K1TOwjSBHG1mROWEVpDC5eVNlqG16eUlu8lLoZjREpnBT7UwmA+e1JMao7OMK4Zk48wyKTJUFlklucPBk2KMsQd0tVGWcWZrb5CVaC1fItPG6xqjDRML5goMhpiwTGnHFrpW+QAS0BUaTmG9zSEFi27mHcy8tJ2F50zks5nBTC+V+Iz5LMYSRSttHSRQccNLdGgo9QYULxFS6PQhAUGpV9wVkECXKqTO1JiAzQosOaQNuE1FetYZoZaQgBNO0oHHkr3NoW2nQR+t+0nnG1J6bS7TyqFy9IlXlRSZT3H40RL8Tc9bZQgAJ9AGM12KdyHDe0rwS1GVfH2HaukKSK9Ho12UD1sLLJpgwUabHLE+zrTxLrjavF946KIzVZdzNMGZKOsS0usEcJ3J2ooVvhMqHI7apKciJRA+XTzeOltow3be91sJ2jbp1PX8I2ZurzyPx0CZviqNvbt/8OVo29YnayutbMD1zWhEj/0hGIeWXdSSPURh+ObKxf7vlWqutUSueh0UHVIp4pic6rd3UeRr8HSed0Z7yPyGCo3ItvkFbH548+YQjr+4FLlPlt3S2H47Fjk6LiS9CYelPRSQOtv7etB5EYxeYwnlcIkG2ukODm4M3/QQu9MhQA+wXf4rcDtjJ+bec9iEvn6tFJRXcB3lepXYwRvQPZ7GLwG+LznrRH6fTO4PDIbaWsxqI9zGw7kwYskdeoq/qYksHqc0neurLuwrIn4KgkSAxtuhskKrQKLPuIH0QDyBFZf1To1MlugKTRS+ZWNyB8PA48Om4+F2eIzHgYI3q46/ayMhhcK5Kh0Opc64LLR16Y+j0fWQV8I77ZIdUyeG3jpMeVtaXok/cdMtgkzrZ0FO46KIijOnn5GQ2J8OMoXK0Qhgzixawoi9FNrS2rRarjAPS1RYduZhORuwSYFbWWEZWsfnUtgCc7YS3G/FP/6esBAKE9bWmLP5ht2/H0/YUOqlUAmtUhKujF5vGK9dwQrkORrLzg2W2uFVbdGwIYv/KIoL9lKgYr+GnJiplWVzLITKaS3zXTJCLZlBAh2DhwF1ZsTig0XzPTFUm77rHo7nHrmzlcAXNGeUcSGWBZqL5Ltj9h9waRMg6nvYrf7bNS8riadW945QTq7fUUuQLrSHOk45zRkaG8AbDa4HI6oNzVfJPQFH1Mfo4uVqf7G+wr/Z8fn/6QIYG8vh2g0ryYWnbz/8TSSRx3CJoxWX9q5zR3lkmgBRBSk2zZxb/GBk29LxpxoNMeOUGMwIPiecHxvIhaX3HNIFlxZPAHf+ECG6YMdi7yZFbXpECUnk0m0CfpOFruxR7c/B05XfNz2efb1+aTUGDSpk5U7K9umZxgQSmMeLa6lz0jH8hRDlLyFU7TMPV1I6a0Bytaz9jQWCTZoGfsANz54b4ktvoe+D8ZomQiL029v4+ypNE5inbbfy4dNRjQhtJ+3XVNu2/wCOQ48+
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set event license plate"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/events/{event_id}/recognized_license_plate"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Sets an event's license plate.
+    Returns a success message or an error if the event is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"recognizedLicensePlate":{"type":"string","maxLength":100,"title":"Recognized License Plate"},"recognizedLicensePlateScore":{"anyOf":[{"type":"number","maximum":1,"exclusiveMinimum":0},{"type":"null"}],"title":"Score for recognized license plate"}},"type":"object","required":["recognizedLicensePlate"],"title":"EventsLPRBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      
