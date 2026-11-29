@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import CodeBlock from "@theme/CodeBlock";
 import ConfigTabs from "@site/src/components/ConfigTabs";
+import { useReleaseTemplate } from "@site/src/components/Release";
 import TabItem from "@theme/TabItem";
 import { marked } from "marked";
 import styles from "./styles.module.css";
@@ -87,7 +88,8 @@ function renderMarkdown(md) {
 }
 
 function Markdown({ children }) {
-  return <div className={styles.markdown}>{renderMarkdown(children)}</div>;
+  const resolve = useReleaseTemplate();
+  return <div className={styles.markdown}>{renderMarkdown(resolve(children ?? ""))}</div>;
 }
 
 function RecommendedBadge() {

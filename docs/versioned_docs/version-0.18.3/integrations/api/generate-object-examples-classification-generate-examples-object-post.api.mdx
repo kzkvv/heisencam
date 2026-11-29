@@ -1,0 +1,72 @@
+---
+id: generate-object-examples-classification-generate-examples-object-post
+title: "Generate object classification examples"
+description: "**Access:** Admin role required."
+sidebar_label: "Generate object classification examples"
+hide_title: true
+hide_table_of_contents: true
+api: eJy1Vk1z2zYQ/SuYvcj20JLiaS+8uWn63SYTO+1B0WggckUihgAGC9rWaPjfMwuAEiXFTidNL7YIvv16u3jLLXhZEeQzeKklkVqpQnplDcwzKJEKp5rwmMPFxXVRIFF+cSGuy7UywlmNwuHHVjksx+/Ne/MzGnTSo8BHuW40klhZJ+zyAxZeFAcBxpCBbRitrPm1hByqZLyI+EXvY3FouNjhdoBk0FjykAFnhOR/sOUG8i30CULuXYsZFNZ4NJ5fyabRyevkA3GVW6CixrXkX43j/LxC4qe1LVEvjFwjP/lNg5ADeadMBRl45TUf/Mko8RejjvnjQ2FXwtd4RIUIvqHLQMsl6uf8/xEAx65fR4KDtfBWFFZrPjjowhmOq3EmRg06smaUiVEh3egcui7rw0UeE4WRs9mw8D7B+T6hvuMxhVcpYOC+69i1Q2qsoUji1XTK/w6zv2nDXK1aLd4mMHx1myg6G3C4tFajNAMSU0AmfI1Esnq+pQnyJZ76yHunxzSpYldf5Oa7q6tTOv6WWpVxLl45Z93Xc1GilyqMk/K4plOAtsXBW2k2r1eQz47J6LLdiTIeK3TQzfd0SOfkZjikNmkIE0zVvyK3d/Y0NJAhbvntl1rBdcXQCTfoxJ7eyO7TZfwY6ftcsB7yy+3tmxOHsbeEReuU3wQ6V05V0mOQzevW15DP5t08g8fLPu1LFlNOgiGQAT56NKSsoeDgDjeQn8AzuJe63ZuxyzX62rKcJjVsJIeDyaHkTE5EdLIrjtDdo4txW6chh9r7Jp9MtC2kri35/Pvp9MVENipE7Cu94TGMg3Va766vslG/I9OseNgLa+8UFxKFtTdceHuH5kTn2BUazzVgKQiJCRIPtSXeQ2T1PZZxKykSo8DJaCxua9xhFQkkL5daUY2luFcy6PFv/9yKmIpQRC2WYrkRb17f3IqJtpUymbAugBtnHzdCtr4WNcoSHYkzh2vr8bIldGIi0hNncS4eajTip1iTcK0hscRamVJIE5ykYpSphEMmHWOEMY9l4uIdofuWHJrNMPSAx7PA3Ohe4QO6EVdcq6pGd559c87+Ay9dBqx7b/dLPi2d4yW9V5C0VfdqBsqsbOAz3WO+SegoMjQdvxhPGcU3aC2DxCaXu++bz37S7PbtMenbvYL/H59RaSo8PvpJo6UKwhtu7jZd/xkcWkEGJwLA32NRAuYZ8C1ns+12KQnfOd11fPyxRceKNmflcUoumb0Zr4LY2YFWvYwVXwbBHgjV8f7i3RItmJfGP4sd6huPGmSwTJ953HrIwckHXgbyIXbVhg4ETQpnW9DSVG1Y+RB98kTJk/t1F+5X+jHYiNJsBhkeX7VYCP8drMxDk+023t6u2+HjqyctErU9Ouh813WfANOXFYo=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Generate object classification examples"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/generate_examples/object"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Generate examples for object classification.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"model_name":{"type":"string","title":"Model Name","description":"Name of the classification model"},"label":{"type":"string","title":"Label","description":"Object label to collect examples for (e.g., 'person', 'car')"}},"type":"object","required":["model_name","label"],"title":"GenerateObjectExamplesBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

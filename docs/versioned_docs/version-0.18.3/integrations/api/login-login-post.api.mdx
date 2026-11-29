@@ -1,0 +1,77 @@
+---
+id: login-login-post
+title: "Login with credentials"
+description: "**Access:** Public — no authentication required."
+sidebar_label: "Login with credentials"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVm1v2zYQ/iuH+5I2kF8abNgmDAPcrUO7taiRuNsH20ho6SyxoUmFpOx4hoH9iP3C/ZLhSKlSkjXbsH4ZMH+wJPJ4vHvu+Dw8oBeFw3SOk9qXuEwwJ5dZWXlpNKZ4ejrJMnIuPT2Fab1SMoPff/0NtAFR+5K0l5lgU7B0U0tL+XChF3rSzZEDAbUjCzvpy/CmxYZA6Bwq4dzO2HwI5+Rrq9n0h59n4M01aRD86SirLcHL2Ww6MFrtITPmWhL4UnjIhIYVsc8c1saCq1eObmrSHibTVyEkct4NYVZSzzEvE8oZXmvJW0lbdmDNBnzJQ64y2sUQg+8QyXMSlmzjQupgynkaK3+JEJQkcrIBgBe3YlMpDk3q4s7SdKGvrq4WOqutgsFLWOAdJ2lr/HWwvtwKVdM3C4TS+8qlo9HaykJ4upRV+uVXXzwbiUqOKmvWUlHwjAmaimxw9irHFJUppL6M/5VxHhNsgHlu8j2mB2xLh6m3NSWYGe1Je54SVaWaCo/eO+6IA7qspI3gt8ryVl6S4y8uLT/9viJM0XkrdYEJeukVD7zj+WOCbdUfs522Nsdj0hqZ1XvK2vBjvPO4ac/nsvMxqaqpcf41Zx5SPR7ZW1veEPPZeMyPuz1/UYeWX9cKzhtj/PuoxF0+Ozt76PgnoWQee+WFtcb+A6/3sM7JC6n4TXrauIcGymR3ZoXev11jOr8P+TH5MCK1p4JLtOwwF9aKfa8ur00MkOu4ccVjJXxDzomC8IOzj5sGMGDGs39Vb84rbt3Y9QrewRvR/Xga30X4/myz1oQZ54HDWNvASdLvMZ0vE7wdtPENrAlLq8CTmCDdetJOGu0C8te0x/SBfYLhjHfrjssEN+RLw6e3ObGV8CWmOArHGDkEuyUb3dZWYYrMD+lopEwmVGmcTz8fjwM7BH9tyBfcT7FDGiKZ5BsZ+LpXIFHJH4nxkty1kXExQeZtTNuFl4Gg8L5g9Kk/B0eO84ddaVxgVqOYazlxkA5OBO9+Egm6tZUOyHmxUtKVlMNWisC1zN8N+UvnasphtYfp24sZRFQSMDYYV9bc7oM8NYzs4ImljfE0CDo0guaLo3gKu5I0fB9zAltrBysqpc6BVaKncboASww6xR2G3F8NFkxtnxJDve9v3cPxSUDuZCtpR/aEMy5lUZJ9mnxyzP4FLscEmcDOO5lp9LCTiY4EOjnoOAmlXpsAZnMa+ZSQdRGe8fDZcByUxDi/EYEoG1wD2cebRmYp5xiFcvcBPnS0+/8F5z94wWmOmKdbP6qUkEGOAg0eGqacx2sPqwOTIQ8cDivh6J1VxyMP39RkGwbfCivFivtsztIXs+wx9rexWQZBoDq6fqDXrKVxBbdU5R+17ZM8n0hMcNXcxzYm5zVW7Fj8xC72vwnNG6g7jB1QCV3ULLEpRp/8+wMrbSR/
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Login with credentials"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/login"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Public — no authentication required.
+
+Authenticates a user with username and password. Returns a JWT token as a secure HTTP-only cookie that can be used for subsequent API requests. The JWT token can also be retrieved from the response and used as a Bearer token in the Authorization header.
+
+Example using Bearer token:
+```
+curl -H "Authorization: Bearer <token_value>" https://frigate_ip:8971/api/profile
+```
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"user":{"type":"string","title":"User"},"password":{"type":"string","title":"Password"}},"type":"object","required":["user","password"],"title":"AppPostLoginBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

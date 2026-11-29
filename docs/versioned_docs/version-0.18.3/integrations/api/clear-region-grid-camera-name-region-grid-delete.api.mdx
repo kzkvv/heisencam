@@ -1,0 +1,72 @@
+---
+id: clear-region-grid-camera-name-region-grid-delete
+title: "Clear Region Grid"
+description: "**Access:** Admin role required."
+sidebar_label: "Clear Region Grid"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVU1v2zgQ/SvEXPIBxXaD3YtuQZv9bLdF4u4eXMOgpbHEhiJVknIiCPzvxZCSLdVNgWJzSWTyzfDN47xhB44XFtIVvMNccFgnkKPNjKid0ApSuLy8yTK0Nr28ZDd5JRQzWiIz+KURBvPZJ/VJvZbIDXMlLRdCK1YYkbOdNoyzjFdo+AwS0DUaTln/zCGFjGI2Eb8h/GYToRvFK9xMdnKU6BASqLnhFTo0xLgDQlKqYxwkIIh1zV0JCQwsIXWmwQRsVmLFIe3AtTWFWmeEKiABJ5ykhdchF/uHcnm/phS21sqipajrxYL+TRW6b4JAu0ayux4MCWRaOVSO4LyupchC6fPPlmK6IxPvvU/gl+vr08T/cinyEMZujdHmJ7JCbUhuJyLvHB0Xkr6Ew8qeAqTOJrtcte93QeOpUD45rAjlsEADfu2TYY0bw9uRmm91JAg+gcoWPxL+HVrLC4RDsuehQQy2pF1/PFtvP2PmJpe+CnXFo3vc+pjmKG9U9/ky3kT5vnfYAPljufxwkjDercWsMcK1Qc6dEQV3GJx007gS0tWa2uzpaqB9Rf4iEgSBBPDJobJCq9jzD9hCegJPYM9lcwyjlBW6UpPVRvahA2HejRzj5yOnAbE1+8FfjZGQQulcnc7nUmdcltq69NfF4tWc1yKcMlR3T60Xm+m0xsNd8lr8je3g0kzrB0HEeiP3gRunH5BKn9qBUqFy1POYM4uWRGGPpbY0d6yWe8zjcBKWnQUdzmZsWeIBKyxD6/hWCltizvaCh6H1139LFqkwYW2DOdu27MP7+yWbS10IlTBtArg2+qllvHElK5HnaCw7N1hph1eNRcPmrP9FLC7YY4mK/RZrYqZRlm2xFCpnXIUkfTFCFcwgiY7xhBm1Yq/FR4vmJTVU7fjokY7nQbmzvcBHNGdUcSmKEs1F8uKa/Q9dPFW900GN3nnU+2hsrG8xezVbkHy1tq7iYSj2wsRH6i4+UL/HZp+I0x2n6wu+ev2lOXxy81pyEWZhMFbX+3EF6fQFGxtynQB5jlBdt+UWPxrpPS1/adDQTFmT943gW1Jj1UEuLH3nkO64tPiDIs/v+nIu2HNEh5ZT7WjEQNJPoTHt8AzEGx7NKVKxduPx9O2rNZlUb27f3i5vIQF+0vIPoeX7j9HDNKX2bfdHFvR39HJNQ7ouGsr7Az5uPRvRVzmgw7j13n8FN1Ez5w==
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Clear Region Grid"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/{camera_name}/region_grid"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Clear the region grid for a camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"camera_name","in":"path","required":true,"schema":{"type":"string","title":"Camera Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

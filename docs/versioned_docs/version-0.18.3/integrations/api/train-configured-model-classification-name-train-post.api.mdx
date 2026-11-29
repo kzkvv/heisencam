@@ -1,0 +1,73 @@
+---
+id: train-configured-model-classification-name-train-post
+title: "Train a classification model"
+description: "**Access:** Admin role required."
+sidebar_label: "Train a classification model"
+hide_title: true
+hide_table_of_contents: true
+api: eJzdVttu4zYQ/ZXBvOQCxfYu2he9Bb1fd5F424fEMGhpbHEjk1oO5cQQ9O/FkJItxcm2aPepL9btcObM4cyhG/Rqw5je4TelYtZrnSmvrcFFgjlx5nQVHlO8vLzOMmJOLy/hOt9qA86WBI4+1dpRPrk392bulDYMCriiTGJBNooKW5tTObk3AADzgsCoLcG2Zg/0pNmDNuALenEVT+CGfO1i/DpwgS0xqw2BdaAMkHPWgV6HGCG0ZtBmp0qdTzBBW5ELEX/KMUUvZJeZNWu9qR3ly5BmOc69XEqc5TKCK8seE6yUU1vy5ES4BgWBabwkqEWsSvkCE+zFwdS7mhLkrKCtwrRBv69kDXunzQYT9NqX8uJ3CdK2C1nLlTVMLPC3s5lcxjtyG0VY1yXcdGBMMLPGk/ECV1VVdnVMP7KsaQYUKid6eB0zdIoOuK2sLUmZAbkuIbYJdsJ/rpTfOkjbJj3Grj5S5kfC3B0yH4MujkF+IENOZ4f62lbCffX27akcf8g2x4b5Thrh32uRk1e6lDvtacungNJmo6/K7N+tQy+MxWiTwxttPG3IYbs4yqGcU/uBYr/abvhEYN78I3H7YK9Dgxgwl69/txVSV0zd4QY7cZQ3qvt6Gd9G+V5K1kN+nM/fnwSMe8uU1U77fZBz7fRGeQp+c137AtO7hQzH01VP+0pcSEgIBBOkJ0+GtTVxNh9oj+kJPMGdKuvjMgm5JV9Y8YXDkEs6nI79YNrImLfT4AcobN2u94HalZhi4X2VTqelzVRZWPbp17PZm6mqdMjSV3crrReb6bTGw16qSv9C+95UMmsftJDvDKdbuPT2gYTLeBwkFBkvvCkHJhZR4LGwLKbNttxRHi1cM5wFHc4mwZR7rGYg9mpVai4oh51WwVh//nMOkQpo5ppyWO3h/bvbOUxLu9EmETcWcOXs0x5U7QsoSOXkGM4dba2nq5rJwRS6J2FxAY8FGfg+1gSuNgwrKrTJxdnVsRhtNuBIRKeYYSKt2Gnxgcl9SQ3Nfph6oON5UO5sp+mR3JlUXOhNQe4i+eKa/QddWql6bYMa3eRJ75PjWN9s8mYyE/mk57cqmGInTDjKQb14FD/XqTka7f/hb0LXOJ6e/LQqZc7bJA5307nCHY5TY4Jpd/xHY1gkKLMvyKZZKaYPrmxbef2pJifethAPclqtZFfuGsw1y32O6VqVTJ9R+Pym0/ICXiPbt77ZD6wOk84NA9NwDsUWGxil7F3lh/74/NgcWaV0MCaoTibuIUxcdzM4F8eMng9f5CC/g4NzvKRp4jy37QEfP726oquxRwe3b9v2L6+wzek=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Train a classification model"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/{name}/train"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Trains a specific classification model.
+    The name must exist in the classification models. Returns a success message or an error if the name is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

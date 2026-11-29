@@ -1,0 +1,73 @@
+---
+id: rename-classification-category-classification-name-dataset-old-category-rename-put
+title: "Rename a classification category"
+description: "**Access:** Admin role required."
+sidebar_label: "Rename a classification category"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVktv4zYQ/isDXvKAYmWD9qJbmm7fbYLEaQ+JYdDSWOKGJrUk5QcE/ffFkJQt20266C566cWmyOE8vhl+My1zvLQse2I3klsr5iLnTmjFJgkr0OZG1P4zY+fn13mO1mbn53BdLIQCoyWCwY+NMFiMntWzukfFF2iBQ76nDXLusNRmA3NtgEMplqgOZRa6QDl6VgAA4wpBy2J3b9FYB7gW1gFXBbgKQeEKyFw4myEsuRTFCO7RNUaRE7bxHsMCreUlAtlWgMZoA2IelJACYUGocJslTNdovEc/Fyxjxoc03fd12vt1uD/1wtOCO27RTadaFjvZadRVN44lrOaGL9ChIfRbRicsC38JE4R4zV3FEtYjzDJnGkyYzStccJa1zG1qumOdEapkCXPCSdr4g5R0XbLVOnTji7XfygJuemVdNwk60LrvdLGhi7lWDpWjJa9rGbFJP1iqo/bYgp59wNwNLHhFXdd1pNrWWlm0JH91eUl/+3X5EJI8byTcR2GWfL4PtaF8OxEsxIoZODfTWiJXA++iQdYlLBbWW2j9HkUomMN4d9g/bS3vlE52Sn5EhUbk2/gCNt9cXR3D8SeVcXhQ76nQ/z0WBTouJK2Ew4U9FpA63zvlanM798W8DwYVYtwRymGJhnWTHRzcGL4ZIPabjhREANvys8Dtlb0u6sGAMZ3+UyoormA6yg0ysYM3oPt6GN8H+P7OWC/y03h8d6Qw5NZi3hjhNh7OuREld+hZ97pxFcueJvTu1he92xfExeQEibCE4dqhskKrQC4vuGHZkXjCllw2u2ukcoGu0sR7PUmRNZbu01zaEq90aaS5tB3yS5cGmmMUhFn2/NYYyTJWOVdnaSp1zmWlrcu+vbx8l/JaeON90A9UkaHGjkPfppjX4lfc0lmu9Ysgo5Hy4sWp0y9IiOy/ElKFylE8WIBFS1jBqtKWOprVcolF6G/CwomH52Tku1IvKyygdXwmha2wgKXgvp/88tcYgisgrG2wgNkG7m4fxpBKXQqVUBMi4dro9QZ44yqokBdoLJwaXGiHF41FAynEL/LiDFYVKvghxASmURZmWAlVUEPju2CEKsEggY7BwogqNGLxaNF8TQzVZmh6gOOpR+5kKXCF5oQirkRZoTlLvjpmX4BLlzCiwPtd83q/5oua3lHbESJz7ZGKj5WeCxobYr8cvRtdErS1tm7BPY9G0MIM9PoIdIjjoF/+f2asWH4O1y6tJRee7D1FtJFznti+6yxhWaSVSDu0czDYROaZJIzIhZS07YxbfDSy62j7Y4OGOHVC3GcEn1Fqn1pWCEvrgmVzLi2+kaLT+5iMM3gtjv5tqc2AYlkSWdh7SC3xP7S5B5PvveH9DJrDTbB24TvkoDMcDgzkebhBpVq7N2WHDeXuccwSNoszIhUiTdd8RWnjq+Ct9sF74vd7LZNclY0fsVhQSc+WH5HYiyexuBhMIPt4HPJZiIN+ByPK/pW2DRTZdVv5cPTqjYhsL+37atd1nwB4HqgQ
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Rename a classification category"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/classification/{name}/dataset/{old_category}/rename"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Renames a classification category for a given classification model.
+    The old category must exist and the new name must be valid. Returns a success message or an error if the name is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}},{"name":"old_category","in":"path","required":true,"schema":{"type":"string","title":"Old Category"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

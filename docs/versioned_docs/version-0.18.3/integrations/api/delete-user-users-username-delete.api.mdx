@@ -1,0 +1,72 @@
+---
+id: delete-user-users-username-delete
+title: "Delete user"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete user"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVUtv2zgQ/iuDueQBxXaD3YtuAZJiH120aNzdg2sYtDS22EikyqGSCIL+ezGk5Ee8KbBoL3uxZHKen+b7pkOvtozpAm8aX+AywZw4c7r22hpM8fLyJsuIOb28hJu80gacLQkcfW20o3zy2Xw2t1SSJwYFDZODdRueRlU0gXlBsG506a+0ARUCBKNMGWM9rAny4J1P4GOMyYOZ5JFD3zjDwE0oAypiVlsC64Ccsw70JgaUaBvbmHyCCdqanJIOfs8xxZhhJWbhh1erscDVKl5igrVyqiJPTtDoUG4xxdEQE9SCR618gQmO/WPqXUMJclZQpTDt0Le1+LF32mwxQa99KQefxkB9vxR/rq1hYnG5ns3kcQz8fWx405TwcTDGBDNrPBkv5qquS52FLqdfWHy6fRl93/cJ/nJ9fRr4b1XqPLjBnSD4H6Ji7QRZr2PdOXmlS3nTnio+NShtdnSrTPt+E9A9RqlPdifaeNqSw37ZJ+OZck61B1C+s7FA7BOsePs91P+K44K7YK+bBjBgLrf9Prddf6HMH33xRegrph7slvswe3gjuq+3cRvh+7dko8lv8/mHk4Dx2zJljdO+DXBunN4qT4GggcfpYilj9nw1ln0ldJIixAQTpGdPhrU1cdofqMX0xDzBR1U2ezcJWZEv7J5VgTiSEKeBWtNuZEyPUqR7HAnVuBJTLLyv0+m0tJkqC8s+/XU2ezNVtQ7Bx6buZeLiDJ22tvuEqtZ/UjsyM7P2QUs9A3MHx5W3DyQdH7NAQpHxMuqUAxMLFvBUWBZxY1s+Uh6lTjOchfbPopqNtpqB2Kt1qbmgHB61Al8Q/PHPHGIpoJkbykUPP7y/n8O0tFttEpEuMa6dfW5BNb6AglROjuHcUWU9XQVBm8LwT6q4gKeCDLyNPYFrDMOaCm1yUCYEGZrRZguOBHSKGSYygQMWokE/E0PTHqY+wPE8IHf2qOmJ3Jl0XOhtQe4i+emY/QAuvXS9sQGNgXAy8uQ49jebvJnMBL7asq9U0MIBmLjywuZ5CUu3l9P/6fYcRsPTs5/WpdJBaAN9u4Hsi7AXGRNMdwtymaAQWi67bq2YPrmy7+X4a0NOdGopeuK0WgvUiw5zzfKeY7pRJdN3cDwfussv4LX6xnk27YFsYTIo267KsFfi7BwIn3yl2h/q3cs1eCR9t3fv7uZ3mKA6IdNDINPwcrDpjut6yatYhfwerMJjl66LVO37nX28etVj6HK0Dvrd9/03jzZxcA==
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete user"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/users/{username}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes a user by username. The built-in admin user cannot be deleted. Requires admin role. Returns success message or error if user not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"username","in":"path","required":true,"schema":{"type":"string","title":"Username"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

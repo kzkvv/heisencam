@@ -1,0 +1,74 @@
+---
+id: deregister-faces-faces-name-delete-post
+title: "Delete face images"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete face images"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVk1z2zYQ/Ss7uNjx0JKTaS+8pXHSuk2bjK20B1vjgcgliRgEGCxoW6Phf88sAFqUVSdtmmMvogju59vdt9gIL2sS+aV4pSWRqlQhvbJGLDNRIhVOdeE1F0dHL4sCifKjI3hZtsqAsxrB4adeOSxnV+bKnKJGjwTUYcGmoJIFgmpljQSVdSChVrdo4rmRLc5g0SQJODslaHvysEJtTX1lAAC8Bd/gaBHLqFpZXaKbwcJCGXyCNIDGK4dTgQyk1hPryoBvpI+Wo8joEQiNn8E5+t4ZAgnUh3ShRSLW5+gNoHPWgaqiF4eFrY1ihEARGOsBjVxpLGciE7ZDF8A8K0UuSnRYK/LorlmX0u81o3B9HbO47ix5kYlOOtmiR8eV2QgWEXl8ZEJxNTrpG5GJEX2Re9djJqhosJUi3wi/7liHvFOmFpnwyms++IONDMMy6iL5n2y5ZoXHpgprPBrPn2TX6dQX84/E3bCZeOocJ+oVEr+pMj48trQfx5CNB9I5uZ7EdVaSeNxybxV5sFUqYKU0MgTEPZGqXjnbhv6YFF0MWy929RELvwPUZQhxufUcm/aNLPAsNGoAZBjYikPqrKGY2YuTE37shngRu6TqNZwnYfHN2KWWm8C2slajNBOckkNGMnXml6r9exL5GiSj563RCUA/o0Gniof8IjY/vHixD8efUqsyJAuveVK+HYsSvVR6p5V2BbQtdr5Ks35XhXF53HIPJ8p4rLlBlk/34VubCJABpvofgTsae1o0gAEL/vq1UnBe0XWSm1RiC29E9+k0TiN8f+dsFPllsXi/ZzDWlrDonfLrAGflVC09Bs5/2ftG5JdL5o/74zHsY94EHASLiEzgvUdDyppIXze4FvmeeCZupe63amyyRd9YJssHHmR3Yh6ocr7h6R/mcfQFR+luR4rsnRa5aLzv8vlc20LqxpLPfzw5eT6XnQrWx6wuuOViE+3n9lBD2anfcD3ybWHtjWKniYuT4rW3N2j2iItN8TYqpMcSCInBgLvGEu8MsvoWy7g+FcFByP8gbsJRVhEgebnSihos4VbJQHO//rWAGAoooh5LWK3h/buLBcy1rZXJeE2xcOfs/Rpk7xtoUJboCA4dttbjcU/oYA7pjaN4BncNGngTcwLXG4IVNsqUvPLkNhllanDIoGP0MOMWTFh8IHTfE0Oznrqe4HgYkDu4VXiH7oAzblTdoHuWfXfM/gMuQyaY4863W/b1vWw7jQ9b8nLkCaYjZSobkEvTyfOBjiIWJ7PnsxOGmueilYE4E4inaRFuL1qPkdxsKfj/S9y/vsSlTvZ47+edlioshsA2m0RPlyLQk8hEnm5oiaGWmWASYonNZiUJPzg9DHz8qUfH5LpkEnSKnQUWKxUFxyKvpCb8QiEPz1PJnsFTQY4zaNYTrhVZouMQaliEsdcnTP0qejkO62pC04+3N2/WqMFN1fkvyk7ZnYdPZGKVbp6tLVnHyTtehfIuhmlD1oGlw9lGaGnqPlx4RLTJMyb3GOcmME76M7kP7ALxmHxiIvw7uTDsqmw2kc+G4UE+fnpSI0E7SoctNwzDZyXmpL8=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete face images"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/{name}/delete"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes specific face images for a given face name. The image IDs must belong
+    to the specified face folder. To delete an entire face folder, all image IDs in that
+    folder must be sent. Returns a success message or an error if face recognition is not enabled.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"ids":{"items":{"type":"string"},"type":"array","title":"Ids","description":"List of image filenames to delete from the face folder"}},"type":"object","required":["ids"],"title":"DeleteFaceImagesBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

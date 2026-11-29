@@ -1,0 +1,72 @@
+---
+id: create-export-case-cases-post
+title: "Create export case"
+description: "**Access:** Admin role required."
+sidebar_label: "Create export case"
+hide_title: true
+hide_table_of_contents: true
+api: eJzdVktv2zgQ/ivEXNIGiu0EuxfdsmmK7W67LRJn9+AaAS2OJTYUqZBUbMHQfy+GlG35kbZoetqLH9JwHt/M9w1X4HnuIJ3A9bIy1sM0AYEus7Ly0mhI4fT0MsvQufT0lF2KUmpmjUJm8bGWFsXgs/6sryxyj45xpnHBMHhiGXc4gARMhZaTs3cCUsiC6X20uSeb8OHuK+M8JEB+0fk/jGggXcE6DKTe1phAZrRH7ekVryols+B5+MVRritwWYElp1+VpbheoqN/mpdI376pEFJw3kqdQwIlX75HnfsC0vPRKAEvvSKDf8h+H4m3VqIWqmHkjZk58wX2i4V278QKuG4+ziGd7Eduk80TXSsF7XQb+03PxX4KH8MPrljv8dFM2mTt38y+YLZGNkI5iXj0YsbmX3GHsZUB/v3gN7E1bGZEw+bGstBLqfNjfW9bysGiq4x2sQkXoxF97Tq9rcN0zWvFbjpj+Ok2S3Gsyesi34mDku60fKyRSYHay7lEG+o60tfnBuh/MzBJx0xxz32vUF2XM7S9QuN8CHbpj4G5ZF6W6DwvK7YoUO/HYQvuWBeIYtaV+IGYd9HqJTEVd5510b7LDkmDomNHe6jspHuUPB+MQHWQY3jKLFYWHc1ZIIyTOld4jDO/XVwc0uRfrqQIJGDX1hr78xwR6LlUgS0eS3dooEy28/YHRlJqjzlaaKdbZLm1vOk18b2JCVLbS5d/i0wf0Dmeh6GMJs+bBjDYmN5+r6tUVwzd2fVauIU3ovt8GW8ifMeCrU3+HI8/HTiMvXWY1Vb6JsA5tzLnHsNSvaxpB02mxOvl2TrtM1q1lASZQAK49KidNNoFBw/YQHpgnsATV/X2GLks0ReG1m+3ZStO4WAYVi9QXvYJbfRaWwUpFN5X6XCoTMZVYZxPfx+Nzoe8ksHfuo5bGrI4NofVbLrGK/k3EoiSRjkz5kHimmHp+uC9Nw94KGDkikiTBQVw6Kh8tiiMozuIM+oJRbyRSMdOQsUnAzYucGMrHSN1mCnpChTsSfKgEH/9N2YxFSadq1GwWcM+fbwds6EyudQJMzYYV9YsG8ZrX7ACuUDr2CuLpfF4Vju0bMi6f5TF6yhBb2NNzNbasRkWUgvGdXDSFUMqYJFAxxhhQEPXYXHn0P5KDHXTD93D8VVA7uRJ4gLtCVVcyLxA+zr55Zi9AJc2AVK1m+3V8HrJy0rh9mq3VYbd0jdaBVLPTcCzYynxBK2LZqPB+WBEVsSPkuue47jwdpblwdbeSPHLb8tduz0u/bBSXAa9DJRcdaydQGTtNAEiJj1YrWbc4Z1VbUuPH2u0JDFTkgIr+YwKnpA2x2b0xOMqZn4WFLSnHPsLhcQ+nqD6Kv9N277g0HRAArPuPl8aQWcsX5A680VshAlIBhkJz1aguM5r2gEpRJ80BPyAEg+BEt2P3oriuulluM+OWAh99nbY7pHVKhKubTf28dWzJzpo19ZBeNu2/Qo8SKOX
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Create export case"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/cases"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Creates a new export case.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"name":{"type":"string","maxLength":100,"title":"Name","description":"Friendly name of the export case"},"description":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Description","description":"Optional description of the export case"}},"type":"object","required":["name"],"title":"ExportCaseCreateBody","description":"Request body for creating a new export case."}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"id":{"type":"string","title":"Id","description":"Unique identifier for the export case"},"name":{"type":"string","title":"Name","description":"Friendly name of the export case"},"description":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Description","description":"Optional description of the export case"},"created_at":{"type":"number","title":"Created At","description":"Unix timestamp when the export case was created"},"updated_at":{"type":"number","title":"Updated At","description":"Unix timestamp when the export case was last updated"}},"type":"object","required":["id","name","created_at","updated_at"],"title":"ExportCaseModel","description":"Model representing a single export case."}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

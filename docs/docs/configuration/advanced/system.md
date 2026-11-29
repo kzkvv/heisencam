@@ -3,6 +3,8 @@ id: system
 title: System
 ---
 
+import { ReleaseCodeBlock } from "@site/src/components/Release";
+
 import ConfigTabs from "@site/src/components/ConfigTabs";
 import TabItem from "@theme/TabItem";
 import NavPath from "@site/src/components/NavPath";
@@ -336,13 +338,15 @@ When it is not feasible to set the base path via a HTTP header, it can also be s
 
 For example:
 
-```
-services:
-  frigate:
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    environment:
-      - FRIGATE_BASE_PATH=/frigate
-```
+<ReleaseCodeBlock>
+{[
+  "services:",
+  "  frigate:",
+  "    image: {image}",
+  "    environment:",
+  "      - FRIGATE_BASE_PATH=/frigate",
+].join("\n")}
+</ReleaseCodeBlock>
 
 This can be used for example to access HeisenCam via a Tailscale agent (https), by simply forwarding all requests to the base path (http):
 
@@ -395,11 +399,13 @@ yq -o=json '.' config.yaml | curl -X POST 'http://frigate_host:5000/api/config/s
 
 You can also validate your config at the command line by using the docker container itself. In CI/CD, you leverage the return code to determine if your config is valid, HeisenCam will return `1` if the config is invalid, or `0` if it's valid.
 
-```bash
-docker run                                \
-  -v $(pwd)/config.yml:/config/config.yml \
-  --entrypoint python3                    \
-  ghcr.io/kzkvv/heisencam:candidate-0.18.3  \
-  -u -m frigate                           \
-  --validate-config
-```
+<ReleaseCodeBlock language="bash">
+{[
+  "docker run                                \\",
+  "  -v $(pwd)/config.yml:/config/config.yml \\",
+  "  --entrypoint python3                    \\",
+  "  {image}  \\",
+  "  -u -m frigate                           \\",
+  "  --validate-config",
+].join("\n")}
+</ReleaseCodeBlock>

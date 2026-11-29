@@ -1,0 +1,70 @@
+---
+id: event-thumbnail-events-event-id-thumbnail-extension-get
+title: "Event Thumbnail"
+description: "**Access:** Authenticated user with access to the referenced camera."
+sidebar_label: "Event Thumbnail"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVE1v20YQ/SuDuTgxaEtxm0N4M5oETVsjQaymB8MgRtwRuTa5y+wuZRMC/3sxu6IsVWmAtL6IInf2zXtvPjYYqPKY3+AVK014m6Ht2FHQ1nxQmCOv2YQi1H27NKSbIr77Ij0LrYq9s4IfAxuvrSmKigNm2JGjlgM7SbFBQy3vMLXCDLXBHDsKNWbo+GuvHSvMg+s5Q1/W3BLmGwxDJ/d8cNpUmGHQoZEP7wQIPigcx+wJfSLxn+HZ9K1Y8sDLTkTEj3dd+uVKTNox2CXbp9DSY1FSWXNBFU80vvbshgMeK2r8t4hoE7hihxkq9qXTnVQDc7yiR4iwQBWDNuC5tEb5c3jLK+qbAD/NQdHg988iSjzF/OL1m4v5fP5EXxB/iYiXFeP4PAn3jFhZ11L4cQeOSqGtxwzJKGe1kgLsNG2PJkXvU8ZxvJU8vrPGsxfki/lcHocCr/uyZO9XfQOft8GYYWlNYBMknLqu0WUch9mdlzubJ7bjOI4Z/nxxcQz8hRqt4jV455x1P4CKnZMRDDrxVhxIN/JPB279cUBjy4NTMsPHVRy3QzOlLP9osPF2zKZv5BwNe0b+YRNB6YrWV98bwyv2nlL/pJDvTKyYAQs5HZ9y2+Udl+GgM26irpR6G7c3dk/2Jnf/XcbbZN+3kk0hvy4Wn44AU209l73TYYh2rpyuKPCfnt1lH2rMb26lyx7PJtZnzkbAklp2dDS+p6eXsdvy01MQADZBmoAV9J4dPOhQA8UICBZCzeB4xY5NyQoSpkzzbr+lnXrPA+ZHJDJcU9PvkRGmLYfaylKflrOIwFla6bPNtJbH2W6ln2922UYUO9x62uW9azDHOoQun80aW1JTWx/y1/P5qxl1Oiac7LuW3k7dujXxUrXaJBd3zUKd/p2HaVmU1t5rETKtknSxCPaezZG3h3569kIZHmrrxUVvmzUrEGdAezghyX5yDouad7HaA/tAy0b7mhWsNcUS/PbXAhIV0N73rGA5wKeP1wuYNbbSJgPrYnDn7OMA1IcaaibFzsMLx60NfBbLO4Ptm7B4CQ81G3ifNIHrjYcl19ooIBNBtmK0qcCxmM4pg6zX4058Hg/NsJ96z8cX0bmTteYHdieiuNZVze5l9uye/Q9fRlG9stGN7WjLHLDzSd/8/NX5HMfxb+d/F3E=
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Event Thumbnail"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/events/{event_id}/thumbnail.{extension}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to the referenced camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}},{"name":"extension","in":"path","required":true,"schema":{"type":"string","enum":["webp","png","jpg","jpeg"],"title":"Extension"}},{"name":"max_cache_age","in":"query","required":false,"schema":{"type":"integer","description":"Max cache age in seconds. Default 30 days in seconds.","default":2592000,"title":"Max Cache Age"},"description":"Max cache age in seconds. Default 30 days in seconds."},{"name":"format","in":"query","required":false,"schema":{"type":"string","enum":["ios","android"],"default":"ios","title":"Format"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

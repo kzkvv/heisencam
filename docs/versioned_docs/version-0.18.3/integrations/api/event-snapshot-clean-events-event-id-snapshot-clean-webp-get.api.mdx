@@ -1,0 +1,70 @@
+---
+id: event-snapshot-clean-events-event-id-snapshot-clean-webp-get
+title: "Event Snapshot Clean"
+description: "**Access:** Authenticated user with access to the referenced camera."
+sidebar_label: "Event Snapshot Clean"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVd9v2zYQ/leIe8kPKJYbbC96C9Zs67aiReNuD4Fh0NJZYkORKknZEQT+78ORkiLXSYGiebFk6vjd3Xd33/XgeGkhu4f3WAgO6wR0g4Y7odW7AjLAPSq3sYo3ttJuk0vkahMO7SY+N6LYfGtwwG2zKdFBAg03vEaHhrz0oHiNE6woIAGhIIOGuwoSMPi1FQYLyJxpMQGbV1hzyHpwXUP3rDNClZCAE07SwS0BsXcFeJ9M6IU+KKn5hP61RdMdwe+4tM/hb7WmBCCBAne8lW4yHR2+HbG9XxOibbSyaAnjermkR4E2N6IhCiGDuzbP0dpdK9mnwRgSyLVyqByZ86aRIg+Mp18s3emf4vLe+wR+ub4+Bf6XS1GEa+zWGG1+ABUaQ1V2IsZdoONC0ptwWNtTA6nzo69cdR92oZzHZaESDCdCOSzRgF/7ZDzjxvBuVrt/dAwQfAK1Lb9X5vdoLS8RJrDvdASRwVb01T/51tsvmLujHrgPeUXXg936CeaJ3sjuy2m8jfQ952w0+XO1+ngCGGtrMW+NcF2gc2dEyR1+tmhuWldBdr+mLnu8GqO+MjoA5rxGw0Obznvi8vImdFt2eckIAJWjJsCCtRYNOwhXMR4smNPMVcgM7tCgyrFgEXMBCeCjQ2WFVnFmH7CD7CSIBPZctrNgKNIaXaVJN8bhpyQgjYKR9uPY+3QUjKsgGAsSDCAyzH5UitZIyKByrsnSVOqcy0pbl/26XL5JeSOCu5G8O+rs2KsDhTdFLVTkcGoV3oi/sRtFIdf6QVAag2gMFzdOP6A6YfaYTYuW6GGHSlvi0Gq5x4IRL0xYdsbJ+9mCrSqcbIVlaB3fSmErLNhe8FCAv/5bsRgKE9a2WLBtxz5+uFuxVOpSqIRpE4wbox87xltXsQp5gcayc4O1dngVipuy4R9FccEOFSr2e8yJmVZZtsVKqIJxFUCGZIQqmUEiHaOHBXX6SR++Doeqm7ue8XgemDvbCzygOaOMK1FWaC6SV+fsJ3jxlPVOBzaGwaYpQGNjfsvFm8WS6Gu0dTUPmjsQE9fU3dD07Ldpycz46Z/0+7UGeSiaw0eXNpKLILVhsPphNu/jKraQQDZbys+N5zoBmkC60/dbbvGzkd7TcdyvNLSFsHwrZxs2asdsIY+iEeZ3z40g++fvvsjO+adBiS7YS0mO7aq6uc8xninTsJ5ia8ykjrhv3OziyTY90ro/bleQAD8ZlIcwKMPLbFseB/XtzMQQ6He2To+v9H0cQ+8n+/jpxRtDiqM1cbT23v8P1zFz/Q==
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Event Snapshot Clean"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/events/{event_id}/snapshot-clean.webp"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to the referenced camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}},{"name":"download","in":"query","required":false,"schema":{"type":"boolean","default":false,"title":"Download"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

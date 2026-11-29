@@ -1,0 +1,73 @@
+---
+id: reclassify-classification-image-classification-name-dataset-category-reclassify-post
+title: "Reclassify a dataset image to a different category"
+description: "**Access:** Admin role required."
+sidebar_label: "Reclassify a dataset image to a different category"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVtty2zYQ/ZWdffFlaFHJtC98c900vSXx2Er7YGs0ELkiEZMAA4CyNRz+e2dBUKKk2s00mc70RSLBveAcYM9ui07kFpM7vCqFtXIlU+GkVjiPMCObGln71wTPzy/TlKxNzs/hMqukAqNLAkOfG2kom9yre/VOr8mCACtVXhJkwglLDmQlcoKV0RVoRZAKR7k2G3AahNKuIDO5VwAAs4KCsbRg6MKKNWUgLFy/fwtSgSsInDA5uV0QoTIwVGm29CnYyOrGpDTBCHVNxiP6JcMEDaU9zM0i3cO78GkPFxdKVLRYBByLxZB0sRgFqrV1GGEtjKjIkWE2W2RPTPq/CCUzWAtXYIQDY5g401CENi2oEpi06DY1+1hnpMoxQiddyQvvOUjXRduowz6+OvLVEKjr5r0/WfeDzjbslGrlSDl+FHVdBlLiT5bvQ3scXS8/UepG0X2grus6Dm1rrSxZtn89nfLf/v26bfz1WjUl3ARjjL58D7Xhk3ayz2D7YKPNLbUuSajR7kJC7CKsyFqR00tMvQsmDOYQ7473u23mXdD5LshbUmRkusXXc/Pd69fHdPwhSpl5sPDGGG3+PRcZOSFLfpKOKntsUOp076tQmw8rf4n3yeALGFakcpSTwW6+o0MYIzYjxn7XQUqYYJt/EblDsOdNPRkw46//dBSMq08d7EYnsaO3Z/d5GD/29P1dssHk59ns+ihgf7aW0sZIt/F0rozMhSOvnpeNKzC5m3PdPV0M275gTeVNsAlGSE+OlJVa9aLyQBtMjswjXIuy2blxyIpcoVnxturE6TDeF7i4ZUHp4iBwcTsISxfvBA4ZhVkPwtaYEhMsnKuTOC51KspCW5d8P52+ikUtffYB9S1fyf6SHWPfnrGo5W+01bJU6wfJoILWBceF0w/ElOyXCYci5RgPZWDJMlnwWGjLrcnqktuCb1TSwonn52Ti+8xgKy2QdWJZSltQBmspfAf59c8Z9FsBaW1DGSw3cP3hdgZxqXOpItDGG9dGP21ANK6AgkRGxsIp9yNHF40lAzGEN97FGTwWpOCnHhOYRllYUiFVBkL5IAGMVDkYYtKpzzDhKxq4+GjJfEsO1WacesTjqWfuZC3pkcwJIy5kXpA5i745Z1/BSxcha+DNrnu9eRJVzYXUdszISnumQrVyvZCxPfbp5NVkytRynVTCC2kg7WZbASAORhkeXCCTqxUZUrtZ5JDZUQv9v45P4Xo5enJxXQrp1dxLQBs05Q73NQUjTMLUEwDwyoiikbLMI2Tx4CBtuxSWPpqy63j5c0OGRXPO4makWPLR3bWYScvPGSYrUVp6gfDTm0DtGTyHY6gdtRlpKEZBZj0I7nn/Yc4tTb6x9rUxUv6rPtOFb38j2T+cBnjXvQdfutq9aDvuFlysGOEyTICVztjHiEc+N/HYb1V75F7V/VqLpVB54wco7GNyTYojhXrwChUeRvPFPhmHYtUD4d/RALLv0ra9/nXd1r7/9KxHoHaw9l2z67q/AEpkhhI=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Reclassify a dataset image to a different category"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/{name}/dataset/{category}/reclassify"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Moves a single dataset image from one category to another.
+    The image is re-saved as PNG in the target category and removed from the source.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}},{"name":"category","in":"path","required":true,"schema":{"type":"string","title":"Category"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

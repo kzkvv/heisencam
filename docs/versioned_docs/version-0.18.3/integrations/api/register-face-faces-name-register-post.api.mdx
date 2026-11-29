@@ -1,0 +1,75 @@
+---
+id: register-face-faces-name-register-post
+title: "Register a face image"
+description: "**Access:** Admin role required."
+sidebar_label: "Register a face image"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVktz2zYQ/is7e3HioSUl0154c9Om7yZjO+3B0WggciUiJgEGC9rWaPjfMwuAEmXZTaZNb71IJPf9YfdbbNGrNWN+ja9qxaxXulBeW4PzDEviwuk2vOZ4enpeFMScn57CedloA87WBI4+dtpROXlv3psLWmv25BgUrFRBoBu1JlhZBwq4pUL8R4lRDcFyA11bW1VqswZlBnVd0+S9AQC4qihpUJmkmqF1VjKhEpQpQZUi9BZ8RdG3o8KujZbEgTfsqZnABfnOGQYVHXMXigFH3FrDBHfaV1CSV7pmUEvb+eDPhYpcwCQDqcMAOWcd6NVRsOhaMxjrgYxa1lSKjTiKyRfKiGxJ+xommKFtKYb4ucQcXUJxIf7DDy8WgtdisRO1lj1m2CqnGhLEMb/eoihhHv8y1HJsrfIVZjgcE+bedZQhFxU1CvMt+k0rNuydNmvM0Gtfy4c/xEnfz6Mtsf/OlhsxeOiqsMaT8SJqutrrVjk/XVnXnJXKhxD7YK2TUr0mljc56MdSEGPlMcelNsptRkm9Fou+zwYTu/xAhT+o7zq6ne+NJPHFF4Pa9+J/6IuQ58vZTP4O5+EydtCqq+EiKeMBGKpt6zRN0w8sNk8jkdpxBMbS2pqUGdWeAmKfYUPMav0odoP270nlc2ANkfdOR8j9SIacLnb1RWy+efnyGI4/Va3LUCz8IPPxz7GIQyhP2lPDxwq1LQ6kymzerEL/H4LRZ7sv2nhak8N+vodDOafGvfWbTdQnAPP6i8AdnD2tGsCAK5F+7iikrhg66Y1OYg9vRPfpMr6P8D0WbFD56erq7ZHDeLZMRee03wQ4V06vlafA9uedrzC/ngsh3J8NaZ/JDpAkRAUzpHtPhrU1kY9uaIP5kXqGt6ru9mbisiFfWSG/HbFJOJyGQZ1uZVD76TCoKHm624H1OldjjpX3bT6d1rZQdWXZ59/OZi+mqtXB/1DXpTRdYp+j6nanqFr9K20GCi2svdGSdqLXZLjw9oak6MNBEFdkvHQ7lcDEAgfcVZZlV7Ctb6mMq1MznAQETiZh0Q26moHYq2WtuaISbrUKG+SXv64gpgKauaNS1ufbN5dXMK3tWsf1JMqts/cbUJ2voCJVyjp+5qixns46JgdTSG+SxXO4q8jA61gTuM4wLKnSslhNcJKKkRXtSECnGGEiTZiweMfkviaGZjMOPcLxWUDu5FbTHbkTqbjS64rc8+yrY/YvcOml6pUNaKSZk64nx7G+2eTFZCbwSbc3KtBhAma4Qh3coB4CtN1z6//3sv/wXpZa2dO9n7a10mE3BLrZJoa6xsBQmGGebl07kppnKDwkOtvtUjG9c3Xfy+ePHTlh2LkwodOSTyCyUnPIDfOVqpn+5tCfXaTjfQ5PpTmModmMCBezxMkh2bANY7uP6PpVjHIWdtbe9LG7nWzYaCQ92PoxtT/c+AcsLyOIGS7TlbKxZSAF65rgN9s/ysrJUB1xy03glvQw2v2H9T6kmZis/I4uB4cm221krr7f6UfRkxYJwUE7bLS+7z8BvrOivg==
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Register a face image"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/{name}/register"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Registers a face image for a specific face name by uploading an image file.
+    The uploaded image is processed and added to the face recognition system. Returns a
+    success response with details about the registration, or an error if face recognition
+    is not enabled or the image cannot be processed.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"multipart/form-data":{"schema":{"properties":{"file":{"type":"string","format":"binary","title":"File"}},"type":"object","required":["file"],"title":"Body_register_face_faces__name__register_post"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      
