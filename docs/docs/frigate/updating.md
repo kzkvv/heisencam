@@ -3,9 +3,11 @@ id: updating
 title: Updating
 ---
 
+import { GitBranchLink } from "@site/src/components/GitBranch";
+
 # Updating HeisenCam
 
-The [candidate branch](https://github.com/kzkvv/heisencam/tree/heisencam/0.18.3) is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
+The <GitBranchLink href="https://github.com/kzkvv/heisencam/tree/{branch}">candidate branch</GitBranchLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
 
 ## Before you begin
 
@@ -29,4 +31,4 @@ The [Frigate integration](../integrations/home-assistant.md) can connect to a He
 
 ## Rolling back
 
-Stop the updated recorder, restore the matching configuration and database backup, select the previous image digest, and start the recorder with its original volume mappings. Keep recordings captured since the backup available until you have verified your archive. The [migration and rollback notes](https://github.com/kzkvv/heisencam/blob/heisencam/0.18.3/docs/heisencam-compatibility.md#migration-and-rollback) describe the rehearsal on a 0.12.1 database copy.
+Stop the updated recorder, restore the matching configuration and database backup, select the previous image digest, and start the recorder with its original volume mappings. Keep recordings captured since the backup available until you have verified your archive. The <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docs/heisencam-compatibility.md#migration-and-rollback">migration and rollback notes</GitBranchLink> describe the rehearsal on a 0.12.1 database copy.

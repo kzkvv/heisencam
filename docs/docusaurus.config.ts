@@ -5,7 +5,8 @@ import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
 
 const docsAddress = process.env.HEISENCAM_DOCS_URL || "https://docs.heisen.cam/";
 const docsUrl = new URL(docsAddress.endsWith("/") ? docsAddress : docsAddress + "/");
-const demoUrl = new URL("demo/", docsUrl).href;
+const demoUrl = "https://demo.heisen.cam/";
+const gitBranches = { draft: "dev", releasePrefix: "heisencam/" };
 const includeDraftDocs =
   process.env.NODE_ENV !== "production" || process.env.HEISENCAM_DOCS_PREVIEW === "1";
 
@@ -14,7 +15,7 @@ const config: Config = {
   tagline: "NVR With Realtime Object Detection for IP Cameras",
   url: docsUrl.origin,
   baseUrl: docsUrl.pathname,
-  customFields: { demoUrl },
+  customFields: { demoUrl, gitBranches },
   staticDirectories: [".generated/static"],
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",

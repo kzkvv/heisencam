@@ -3,9 +3,11 @@ id: installation
 title: Installation
 ---
 
+import { GitBranchLink, GitBranchCodeBlock } from "@site/src/components/GitBranch";
+
 ## HeisenCam candidate
 
-Start with the [HeisenCam Docker example](https://github.com/kzkvv/heisencam/tree/heisencam/0.18.3/examples/demo).
+Start with the <GitBranchLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</GitBranchLink>.
 The published candidate image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
 
 
@@ -216,9 +218,9 @@ On Raspberry Pi OS **Trixie**, the Hailo driver is no longer shipped with the ke
 
    Download the installation script:
 
-   ```bash
-   wget https://raw.githubusercontent.com/kzkvv/heisencam/refs/heads/heisencam/0.18.3/docker/hailo8l/user_installation.sh
-   ```
+   <GitBranchCodeBlock language="bash">
+     {`wget https://raw.githubusercontent.com/kzkvv/heisencam/refs/heads/{branch}/docker/hailo8l/user_installation.sh`}
+   </GitBranchCodeBlock>
 
    Make it executable:
 
@@ -327,7 +329,7 @@ To get started with MX3 hardware setup for your system, refer to the [Hardware S
 
 Then follow these steps for installing the correct driver/runtime configuration:
 
-1. Copy or download [this script](https://github.com/kzkvv/heisencam/blob/heisencam/0.18.3/docker/memryx/user_installation.sh).
+1. Copy or download <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/memryx/user_installation.sh">this script</GitBranchLink>.
 2. Ensure it has execution permissions with `sudo chmod +x user_installation.sh`
 3. Run the script with `./user_installation.sh`
 4. **Restart your computer** to complete driver installation.
@@ -404,7 +406,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the [fork build guide](https://github.com/kzkvv/heisencam/blob/heisencam/0.18.3/docker/classic/README.md).
+The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -446,7 +448,7 @@ Next, you should configure [hardware object detection](../configuration/object_d
 
 #### Setup
 
-The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The [fork build guide](https://github.com/kzkvv/heisencam/blob/heisencam/0.18.3/docker/classic/README.md) describes how to use a matching hardware image as a base.
+The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink> describes how to use a matching hardware image as a base.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -580,7 +582,7 @@ docker run -d \
   ghcr.io/kzkvv/heisencam:candidate-0.18.3
 ```
 
-HeisenCam publishes `ghcr.io/kzkvv/heisencam:candidate-0.18.3` for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the [fork build guide](https://github.com/kzkvv/heisencam/blob/heisencam/0.18.3/docker/classic/README.md) to build HeisenCam against a matching upstream hardware image.
+HeisenCam publishes `ghcr.io/kzkvv/heisencam:candidate-0.18.3` for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink> to build HeisenCam against a matching upstream hardware image.
 
 ## Home Assistant App
 
