@@ -313,6 +313,12 @@ class NorfairTracker(ObjectTracker):
                 < get_stationary_threshold("person").active_check_iou
             ):
                 obj["position_changes"] = 1
+                # Norfair samples the history and can omit the current detection.
+                if not any(
+                    observation["frame_time"] == obj["frame_time"]
+                    for observation in observations
+                ):
+                    obj["score_history"].append(obj["score"])
         self.tracked_objects[id] = obj
         self.disappeared[id] = 0
         if obj_match:

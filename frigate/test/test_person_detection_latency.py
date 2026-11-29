@@ -16,6 +16,8 @@ from frigate.detectors.detector_config import ModelConfig
 from frigate.events.maintainer import EventProcessor
 from frigate.events.types import EventStateEnum, EventTypeEnum
 from frigate.models import Event
+from frigate.motion import MotionDetector
+from frigate.motion.improved_motion import ImprovedMotionDetector
 from frigate.review.maintainer import ActiveObjects
 from frigate.track.norfair_tracker import NorfairTracker
 from frigate.track.object_processing import TrackedObjectProcessor
@@ -190,6 +192,20 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertTrue(next(iter(self.state.tracked_objects.values())).false_positive)
         self.assertEqual(self.review_frames, [])
 
+    def test_registration_uses_current_score_even_when_history_omits_it(self) -> None:
+        self.camera.detect.min_initialized = 7
+        self.tracker = NorfairTracker(self.camera, self.ptz)
+        self.tracker.frame_manager = self.frames
+        scores = (0.85, 0.72, 0.72, 0.51, 0.51, 0.71, 0.51, 0.91)
+        for index, score in enumerate(scores, 1):
+            left = 260 + (index - 1) * 6
+            self._track_frame(index, (left, 150, left + 40, 250), score)
+
+        self.assertEqual(len(self.state.tracked_objects), 1)
+        self.assertEqual(self.review_frames, [len(scores)])
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertAlmostEqual(person.computed_score, 0.71)
+
     def test_box_resizing_without_displacement_does_not_trigger_review(self) -> None:
         for index, box in enumerate(
             ((260, 150, 300, 250), (256, 137, 304, 250), (252, 124, 308, 250)), 1
@@ -244,22 +260,26 @@ class TestPersonDetectionLatency(unittest.TestCase):
 
     def _run_camera(
         self,
-        calibrating: list[bool],
-        visible: tuple[Box, ...] = (),
+        calibrating: list[bool] | None,
+        visible: tuple[Box | None, ...] = (),
         *,
         model_scores: dict[int, float] | None = None,
     ) -> list[tuple[int, Box]]:
-        """Feed marked frames and recognize their boxes after real cropping."""
+        """Feed marked frames, using real motion analysis when no states are supplied."""
         scores = model_scores or {}
         frame_queue = Queue()
         detected_frames = Queue()
-        for index in range(1, len(calibrating) + 1):
+        frame_count = len(visible) if calibrating is None else len(calibrating)
+        for index in range(1, frame_count + 1):
             frame_queue.put((str(index), self._timestamp(index)))
 
         blank = np.full(self.camera.frame_shape_yuv, 128, dtype=np.uint8)
         blank[: self.camera.frame_shape[0]] = 16
         marked_frames = {}
-        for index, (x0, y0, x1, y1) in enumerate(visible, 1):
+        for index, box in enumerate(visible, 1):
+            if box is None:
+                continue
+            x0, y0, x1, y1 = box
             frame = blank.copy()
             frame[y0:y1, x0:x1] = 235
             marked_frames[str(index)] = frame
@@ -272,11 +292,18 @@ class TestPersonDetectionLatency(unittest.TestCase):
             process_fps=SimpleNamespace(value=0.0),
             detection_fps=SimpleNamespace(value=0.0),
         )
-        motion = Mock()
-        motion.detect.return_value = []
-        motion.is_calibrating.side_effect = lambda: calibrating[
-            self._frame_number(metrics.detection_frame.value) - 1
-        ]
+        motion: MotionDetector
+        if calibrating is None:
+            motion = ImprovedMotionDetector(
+                self.camera.frame_shape, self.camera.motion, self.camera.detect.fps
+            )
+        else:
+            mock_motion = Mock(spec=MotionDetector, motion_skipped=False)
+            mock_motion.detect.return_value = []
+            mock_motion.is_calibrating.side_effect = lambda: calibrating[
+                self._frame_number(metrics.detection_frame.value) - 1
+            ]
+            motion = mock_motion
         calls: list[tuple[int, Box]] = []
         active_region: Box | None = None
 
@@ -379,6 +406,18 @@ class TestPersonDetectionLatency(unittest.TestCase):
             calls = self._run_camera([True] * 54)
 
         self.assertEqual(calls, [])
+
+    def test_calibration_scan_skips_suppressed_scene_change(self) -> None:
+        self.camera.motion.skip_motion_threshold = 0.4
+        self.camera.motion.improve_contrast = False
+        width, height = self.camera.detect.width, self.camera.detect.height
+        assert width is not None and height is not None
+        # A full-frame flash is suppressed. A smaller change can still be scanned.
+        calls = self._run_camera(
+            None, (None, (0, 0, width, height), (0, 0, width, height // 5))
+        )
+
+        self.assertEqual([frame for frame, _ in calls], [3])
 
     def test_calibration_search_covers_the_view_within_its_budget(self) -> None:
         calls = self._run_camera([True] * 16 + [False] * 4 + [True] * 16)

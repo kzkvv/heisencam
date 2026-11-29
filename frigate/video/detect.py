@@ -427,6 +427,7 @@ def process_frames(
                 and not ptz_moving
                 and (not ptz_autotracking or ptz_metrics.motor_stopped.is_set())
                 and camera_config.motion.enabled
+                and not motion_detector.motion_skipped
             ):
                 regions.append(idle_tiles[idle_tile])
                 idle_tile = (idle_tile + 1) % len(idle_tiles)
