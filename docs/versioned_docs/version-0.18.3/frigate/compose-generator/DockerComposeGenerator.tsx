@@ -1,5 +1,7 @@
 import React from "react";
 import Admonition from "@theme/Admonition";
+import { useActiveDocContext } from "@docusaurus/plugin-content-docs/client";
+import { useReleaseMetadata } from "@site/src/components/Release";
 import DeviceSelector from "./components/DeviceSelector";
 import HardwareOptions from "./components/HardwareOptions";
 import PortConfigSection from "./components/PortConfig";
@@ -14,14 +16,18 @@ import styles from "./styles.module.css";
  * Simple markdown-link-to-React renderer for help text.
  * Only supports [text](url) syntax — no nested brackets.
  */
-function renderHelpText(text: string): React.ReactNode {
+function renderHelpText(text: string, versionPrefix: string): React.ReactNode {
   const parts = text.split(/(\[[^\]]+\]\([^)]+\))/g);
   return parts.map((part, i) => {
     const match = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (match) {
+      const [, label, href] = match;
+      const versionedHref = href.startsWith("/") && !href.startsWith("//")
+        ? versionPrefix + href
+        : href;
       return (
-        <a key={i} href={match[2]}>
-          {match[1]}
+        <a key={i} href={versionedHref}>
+          {label}
         </a>
       );
     }
@@ -30,6 +36,9 @@ function renderHelpText(text: string): React.ReactNode {
 }
 
 export default function DockerComposeGenerator() {
+  const { image } = useReleaseMetadata();
+  const { activeVersion } = useActiveDocContext(undefined);
+  const versionPrefix = (activeVersion?.path ?? "").replace(/\/$/, "");
   const {
     deviceId, device, hardwareEnabled,
     portEnabled,
@@ -41,7 +50,7 @@ export default function DockerComposeGenerator() {
     handleShmSizeChange, handleConfigPathChange, handleMediaPathChange,
     handleNvidiaGpuCountChange, handleNvidiaGpuDeviceIdChange,
     setRtspPassword, setTimezone, isHardwareDisabled,
-  } = useConfigGenerator();
+  } = useConfigGenerator(image);
 
   return (
     <div className={styles.generator}>
@@ -50,7 +59,7 @@ export default function DockerComposeGenerator() {
 
         {device.helpText && (
           <Admonition type={device.helpType || "info"}>
-            {renderHelpText(device.helpText)}
+            {renderHelpText(device.helpText, versionPrefix)}
           </Admonition>
         )}
 

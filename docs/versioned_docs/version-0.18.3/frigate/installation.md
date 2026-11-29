@@ -3,11 +3,11 @@ id: installation
 title: Installation
 ---
 
-import { GitBranchLink, GitBranchCodeBlock } from "@site/src/components/GitBranch";
+import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/components/Release";
 
 ## HeisenCam candidate
 
-Start with the <GitBranchLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</GitBranchLink>.
+Start with the <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</ReleaseLink>.
 The published candidate image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
 
 
@@ -218,9 +218,9 @@ On Raspberry Pi OS **Trixie**, the Hailo driver is no longer shipped with the ke
 
    Download the installation script:
 
-   <GitBranchCodeBlock language="bash">
+   <ReleaseCodeBlock language="bash">
      {`wget https://raw.githubusercontent.com/kzkvv/heisencam/refs/heads/{branch}/docker/hailo8l/user_installation.sh`}
-   </GitBranchCodeBlock>
+   </ReleaseCodeBlock>
 
    Make it executable:
 
@@ -297,7 +297,7 @@ On Raspberry Pi OS **Trixie**, the Hailo driver is no longer shipped with the ke
 
 #### Setup
 
-To set up HeisenCam, follow the default installation instructions, for example: `ghcr.io/kzkvv/heisencam:candidate-0.18.3`
+To set up HeisenCam, follow the default installation instructions, for example: <ReleaseImage />
 
 Next, grant Docker permissions to access your hardware by adding the following lines to your `docker-compose.yml` file:
 
@@ -329,7 +329,7 @@ To get started with MX3 hardware setup for your system, refer to the [Hardware S
 
 Then follow these steps for installing the correct driver/runtime configuration:
 
-1. Copy or download <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/memryx/user_installation.sh">this script</GitBranchLink>.
+1. Copy or download <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/memryx/user_installation.sh">this script</ReleaseLink>.
 2. Ensure it has execution permissions with `sudo chmod +x user_installation.sh`
 3. Run the script with `./user_installation.sh`
 4. **Restart your computer** to complete driver installation.
@@ -342,7 +342,7 @@ For manual setup, use **MemryX SDK 2.1** only. Other SDK versions are not suppor
 
 #### Setup
 
-To set up HeisenCam, follow the default installation instructions, for example: `ghcr.io/kzkvv/heisencam:candidate-0.18.3`
+To set up HeisenCam, follow the default installation instructions, for example: <ReleaseImage />
 
 Next, grant Docker permissions to access your hardware by adding the following lines to your `docker-compose.yml` file:
 
@@ -364,26 +364,28 @@ volumes:
 
 If you can't use Docker Compose, you can run the container with something similar to this:
 
-```bash
-  docker run -d \
-    --name frigate-memx \
-    --restart=unless-stopped \
-    --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \
-    --shm-size=256m \
-    -v /path/to/your/storage:/media/frigate \
-    -v /path/to/your/config:/config \
-    -v /etc/localtime:/etc/localtime:ro \
-    -v /run/mxa_manager:/run/mxa_manager \
-    -e FRIGATE_RTSP_PASSWORD='password' \
-    --privileged=true \
-    -p 8971:8971 \
-    -p 8554:8554 \
-    -p 5000:5000 \
-    -p 8555:8555/tcp \
-    -p 8555:8555/udp \
-    --device /dev/memx0 \
-    ghcr.io/kzkvv/heisencam:candidate-0.18.3
-```
+<ReleaseCodeBlock language="bash">
+{[
+  "  docker run -d \\",
+  "    --name frigate-memx \\",
+  "    --restart=unless-stopped \\",
+  "    --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \\",
+  "    --shm-size=256m \\",
+  "    -v /path/to/your/storage:/media/frigate \\",
+  "    -v /path/to/your/config:/config \\",
+  "    -v /etc/localtime:/etc/localtime:ro \\",
+  "    -v /run/mxa_manager:/run/mxa_manager \\",
+  "    -e FRIGATE_RTSP_PASSWORD='password' \\",
+  "    --privileged=true \\",
+  "    -p 8971:8971 \\",
+  "    -p 8554:8554 \\",
+  "    -p 5000:5000 \\",
+  "    -p 8555:8555/tcp \\",
+  "    -p 8555:8555/udp \\",
+  "    --device /dev/memx0 \\",
+  "    {image}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 #### Configuration
 
@@ -406,7 +408,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink>.
+The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -448,7 +450,7 @@ Next, you should configure [hardware object detection](../configuration/object_d
 
 #### Setup
 
-The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink> describes how to use a matching hardware image as a base.
+The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> describes how to use a matching hardware image as a base.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -489,7 +491,7 @@ Follow these steps for installation:
 
 #### Setup
 
-To set up HeisenCam, follow the default installation instructions, for example: `ghcr.io/kzkvv/heisencam:candidate-0.18.3`
+To set up HeisenCam, follow the default installation instructions, for example: <ReleaseImage />
 
 Next, grant Docker permissions to access your hardware by adding the following lines to your `docker-compose.yml` file:
 
@@ -522,39 +524,41 @@ Generate a HeisenCam Docker Compose configuration based on your hardware and req
 
   </TabItem>
   <TabItem value="original" label="Example Docker Compose File">
-```yaml
-services:
-  frigate:
-    container_name: frigate
-    privileged: true # this may not be necessary for all setups
-    restart: unless-stopped
-    stop_grace_period: 30s # allow enough time to shut down the various services
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    shm_size: "512mb" # update for your cameras based on calculation above
-    devices:
-      - /dev/bus/usb:/dev/bus/usb # Passes the USB Coral, needs to be modified for other versions
-      - /dev/apex_0:/dev/apex_0 # Passes a PCIe Coral, follow driver instructions here https://github.com/jnicolson/gasket-builder
-      - /dev/video11:/dev/video11 # For Raspberry Pi 4B
-      - /dev/dri/renderD128:/dev/dri/renderD128 # AMD / Intel GPU, needs to be updated for your hardware
-      - /dev/kfd:/dev/kfd # AMD Kernel Fusion Driver for ROCm
-      - /dev/accel:/dev/accel # AMD / Intel NPU
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /path/to/your/config:/config
-      - /path/to/your/storage:/media/frigate
-      - type: tmpfs # 1GB In-memory filesystem for recording segment storage
-        target: /tmp/cache
-        tmpfs:
-          size: 1000000000
-    ports:
-      - "8971:8971"
-      # - "5000:5000" # Internal unauthenticated access. Expose carefully.
-      - "8554:8554" # RTSP feeds
-      - "8555:8555/tcp" # WebRTC over tcp
-      - "8555:8555/udp" # WebRTC over udp
-    environment:
-      FRIGATE_RTSP_PASSWORD: "password"
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  frigate:",
+  "    container_name: frigate",
+  "    privileged: true # this may not be necessary for all setups",
+  "    restart: unless-stopped",
+  "    stop_grace_period: 30s # allow enough time to shut down the various services",
+  "    image: {image}",
+  "    shm_size: \"512mb\" # update for your cameras based on calculation above",
+  "    devices:",
+  "      - /dev/bus/usb:/dev/bus/usb # Passes the USB Coral, needs to be modified for other versions",
+  "      - /dev/apex_0:/dev/apex_0 # Passes a PCIe Coral, follow driver instructions here https://github.com/jnicolson/gasket-builder",
+  "      - /dev/video11:/dev/video11 # For Raspberry Pi 4B",
+  "      - /dev/dri/renderD128:/dev/dri/renderD128 # AMD / Intel GPU, needs to be updated for your hardware",
+  "      - /dev/kfd:/dev/kfd # AMD Kernel Fusion Driver for ROCm",
+  "      - /dev/accel:/dev/accel # AMD / Intel NPU",
+  "    volumes:",
+  "      - /etc/localtime:/etc/localtime:ro",
+  "      - /path/to/your/config:/config",
+  "      - /path/to/your/storage:/media/frigate",
+  "      - type: tmpfs # 1GB In-memory filesystem for recording segment storage",
+  "        target: /tmp/cache",
+  "        tmpfs:",
+  "          size: 1000000000",
+  "    ports:",
+  "      - \"8971:8971\"",
+  "      # - \"5000:5000\" # Internal unauthenticated access. Expose carefully.",
+  "      - \"8554:8554\" # RTSP feeds",
+  "      - \"8555:8555/tcp\" # WebRTC over tcp",
+  "      - \"8555:8555/udp\" # WebRTC over udp",
+  "    environment:",
+  "      FRIGATE_RTSP_PASSWORD: \"password\"",
+].join("\n")}
+</ReleaseCodeBlock>
   </TabItem>
 </Tabs>
 
@@ -562,27 +566,29 @@ services:
 
 If you can't use Docker Compose, you can run the container with something similar to this:
 
-```bash
-docker run -d \
-  --name frigate \
-  --restart=unless-stopped \
-  --stop-timeout 30 \
-  --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \
-  --device /dev/bus/usb:/dev/bus/usb \
-  --device /dev/dri/renderD128 \
-  --shm-size=64m \
-  -v /path/to/your/storage:/media/frigate \
-  -v /path/to/your/config:/config \
-  -v /etc/localtime:/etc/localtime:ro \
-  -e FRIGATE_RTSP_PASSWORD='password' \
-  -p 8971:8971 \
-  -p 8554:8554 \
-  -p 8555:8555/tcp \
-  -p 8555:8555/udp \
-  ghcr.io/kzkvv/heisencam:candidate-0.18.3
-```
+<ReleaseCodeBlock language="bash">
+{[
+  "docker run -d \\",
+  "  --name frigate \\",
+  "  --restart=unless-stopped \\",
+  "  --stop-timeout 30 \\",
+  "  --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \\",
+  "  --device /dev/bus/usb:/dev/bus/usb \\",
+  "  --device /dev/dri/renderD128 \\",
+  "  --shm-size=64m \\",
+  "  -v /path/to/your/storage:/media/frigate \\",
+  "  -v /path/to/your/config:/config \\",
+  "  -v /etc/localtime:/etc/localtime:ro \\",
+  "  -e FRIGATE_RTSP_PASSWORD='password' \\",
+  "  -p 8971:8971 \\",
+  "  -p 8554:8554 \\",
+  "  -p 8555:8555/tcp \\",
+  "  -p 8555:8555/udp \\",
+  "  {image}",
+].join("\n")}
+</ReleaseCodeBlock>
 
-HeisenCam publishes `ghcr.io/kzkvv/heisencam:candidate-0.18.3` for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</GitBranchLink> to build HeisenCam against a matching upstream hardware image.
+HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> to build HeisenCam against a matching upstream hardware image.
 
 ## Home Assistant App
 
@@ -724,45 +730,47 @@ Because of above limitations, the installation has to be done from command line.
 
 Run the following commands to install the HeisenCam candidate:
 
-```shell
-# Download Frigate image
-docker pull ghcr.io/kzkvv/heisencam:candidate-0.18.3
-# Create directory to host Frigate config file on QNAP file system.
-# E.g., you can choose to create it under /share/Container.
-mkdir -p /share/Container/frigate/config
-# Copy the config file prepared in step 2 into the newly created config directory.
-cp path/to/your/config/file /share/Container/frigate/config
-# Create directory to host Frigate media files on QNAP file system.
-# (if you have a surveillance disk, create media directory on the surveillance disk.
-# Example command assumes share_vol2 is the surveillance drive
-mkdir -p /share/share_vol2/frigate/media
-# Create Frigate docker container.  Replace shm-size value with the value from preparation step 3.
-# Also replace the time zone value for 'TZ' in the sample command.
-# Example command will create a docker container that uses at most 2 CPUs and 4G RAM.
-# You may need to add "--env=LIBVA_DRIVER_NAME=i965 \" to the following docker run command if you
-# have certain CPU (e.g., J4125). See https://docs.frigate.video/configuration/hardware_acceleration_video.
-docker run \
-  --name=frigate \
-  --shm-size=256m \
-  --restart=unless-stopped \
-  --env=TZ=America/New_York \
-  --volume=/share/Container/frigate/config:/config:rw \
-  --volume=/share/share_vol2/frigate/media:/media/frigate:rw \
-  --network=bridge \
-  --privileged \
-  --workdir=/opt/frigate \
-  -p 8971:8971 \
-  -p 8554:8554 \
-  -p 8555:8555 \
-  -p 8555:8555/udp \
-  --label='com.qnap.qcs.network.mode=nat' \
-  --label='com.qnap.qcs.gpu=False' \
-  --memory="4g" \
-  --cpus="2" \
-  --detach=true \
-  -t \
-  ghcr.io/kzkvv/heisencam:candidate-0.18.3
-```
+<ReleaseCodeBlock language="shell">
+{[
+  "# Download Frigate image",
+  "docker pull {image}",
+  "# Create directory to host Frigate config file on QNAP file system.",
+  "# E.g., you can choose to create it under /share/Container.",
+  "mkdir -p /share/Container/frigate/config",
+  "# Copy the config file prepared in step 2 into the newly created config directory.",
+  "cp path/to/your/config/file /share/Container/frigate/config",
+  "# Create directory to host Frigate media files on QNAP file system.",
+  "# (if you have a surveillance disk, create media directory on the surveillance disk.",
+  "# Example command assumes share_vol2 is the surveillance drive",
+  "mkdir -p /share/share_vol2/frigate/media",
+  "# Create Frigate docker container.  Replace shm-size value with the value from preparation step 3.",
+  "# Also replace the time zone value for 'TZ' in the sample command.",
+  "# Example command will create a docker container that uses at most 2 CPUs and 4G RAM.",
+  "# You may need to add \"--env=LIBVA_DRIVER_NAME=i965 \\\" to the following docker run command if you",
+  "# have certain CPU (e.g., J4125). See https://docs.frigate.video/configuration/hardware_acceleration_video.",
+  "docker run \\",
+  "  --name=frigate \\",
+  "  --shm-size=256m \\",
+  "  --restart=unless-stopped \\",
+  "  --env=TZ=America/New_York \\",
+  "  --volume=/share/Container/frigate/config:/config:rw \\",
+  "  --volume=/share/share_vol2/frigate/media:/media/frigate:rw \\",
+  "  --network=bridge \\",
+  "  --privileged \\",
+  "  --workdir=/opt/frigate \\",
+  "  -p 8971:8971 \\",
+  "  -p 8554:8554 \\",
+  "  -p 8555:8555 \\",
+  "  -p 8555:8555/udp \\",
+  "  --label='com.qnap.qcs.network.mode=nat' \\",
+  "  --label='com.qnap.qcs.gpu=False' \\",
+  "  --memory=\"4g\" \\",
+  "  --cpus=\"2\" \\",
+  "  --detach=true \\",
+  "  -t \\",
+  "  {image}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 Log into QNAP, open Container Station. HeisenCam docker container should be listed under 'Overview' and running. Visit HeisenCam Web UI by clicking HeisenCam docker, and then clicking the URL shown at the top of the detail page.
 
@@ -782,26 +790,28 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
 
 #### Docker Compose example
 
-```yaml
-services:
-  frigate:
-    container_name: frigate
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    restart: unless-stopped
-    shm_size: "512mb" # update for your cameras based on calculation above
-    volumes:
-      - /etc/localtime:/etc/localtime:ro
-      - /path/to/your/config:/config
-      - /path/to/your/recordings:/recordings
-    ports:
-      - "8971:8971"
-      # If exposing on macOS map to a different host port like 5001 or any other port with no conflicts
-      # - "5001:5000" # Internal unauthenticated access. Expose carefully.
-      - "8554:8554" # RTSP feeds
-    extra_hosts:
-      # This is very important
-      # It allows frigate access to the NPU on Apple Silicon via Apple Silicon Detector
-      - "host.docker.internal:host-gateway" # Required to talk to the NPU detector
-    environment:
-      - FRIGATE_RTSP_PASSWORD: "password"
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  frigate:",
+  "    container_name: frigate",
+  "    image: {image}",
+  "    restart: unless-stopped",
+  "    shm_size: \"512mb\" # update for your cameras based on calculation above",
+  "    volumes:",
+  "      - /etc/localtime:/etc/localtime:ro",
+  "      - /path/to/your/config:/config",
+  "      - /path/to/your/recordings:/recordings",
+  "    ports:",
+  "      - \"8971:8971\"",
+  "      # If exposing on macOS map to a different host port like 5001 or any other port with no conflicts",
+  "      # - \"5001:5000\" # Internal unauthenticated access. Expose carefully.",
+  "      - \"8554:8554\" # RTSP feeds",
+  "    extra_hosts:",
+  "      # This is very important",
+  "      # It allows frigate access to the NPU on Apple Silicon via Apple Silicon Detector",
+  "      - \"host.docker.internal:host-gateway\" # Required to talk to the NPU detector",
+  "    environment:",
+  "      - FRIGATE_RTSP_PASSWORD: \"password\"",
+].join("\n")}
+</ReleaseCodeBlock>

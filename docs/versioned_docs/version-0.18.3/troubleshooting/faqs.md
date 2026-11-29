@@ -3,6 +3,8 @@ id: faqs
 title: Frequently Asked Questions
 ---
 
+import { ReleaseCodeBlock } from "@site/src/components/Release";
+
 ### Fatal Python error: Bus error
 
 This error message is due to a shm-size that is too small. Try updating your shm-size according to [this guide](../frigate/installation.md#calculating-required-shm-size).
@@ -105,25 +107,27 @@ HeisenCam manages logs internally as well as outputs directly to Docker via stan
 
 Alternatively, when you create the HeisenCam Docker container, you can bind a directory on the host to the mountpoint `/dev/shm/logs` to not only be able to persist the logs to disk, but also to be able to query them directly from the host using your favorite log parsing/query utility.
 
-```
-docker run -d \
-  --name frigate \
-  --restart=unless-stopped \
-  --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \
-  --device /dev/bus/usb:/dev/bus/usb \
-  --device /dev/dri/renderD128 \
-  --shm-size=64m \
-  -v /path/to/your/storage:/media/frigate \
-  -v /path/to/your/config:/config \
-  -v /etc/localtime:/etc/localtime:ro \
-  -v /path/to/local/log/dir:/dev/shm/logs \
-  -e FRIGATE_RTSP_PASSWORD='password' \
-  -p 5000:5000 \
-  -p 8554:8554 \
-  -p 8555:8555/tcp \
-  -p 8555:8555/udp \
-  ghcr.io/kzkvv/heisencam:candidate-0.18.3
-```
+<ReleaseCodeBlock>
+{[
+  "docker run -d \\",
+  "  --name frigate \\",
+  "  --restart=unless-stopped \\",
+  "  --mount type=tmpfs,target=/tmp/cache,tmpfs-size=1000000000 \\",
+  "  --device /dev/bus/usb:/dev/bus/usb \\",
+  "  --device /dev/dri/renderD128 \\",
+  "  --shm-size=64m \\",
+  "  -v /path/to/your/storage:/media/frigate \\",
+  "  -v /path/to/your/config:/config \\",
+  "  -v /etc/localtime:/etc/localtime:ro \\",
+  "  -v /path/to/local/log/dir:/dev/shm/logs \\",
+  "  -e FRIGATE_RTSP_PASSWORD='password' \\",
+  "  -p 5000:5000 \\",
+  "  -p 8554:8554 \\",
+  "  -p 8555:8555/tcp \\",
+  "  -p 8555:8555/udp \\",
+  "  {image}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### My RTSP stream works fine in VLC, but it does not work when I put the same URL in my HeisenCam config. Is this a bug?
 

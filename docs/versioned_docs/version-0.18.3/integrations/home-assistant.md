@@ -3,6 +3,8 @@ id: home-assistant
 title: Home Assistant Integration
 ---
 
+import { ReleaseCodeBlock } from "@site/src/components/Release";
+
 The best way to integrate with Home Assistant is to use the [official integration](https://github.com/blakeblackshear/frigate-hass-integration).
 
 ## Installation
@@ -67,39 +69,43 @@ If you are running Home Assistant and Frigate with Docker Compose on the same de
 
 It is not recommended to run Frigate in host networking mode. In this example, you would use `http://172.17.0.1:5000` or `http://172.17.0.1:8971` when configuring the integration.
 
-```yaml
-services:
-  homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:stable
-    network_mode: host
-    ...
-
-  frigate:
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    ...
-    ports:
-      - "172.17.0.1:5000:5000"
-      ...
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  homeassistant:",
+  "    image: ghcr.io/home-assistant/home-assistant:stable",
+  "    network_mode: host",
+  "    ...",
+  "",
+  "  frigate:",
+  "    image: {image}",
+  "    ...",
+  "    ports:",
+  "      - \"172.17.0.1:5000:5000\"",
+  "      ...",
+].join("\n")}
+</ReleaseCodeBlock>
 
 #### Home Assistant _not_ running with host networking or in a separate compose file
 
 In this example, it is recommended to connect to the authenticated port, for example, `http://frigate:8971` when configuring the integration. There is no need to map the port for the Frigate container.
 
-```yaml
-services:
-  homeassistant:
-    image: ghcr.io/home-assistant/home-assistant:stable
-    # network_mode: host
-    ...
-
-  frigate:
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    ...
-    ports:
-      # - "172.17.0.1:5000:5000"
-      ...
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  homeassistant:",
+  "    image: ghcr.io/home-assistant/home-assistant:stable",
+  "    # network_mode: host",
+  "    ...",
+  "",
+  "  frigate:",
+  "    image: {image}",
+  "    ...",
+  "    ports:",
+  "      # - \"172.17.0.1:5000:5000\"",
+  "      ...",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### Home Assistant App
 
@@ -128,29 +134,33 @@ Either disable TLS and use HTTP from HomeAssistant, or configure Frigate to be a
 
 :::
 
-```yaml
-services:
-  frigate:
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    ...
-    ports:
-      - "8971:8971"
-      ...
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  frigate:",
+  "    image: {image}",
+  "    ...",
+  "    ports:",
+  "      - \"8971:8971\"",
+  "      ...",
+].join("\n")}
+</ReleaseCodeBlock>
 
 #### Tailscale or other private networking
 
 Use `http://<frigate_device_tailscale_ip>:5000` as the URL for the integration.
 
-```yaml
-services:
-  frigate:
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    ...
-    ports:
-      - "<tailscale_ip>:5000:5000"
-      ...
-```
+<ReleaseCodeBlock language="yaml">
+{[
+  "services:",
+  "  frigate:",
+  "    image: {image}",
+  "    ...",
+  "    ports:",
+  "      - \"<tailscale_ip>:5000:5000\"",
+  "      ...",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ## Options
 

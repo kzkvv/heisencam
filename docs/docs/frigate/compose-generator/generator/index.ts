@@ -11,6 +11,7 @@ import { hardwareMap } from "../config";
 
 export interface GeneratorInput {
   device: DeviceConfig;
+  releaseImage: string;
   selectedHardware: string[];
   enabledPorts: string[];
   configPath: string;
@@ -44,12 +45,12 @@ function volumeLine(vm: VolumeMapping): string {
 // YAML builder — each section returns an array of lines
 // ---------------------------------------------------------------------------
 
-function buildImage(device: DeviceConfig): string[] {
+function buildImage(device: DeviceConfig, releaseImage: string): string[] {
   const tag = device.imageTagSuffix
     ? `${device.imageTag}${device.imageTagSuffix}`
     : device.imageTag;
   if (tag === "stable") {
-    return ["    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3"];
+    return [`    image: ${releaseImage}`];
   }
   return [`    image: ghcr.io/blakeblackshear/frigate:${tag} # Upstream hardware-specific image`];
 }
@@ -237,7 +238,7 @@ export function generateDockerCompose(input: GeneratorInput): string {
     "    privileged: true # This may not be necessary for all setups",
     "    restart: unless-stopped",
     "    stop_grace_period: 30s # Allow enough time to shut down the various services",
-    ...buildImage(device),
+    ...buildImage(device, input.releaseImage),
     `    shm_size: "${input.shmSize || "512mb"}" # Update for your cameras based on SHM calculation`,
     ...buildRuntime(device),
     ...buildDeploy(device, input),

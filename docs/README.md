@@ -22,6 +22,6 @@ Run `npm run start` from `docs/` to open the release and the working copy at `/n
 
 Update the guides in `docs/docs/` and the API schema in `docs/static/frigate-api.yaml` for the upcoming release. Keep version-specific data and images beside the guide that uses them, and link to other guides by their Markdown file paths.
 
-Use `{branch}` with `GitBranchLink` and `GitBranchCodeBlock` for versioned GitHub links and commands. The detector catalogue also supports `{encodedBranch}` for Colab URLs. The `gitBranches` setting in `docusaurus.config.ts` maps the displayed docs version to its branch.
+Set the Git branch and Docker image for the release in `releases.json`. The `current` entry applies to Next. Use `{branch}` with `ReleaseLink` and `{image}` or `{branch}` in `ReleaseCodeBlock` examples. The detector catalogue supports `{encodedBranch}` for Colab URLs. Before publishing, CI checks that the latest release's branch and image exist.
 
 From `docs/`, run `npm run snapshot` when the release is ready. It reads `VERSION` from the root `Makefile`, generates the Docker Compose settings and API reference, and copies the documentation, data, API schema, and sidebar into versioned files. Commit the resulting `versions.json` and the new directories and sidebar under `versioned_docs/` and `versioned_sidebars/`.

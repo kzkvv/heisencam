@@ -7,6 +7,11 @@ if (!release) {
   throw new Error("Expected VERSION in the root Makefile.");
 }
 
+const releases = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8"));
+if (!releases[release]?.branch || !releases[release]?.image) {
+  throw new Error(`Set the Git branch and Docker image for ${release} in releases.json before taking its snapshot.`);
+}
+
 // Keep the release schema alongside the generated API pages in the snapshot.
 copyFileSync(
   ".generated/static/frigate-api.yaml",

@@ -1,21 +1,37 @@
 import type * as Preset from "@docusaurus/preset-classic";
+import { copyFile, readFile } from "node:fs/promises";
 import * as path from "node:path";
-import type { Config, PluginConfig } from "@docusaurus/types";
+import type { Config, Plugin, PluginConfig } from "@docusaurus/types";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
+import releases from "./releases.json";
 
 const docsAddress = process.env.HEISENCAM_DOCS_URL || "https://docs.heisen.cam/";
 const docsUrl = new URL(docsAddress.endsWith("/") ? docsAddress : docsAddress + "/");
 const demoUrl = "https://demo.heisen.cam/";
-const gitBranches = { draft: "dev", releasePrefix: "heisencam/" };
 const includeDraftDocs =
   process.env.NODE_ENV !== "production" || process.env.HEISENCAM_DOCS_PREVIEW === "1";
+
+function publishStableApiSchema(): Plugin {
+  return {
+    name: "publish-stable-api-schema",
+    async postBuild({ outDir }) {
+      const [latest] = JSON.parse(
+        await readFile(path.join(__dirname, "versions.json"), "utf8"),
+      );
+      await copyFile(
+        path.join(__dirname, "versioned_docs", `version-${latest}`, "integrations", "api", "frigate-api.yaml"),
+        path.join(outDir, "frigate-api.yaml"),
+      );
+    },
+  };
+}
 
 const config: Config = {
   title: "HeisenCam",
   tagline: "NVR With Realtime Object Detection for IP Cameras",
   url: docsUrl.origin,
   baseUrl: docsUrl.pathname,
-  customFields: { demoUrl, gitBranches },
+  customFields: { demoUrl, releases },
   staticDirectories: [".generated/static"],
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
@@ -136,6 +152,7 @@ const config: Config = {
     },
   },
   plugins: [
+    publishStableApiSchema,
     path.resolve(__dirname, "plugins", "raw-loader"),
     path.resolve(__dirname, "plugins", "yaml-loader"),
     [

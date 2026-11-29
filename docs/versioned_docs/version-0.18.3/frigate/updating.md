@@ -3,11 +3,11 @@ id: updating
 title: Updating
 ---
 
-import { GitBranchLink } from "@site/src/components/GitBranch";
+import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/components/Release";
 
 # Updating HeisenCam
 
-The <GitBranchLink href="https://github.com/kzkvv/heisencam/tree/{branch}">candidate branch</GitBranchLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
+The <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}">candidate branch</ReleaseLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
 
 ## Before you begin
 
@@ -15,13 +15,16 @@ Record your current image digest, configuration file, model selection and volume
 
 ## Updating with Docker
 
-The example Compose file uses the `ghcr.io/kzkvv/heisencam:candidate-0.18.3` tag. Run these commands from its directory.
+Run these commands from the example Compose directory to use <ReleaseImage />.
 
-```sh
-docker compose pull
-docker compose up -d
-docker compose ps
-```
+<ReleaseCodeBlock language="sh">
+{[
+  "export HEISENCAM_IMAGE={image}",
+  "docker compose pull",
+  "docker compose up -d",
+  "docker compose ps",
+].join("\n")}
+</ReleaseCodeBlock>
 
 Check the camera wall, open a recent recording and inspect detector activity in System. To pin a build, set `HEISENCAM_IMAGE=ghcr.io/kzkvv/heisencam:sha-<full commit SHA>` in the demo's `.env` file before running Compose. A custom deployment can use that image reference directly in the service's `image` setting.
 
@@ -31,4 +34,4 @@ The [Frigate integration](../integrations/home-assistant.md) can connect to a He
 
 ## Rolling back
 
-Stop the updated recorder, restore the matching configuration and database backup, select the previous image digest, and start the recorder with its original volume mappings. Keep recordings captured since the backup available until you have verified your archive. The <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docs/heisencam-compatibility.md#migration-and-rollback">migration and rollback notes</GitBranchLink> describe the rehearsal on a 0.12.1 database copy.
+Stop the updated recorder, restore the matching configuration and database backup, select the previous image digest, and start the recorder with its original volume mappings. Keep recordings captured since the backup available until you have verified your archive. The <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docs/heisencam-compatibility.md#migration-and-rollback">migration and rollback notes</ReleaseLink> describe the rehearsal on a 0.12.1 database copy.

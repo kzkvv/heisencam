@@ -3,6 +3,8 @@ id: reverse_proxy
 title: Setting up a reverse proxy
 ---
 
+import { ReleaseCodeBlock } from "@site/src/components/Release";
+
 This guide outlines the basic configuration steps needed to set up a reverse proxy in front of your HeisenCam instance.
 
 A reverse proxy is typically needed if you want to set up HeisenCam on a custom URL, on a subdomain, or on a host serving multiple sites. It could also be used to set up your own authentication provider or for more advanced HTTP routing.
@@ -171,18 +173,20 @@ The settings below enabled connection upgrade, sets up logging (optional) and pr
 This example shows how to add a `label` to the HeisenCam Docker compose file, enabling Traefik to automatically discover your HeisenCam instance.
 Before using the example below, you must first set up Traefik with the [Docker provider](https://doc.traefik.io/traefik/providers/docker/)
 
-```yml
-services:
-  frigate:
-    container_name: frigate
-    image: ghcr.io/kzkvv/heisencam:candidate-0.18.3
-    ...
-    ...
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.services.frigate.loadbalancer.server.port=8971"
-      - "traefik.http.routers.frigate.rule=Host(`traefik.example.com`)"
-```
+<ReleaseCodeBlock language="yml">
+{[
+  "services:",
+  "  frigate:",
+  "    container_name: frigate",
+  "    image: {image}",
+  "    ...",
+  "    ...",
+  "    labels:",
+  "      - \"traefik.enable=true\"",
+  "      - \"traefik.http.services.frigate.loadbalancer.server.port=8971\"",
+  "      - \"traefik.http.routers.frigate.rule=Host(`traefik.example.com`)\"",
+].join("\n")}
+</ReleaseCodeBlock>
 
 The above configuration will create a "service" in Traefik, automatically adding your container's IP on port 8971 as a backend.
 It will also add a router, routing requests to "traefik.example.com" to your local container.

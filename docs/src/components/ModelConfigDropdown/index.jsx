@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import CodeBlock from "@theme/CodeBlock";
 import ConfigTabs from "@site/src/components/ConfigTabs";
-import { useGitBranchTemplate } from "@site/src/components/GitBranch";
+import { useReleaseTemplate } from "@site/src/components/Release";
 import TabItem from "@theme/TabItem";
 import { marked } from "marked";
 import styles from "./styles.module.css";
@@ -88,7 +88,7 @@ function renderMarkdown(md) {
 }
 
 function Markdown({ children }) {
-  const resolve = useGitBranchTemplate();
+  const resolve = useReleaseTemplate();
   return <div className={styles.markdown}>{renderMarkdown(resolve(children ?? ""))}</div>;
 }
 

@@ -3,13 +3,13 @@ id: ffmpeg_presets
 title: FFmpeg presets
 ---
 
-import { GitBranchLink } from "@site/src/components/GitBranch";
+import { ReleaseLink } from "@site/src/components/Release";
 
 import ConfigTabs from "@site/src/components/ConfigTabs";
 import TabItem from "@theme/TabItem";
 import NavPath from "@site/src/components/NavPath";
 
-HeisenCam ships with a set of FFmpeg presets to keep your configuration short and readable. Each preset expands to a longer list of FFmpeg arguments at runtime. You can see exactly what every preset expands to in <GitBranchLink href="https://github.com/kzkvv/heisencam/blob/{branch}/frigate/ffmpeg_presets.py">this file</GitBranchLink>.
+HeisenCam ships with a set of FFmpeg presets to keep your configuration short and readable. Each preset expands to a longer list of FFmpeg arguments at runtime. You can see exactly what every preset expands to in <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/frigate/ffmpeg_presets.py">this file</ReleaseLink>.
 
 In the config file you reference a preset by its name (for example, `preset-vaapi`). In the UI, the same preset is shown with a friendly label (for example, **VAAPI (Intel/AMD GPU)**). Both refer to the same thing: the tables below list the config name alongside the label you'll see in the UI.
 

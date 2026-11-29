@@ -3,6 +3,8 @@ id: hardware_acceleration_video
 title: Video Decoding
 ---
 
+import { ReleaseCodeBlock } from "@site/src/components/Release";
+
 import CommunityBadge from '@site/src/components/CommunityBadge';
 import ConfigTabs from "@site/src/components/ConfigTabs";
 import TabItem from "@theme/TabItem";
@@ -326,13 +328,15 @@ services:
 
 Or with `docker run`:
 
-```bash {4}
-docker run -d \
-  --name frigate \
-  ...
-  --device /dev/video11 \
-  ghcr.io/kzkvv/heisencam:candidate-0.18.3
-```
+<ReleaseCodeBlock language="bash" metastring="{4}">
+{[
+  "docker run -d \\",
+  "  --name frigate \\",
+  "  ...",
+  "  --device /dev/video11 \\",
+  "  {image}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 `/dev/video11` is the correct device (on Raspberry Pi 4B). You can check
 by running the following and looking for `H264`:
