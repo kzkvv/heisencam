@@ -366,7 +366,7 @@ class TrackedObject:
             width = self.camera_config.detect.width
             height = self.camera_config.detect.height
 
-            if width is not None and height is not None:
+            if is_current_frame and width is not None and height is not None:
                 bottom_center = (
                     round(obj_data["centroid"][0] / width, 4),
                     round(obj_data["box"][3] / height, 4),

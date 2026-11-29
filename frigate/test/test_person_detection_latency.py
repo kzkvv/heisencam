@@ -139,11 +139,7 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self._track_frame(4, None)
 
         self.assertEqual(self.review_frames, [3])
-        messages = [
-            call.args[0]
-            for call in event_sender.publish.call_args_list
-            if int(call.args[0][3]) <= len(PERSON_PATH)
-        ]
+        messages = [call.args[0] for call in event_sender.publish.call_args_list]
         self.assertEqual(
             [message[:4] for message in messages],
             [
@@ -183,6 +179,13 @@ class TestPersonDetectionLatency(unittest.TestCase):
             stored[Event.start_time], self._timestamp(len(PERSON_PATH))
         )
 
+        self._track_frame(5, (296, 150, 336, 250))
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertEqual(
+            [timestamp for _, timestamp in person.path_data],
+            [self._timestamp(3), self._timestamp(5)],
+        )
+
     def test_weak_moving_person_does_not_trigger_review(self) -> None:
         # Include an update after registration while the person is still visible.
         for index, box in enumerate((*PERSON_PATH, (296, 150, 336, 250)), 1):
@@ -216,6 +219,33 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertEqual(len(self.state.tracked_objects), 1)
         self.assertFalse(next(iter(self.state.tracked_objects.values())).false_positive)
         self.assertEqual(self.review_frames, [])
+
+    def test_centered_box_growth_does_not_create_a_review_event(self) -> None:
+        event_sender = self._capture_events()
+        # Both edges move while the person stays centered at the same position.
+        for index, box in enumerate(
+            ((260, 150, 300, 250), (257, 137, 303, 263), (253, 124, 307, 276)), 1
+        ):
+            self._track_frame(index, box)
+        self._track_frame(4, None)
+
+        self.assertEqual(len(self.state.tracked_objects), 1)
+        self.assertEqual(self.review_frames, [])
+        self.assertFalse(
+            any(
+                call.args[0][-1]["has_clip"]
+                for call in event_sender.publish.call_args_list
+            )
+        )
+
+    def test_vertical_movement_with_box_growth_still_reaches_review(self) -> None:
+        for index, box in enumerate(
+            ((260, 150, 300, 250), (258, 162, 302, 268), (256, 174, 304, 286)), 1
+        ):
+            self._track_frame(index, box)
+        self._track_frame(4, None)
+
+        self.assertEqual(self.review_frames, [3])
 
     def test_stationary_short_track_does_not_publish_an_early_update(self) -> None:
         event_sender = self._capture_events()

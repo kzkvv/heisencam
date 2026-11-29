@@ -304,7 +304,14 @@ class NorfairTracker(ObjectTracker):
             first = observations[0]["box"]
             last = obj["box"]
             horizontal = (last[0] + last[2] - first[0] - first[2]) / 2
-            vertical = last[3] - first[3]
+            foot_shift = last[3] - first[3]
+            center_shift = (last[1] + last[3] - first[1] - first[3]) / 2
+            # A box growing in place can move its bottom without moving its center.
+            vertical = (
+                min(abs(foot_shift), abs(center_shift))
+                if foot_shift * center_shift > 0
+                else 0.0
+            )
             width = min(first[2] - first[0], last[2] - last[0])
             # Demand displacement as well as overlap loss to reject box resizing.
             if (
