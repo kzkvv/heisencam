@@ -133,12 +133,16 @@ test.describe("Navigation — settings menu (desktop) @critical", () => {
   for (const target of TARGETS) {
     test(`menu → ${target.label} navigates`, async ({ frigateApp }) => {
       await frigateApp.goto("/");
-      const gear = frigateApp.page
-        .locator("aside .mb-8 div[class*='cursor-pointer']")
-        .first();
-      await gear.click();
-      await frigateApp.page.getByLabel(target.label).click();
-      await expect(frigateApp.page).toHaveURL(target.url);
+      const { page } = frigateApp;
+      await page
+        .getByRole("complementary")
+        .getByRole("button", { name: "Settings", exact: true })
+        .click();
+      await page
+        .getByRole("menu")
+        .getByRole("menuitem", { name: target.label, exact: true })
+        .click();
+      await expect(page).toHaveURL(target.url);
     });
   }
 });

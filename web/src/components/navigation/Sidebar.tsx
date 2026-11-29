@@ -21,7 +21,7 @@ function Wordmark({ onNavigate }: { onNavigate?: () => void }) {
     <Link
       to="/"
       onClick={onNavigate}
-      className="flex items-center gap-4 px-2 text-xl font-semibold hover:text-blue-500"
+      className="flex items-center gap-4 px-2 text-xl font-semibold hover:text-primary-variant"
     >
       <Logo className="size-10" />
       HeisenCam
@@ -48,8 +48,8 @@ function ClassicNavigation({ onNavigate }: { onNavigate?: () => void }) {
         onClick={onNavigate}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "block rounded px-2 py-2 text-sm font-semibold hover:bg-blue-500 hover:text-white",
-          active && "bg-blue-500/60 text-white",
+          "block rounded px-2 py-2 text-sm font-semibold hover:bg-accent focus-visible:outline-primary",
+          active && "bg-selected/25 hover:bg-selected/30",
         )}
       >
         {t(title)}
@@ -115,7 +115,7 @@ export default function Sidebar() {
 
   return (
     <>
-      <aside className="absolute inset-y-0 left-0 z-10 hidden w-64 flex-col border-r border-gray-200 bg-white text-gray-900 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 lg:flex">
+      <aside className="absolute inset-y-0 left-0 z-10 hidden w-64 flex-col border-r border-border bg-background text-foreground lg:flex">
         <div className="flex h-14 shrink-0 items-center border-b border-secondary-highlight">
           <Wordmark />
         </div>
@@ -124,7 +124,7 @@ export default function Sidebar() {
           <NavigationFooter />
         </div>
       </aside>
-      <header className="absolute inset-x-0 top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b border-gray-200 bg-white px-2 pt-[env(safe-area-inset-top)] dark:border-gray-700 dark:bg-gray-900 lg:hidden">
+      <header className="absolute inset-x-0 top-0 z-10 flex h-[calc(3.5rem+env(safe-area-inset-top))] items-center justify-between border-b border-border bg-background px-2 pt-[env(safe-area-inset-top)] text-foreground lg:hidden">
         <div className="flex items-center">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -138,7 +138,7 @@ export default function Sidebar() {
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="flex w-64 flex-col gap-0 bg-white p-0 text-gray-900 dark:bg-gray-900 dark:text-gray-200"
+              className="flex w-64 flex-col gap-0 p-0 text-foreground"
               aria-describedby={undefined}
             >
               <SheetTitle className="sr-only">

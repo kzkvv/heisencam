@@ -5,7 +5,8 @@
     "masksAndZones": "Маски и Зоны - HeisenCam",
     "motionTuner": "Детекции движения - HeisenCam",
     "general": "Настройки интерфейса - HeisenCam",
-    "frigatePlus": "Настройки Облачные модели - HeisenCam",
+    "appearance": "Оформление - HeisenCam",
+    "frigatePlus": "Настройки облачных моделей - HeisenCam",
     "authentication": "Настройки аутентификации - HeisenCam",
     "classification": "Настройки распознавания - HeisenCam",
     "object": "Отладка - HeisenCam",
@@ -18,6 +19,14 @@
     "maintenance": "Обслуживание - HeisenCam",
     "profiles": "Профили - HeisenCam",
     "detectorsAndModel": "Обнаружения и модель - HeisenCam"
+  },
+  "appearance": {
+    "themeMode": "Режим темы",
+    "designProfiles": "Профили дизайна",
+    "darkProfile": "Профиль тёмной темы",
+    "lightProfile": "Профиль светлой темы",
+    "black": "Чёрный",
+    "classicMark": "(Classic)"
   },
   "menu": {
     "cameras": "Настройки камеры",
@@ -39,6 +48,7 @@
     "system": "Система",
     "integrations": "Интеграции",
     "uiSettings": "Настройки интерфейса",
+    "appearance": "Оформление",
     "profiles": "Профили",
     "globalDetect": "Обнаружение объектов",
     "globalReview": "Обзор событий",
