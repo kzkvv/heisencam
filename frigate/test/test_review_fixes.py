@@ -15,6 +15,7 @@ from frigate.api.media import _preview_size
 from frigate.app import FrigateApp
 from frigate.config import FrigateConfig
 from frigate.util.object import reduce_with_cached_detections
+from frigate.video.ffmpeg import CameraWatchdog
 
 
 class TestReviewFixes(unittest.TestCase):
@@ -59,6 +60,28 @@ class TestReviewFixes(unittest.TestCase):
         self.assertEqual(status["sample"]["recording"], "offline")
         worker.is_alive.return_value = False
         self.assertEqual(readiness(request).status_code, 503)
+
+    def test_recording_health_requires_a_fresh_segment_from_this_process(self):
+        publish = Mock()
+        state = SimpleNamespace(
+            latest_valid_segment_time=900.0,
+            record_process_started_at=1000.5,
+            record_stale_threshold=120,
+            _send_record_status=publish,
+        )
+
+        CameraWatchdog._update_record_health(state, True, 1010.0)
+        publish.assert_not_called()
+
+        state.latest_valid_segment_time = 1000.0
+        CameraWatchdog._update_record_health(state, True, 1010.0)
+        publish.assert_called_once_with("online", 1010.0)
+
+        CameraWatchdog._update_record_health(state, True, 1121.0)
+        publish.assert_called_with("offline", 1121.0)
+
+        CameraWatchdog._update_record_health(state, False, 1011.0)
+        publish.assert_called_with("offline", 1011.0)
 
     def test_corrupt_database_is_rejected_before_maintenance(self):
         with tempfile.TemporaryDirectory() as folder:

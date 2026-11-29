@@ -66,6 +66,7 @@ def check_recordings(
     """Wait for new recording intervals and a playable event playlist."""
     until = time.monotonic() + 150
     cameras_left = set(cameras)
+    recording_offline = set(cameras)
     clip_ready = False
     while time.monotonic() < until:
         for camera in list(cameras_left):
@@ -93,10 +94,18 @@ def check_recordings(
                     if exc.code not in (400, 404, 502):
                         raise
         if not cameras_left and clip_ready:
-            return
+            status = json.loads(fetch(base, "/api/ready/cameras")[0])["cameras"]
+            recording_offline = {
+                name
+                for name in cameras
+                if status.get(name, {}).get("recording") != "online"
+            }
+            if not recording_offline:
+                return
         time.sleep(3)
     raise RuntimeError(
-        f"Missing recordings: {sorted(cameras_left)}. Playable event: {clip_ready}"
+        f"Missing recordings: {sorted(cameras_left)}. Playable event: {clip_ready}. "
+        f"Cameras without online recording status: {sorted(recording_offline)}"
     )
 
 

@@ -4,6 +4,17 @@ set -euo pipefail
 image="${1:?Pass the image under test}"
 revision="${2:?Pass its source revision}"
 test "$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$revision"
+
+export HEISENCAM_IMAGE="$image" HEISENCAM_PORT="${HEISENCAM_PORT:-8974}"
+export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-candidate-sample-$(date +%s)-$$}"
+compose=(docker compose -f examples/demo/compose.yml)
+existing_containers=$("${compose[@]}" ps --all --quiet)
+existing_volumes=$(docker volume ls --quiet --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME")
+if [[ -n "$existing_containers" || -n "$existing_volumes" ]]; then
+  printf 'Choose an unused Compose project for the sample test: %s\n' "$COMPOSE_PROJECT_NAME" >&2
+  exit 1
+fi
+
 docker run --rm --network none --entrypoint python3 "$image" -m unittest \
   frigate.test.test_detection_evidence frigate.test.test_debug_replay \
   frigate.test.test_video frigate.test.test_performance \
@@ -16,9 +27,6 @@ docker run --rm --network none --entrypoint python3 \
   -v "$PWD/generate_api_auth_spec.py:/opt/frigate/generate_api_auth_spec.py:ro" \
   -v "$PWD/docs/static:/opt/frigate/docs/static:ro" "$image" /opt/frigate/generate_api_auth_spec.py --check
 
-export HEISENCAM_IMAGE="$image" HEISENCAM_PORT="${HEISENCAM_PORT:-8974}"
-export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-candidate-sample}"
-compose=(docker compose -f examples/demo/compose.yml)
 cleanup() {
   "${compose[@]}" logs --tail 60 || true
   "${compose[@]}" down -v
