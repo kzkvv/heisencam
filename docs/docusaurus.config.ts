@@ -1,7 +1,6 @@
 import type * as Preset from "@docusaurus/preset-classic";
-import { copyFile, readFile } from "node:fs/promises";
 import * as path from "node:path";
-import type { Config, Plugin, PluginConfig } from "@docusaurus/types";
+import type { Config, PluginConfig } from "@docusaurus/types";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
 import releases from "./releases.json";
 
@@ -10,21 +9,6 @@ const docsUrl = new URL(docsAddress.endsWith("/") ? docsAddress : docsAddress + 
 const demoUrl = "https://demo.heisen.cam/";
 const includeDraftDocs =
   process.env.NODE_ENV !== "production" || process.env.HEISENCAM_DOCS_PREVIEW === "1";
-
-function publishStableApiSchema(): Plugin {
-  return {
-    name: "publish-stable-api-schema",
-    async postBuild({ outDir }) {
-      const [latest] = JSON.parse(
-        await readFile(path.join(__dirname, "versions.json"), "utf8"),
-      );
-      await copyFile(
-        path.join(__dirname, "versioned_docs", `version-${latest}`, "integrations", "api", "frigate-api.yaml"),
-        path.join(outDir, "frigate-api.yaml"),
-      );
-    },
-  };
-}
 
 const config: Config = {
   title: "HeisenCam",
@@ -152,7 +136,6 @@ const config: Config = {
     },
   },
   plugins: [
-    publishStableApiSchema,
     path.resolve(__dirname, "plugins", "raw-loader"),
     path.resolve(__dirname, "plugins", "yaml-loader"),
     [
@@ -162,7 +145,7 @@ const config: Config = {
         docsPluginId: "classic", // configured for preset-classic
         config: {
           frigateApi: {
-            specPath: ".generated/static/frigate-api.yaml",
+            specPath: ".generated/frigate-api.yaml",
             outputDir: "docs/integrations/api",
             sidebarOptions: {
               groupPathsBy: "tag",

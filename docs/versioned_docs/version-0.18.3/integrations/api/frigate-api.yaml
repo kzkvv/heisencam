@@ -4154,14 +4154,6 @@ paths:
               - type: 'null'
             default: all
             title: Recognized License Plate
-        - name: is_submitted
-          in: query
-          required: false
-          schema:
-            anyOf:
-              - type: integer
-              - type: 'null'
-            title: Is Submitted
         - name: min_length
           in: query
           required: false
@@ -4448,14 +4440,6 @@ paths:
               - type: boolean
               - type: 'null'
             title: Has Snapshot
-        - name: is_submitted
-          in: query
-          required: false
-          schema:
-            anyOf:
-              - type: boolean
-              - type: 'null'
-            title: Is Submitted
         - name: timezone
           in: query
           required: false
@@ -7594,11 +7578,6 @@ components:
             - type: number
             - type: 'null'
           title: End Time
-        false_positive:
-          anyOf:
-            - type: boolean
-            - type: 'null'
-          title: False Positive
         zones:
           items:
             type: string
@@ -7644,7 +7623,6 @@ components:
         - camera
         - start_time
         - end_time
-        - false_positive
         - zones
         - thumbnail
         - has_clip

@@ -353,7 +353,7 @@ HeisenCam's dedicated LPR mode is optimized for cameras with a narrow field of v
 
 HeisenCam has two dedicated LPR configurations. Choose one based on whether your object detection model detects `license_plate`.
 
-### Using a Model That Detects License Plates
+### Using a Model That Detects License Plates {#using-a-frigate-or-native-license_plate-detecting-model}
 
 If your object detection model detects `license_plate`, dedicated LPR mode treats plates as standard objects. The configured detector finds plates, and alerts, detections, and snapshots work as usual.
 
@@ -457,7 +457,7 @@ With this setup:
 - The `frigate/events` MQTT topic will publish tracked object updates.
 - Debug view will display `license_plate` bounding boxes.
 
-### Using the Secondary LPR Pipeline
+### Using the Secondary LPR Pipeline {#using-the-secondary-lpr-pipeline-without-frigate}
 
 Use HeisenCam's built-in secondary dedicated LPR pipeline when your object detection model cannot detect license plates. In this mode, HeisenCam runs a local license plate detector on the full frame when motion occurs.
 

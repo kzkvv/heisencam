@@ -26,7 +26,7 @@ Run these commands from the example Compose directory to use <ReleaseImage />.
 ].join("\n")}
 </ReleaseCodeBlock>
 
-Check the camera wall, open a recent recording and inspect detector activity in System. To pin a build, set `HEISENCAM_IMAGE=ghcr.io/kzkvv/heisencam:sha-<full commit SHA>` in the demo's `.env` file before running Compose. A custom deployment can use that image reference directly in the service's `image` setting.
+Check the camera wall, open a recent recording and inspect detector activity in System. To pin a build, replace the image in the export command with `ghcr.io/kzkvv/heisencam:sha-<full commit SHA>` before running Compose. A custom deployment can use that image reference directly in the service's `image` setting.
 
 ## Home Assistant
 

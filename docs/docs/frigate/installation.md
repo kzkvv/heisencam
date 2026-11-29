@@ -722,7 +722,7 @@ Because of above limitations, the installation has to be done from command line.
 1. Install Container Station from QNAP App Center if it is not installed.
 2. Enable ssh on your QNAP (please do an Internet search on how to do this).
 3. Prepare HeisenCam config file, name it `config.yml`.
-4. Calculate shared memory size according to [documentation](https://docs.frigate.video/frigate/installation).
+4. [Calculate the required shared memory size](#calculating-required-shm-size).
 5. Find your time zone value from https://en.wikipedia.org/wiki/List_of_tz_database_time_zones
 6. ssh to QNAP.
 

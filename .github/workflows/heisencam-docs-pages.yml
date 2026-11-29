@@ -45,8 +45,8 @@ jobs:
         working-directory: docs
         env:
           HEISENCAM_DOCS_URL: ${{ steps.pages.outputs.base_url }}
-      - name: Check the published API schema
-        run: cmp build/frigate-api.yaml "versioned_docs/version-$(node -p 'require("./versions.json")[0]')/integrations/api/frigate-api.yaml"
+      - name: Check the public API schemas
+        run: node --test scripts/public-api.test.mjs
         working-directory: docs
       - name: Verify the release branch and Docker image
         if: github.event_name != 'pull_request'

@@ -14,7 +14,7 @@ if (!releases[release]?.branch || !releases[release]?.image) {
 
 // Keep the release schema alongside the generated API pages in the snapshot.
 copyFileSync(
-  ".generated/static/frigate-api.yaml",
+  ".generated/frigate-api.yaml",
   "docs/integrations/api/frigate-api.yaml",
 );
 
