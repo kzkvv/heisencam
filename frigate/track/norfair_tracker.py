@@ -271,6 +271,23 @@ class NorfairTracker(ObjectTracker):
             return self.trackers[object_type][mode]
         return self.default_tracker[mode]
 
+    def _registration_motion_is_reliable(
+        self, first_frame_time: float, last_frame_time: float
+    ) -> bool:
+        # The registration check compares boxes in image coordinates.
+        if not self.ptz_metrics.autotracker_enabled.value:
+            return True
+        if not self.ptz_metrics.motor_stopped.is_set():
+            return False
+
+        start_time: float = self.ptz_metrics.start_time.value
+        stop_time: float = self.ptz_metrics.stop_time.value
+        return (
+            start_time == 0.0
+            or last_frame_time <= start_time
+            or (stop_time != 0.0 and first_frame_time > stop_time)
+        )
+
     def register(self, track_id: str, obj: dict[str, Any]) -> None:
         rand_id = "".join(random.choices(string.ascii_lowercase + string.digits, k=6))
         id = f"{obj['frame_time']}-{rand_id}"
@@ -318,6 +335,9 @@ class NorfairTracker(ObjectTracker):
                 math.hypot(horizontal, vertical) >= width / 2
                 and intersection_over_union(first, last)
                 < get_stationary_threshold("person").active_check_iou
+                and self._registration_motion_is_reliable(
+                    observations[0]["frame_time"], obj["frame_time"]
+                )
             ):
                 obj["position_changes"] = 1
                 # Norfair samples the history and can omit the current detection.

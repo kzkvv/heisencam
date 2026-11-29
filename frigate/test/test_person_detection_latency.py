@@ -7,6 +7,7 @@ from typing import Any
 from unittest.mock import Mock, patch
 
 import numpy as np
+from norfair.camera_motion import TranslationTransformation
 
 from frigate.camera import PTZMetrics
 from frigate.camera.state import CameraState
@@ -208,6 +209,48 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertEqual(self.review_frames, [len(scores)])
         person = next(iter(self.state.tracked_objects.values()))
         self.assertAlmostEqual(person.computed_score, 0.71)
+
+    def _set_ptz_offsets(self, offsets: tuple[int, ...]) -> None:
+        self.camera.onvif.autotracking.enabled_in_config = True
+        self.ptz.autotracker_enabled.value = True
+        self.tracker = NorfairTracker(self.camera, self.ptz)
+        self.tracker.frame_manager = self.frames
+        estimator = Mock()
+        estimator.motion_estimator.side_effect = [
+            TranslationTransformation(np.array([offset, 0])) for offset in offsets
+        ]
+        self.tracker.ptz_motion_estimator = estimator
+
+    def test_ptz_pan_does_not_confirm_a_stationary_person(self) -> None:
+        for stop_frame, offsets in ((None, (0, 12, 24)), (2, (0, 24, 24))):
+            with self.subTest(stop_frame=stop_frame):
+                self._set_ptz_offsets(offsets)
+                self.ptz.start_time.value = self._timestamp(0)
+                self.ptz.stop_time.value = 0.0
+                self.ptz.motor_stopped.clear()
+                self.review_frames.clear()
+                event_sender = self._capture_events()
+                for index, offset in enumerate(offsets, 1):
+                    if stop_frame is not None and index == stop_frame + 1:
+                        self.ptz.stop_time.value = self._timestamp(stop_frame)
+                        self.ptz.motor_stopped.set()
+                    self._track_frame(index, (260 + offset, 150, 300 + offset, 250))
+
+                self.assertEqual(len(self.state.tracked_objects), 1)
+                self.assertEqual(self.review_frames, [])
+                self.assertEqual(
+                    [call.args[0][1] for call in event_sender.publish.call_args_list],
+                    [EventStateEnum.start],
+                )
+
+    def test_person_movement_after_ptz_settles_reaches_review(self) -> None:
+        self._set_ptz_offsets((24, 24, 24))
+        self.ptz.start_time.value = self._timestamp(-3)
+        self.ptz.stop_time.value = self._timestamp(0)
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+
+        self.assertEqual(self.review_frames, [len(PERSON_PATH)])
 
     def test_box_resizing_without_displacement_does_not_trigger_review(self) -> None:
         for index, box in enumerate(
