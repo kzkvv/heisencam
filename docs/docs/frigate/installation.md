@@ -5,10 +5,10 @@ title: Installation
 
 import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/components/Release";
 
-## HeisenCam candidate
+## HeisenCam Docker image
 
 Start with the <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</ReleaseLink>.
-The published candidate image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
+The published image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
 
 
 import ShmCalculator from '@site/src/components/ShmCalculator'
@@ -219,7 +219,7 @@ On Raspberry Pi OS **Trixie**, the Hailo driver is no longer shipped with the ke
    Download the installation script:
 
    <ReleaseCodeBlock language="bash">
-     {`wget https://raw.githubusercontent.com/kzkvv/heisencam/refs/heads/{branch}/docker/hailo8l/user_installation.sh`}
+     {`wget https://raw.githubusercontent.com/kzkvv/heisencam/{ref}/docker/hailo8l/user_installation.sh`}
    </ReleaseCodeBlock>
 
    Make it executable:
@@ -588,7 +588,7 @@ If you can't use Docker Compose, you can run the container with something simila
 ].join("\n")}
 </ReleaseCodeBlock>
 
-HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> to build HeisenCam against a matching upstream hardware image.
+HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin the release image tag or its digest to repeat a deployment. Calendar releases publish hardware-specific variants with suffixes such as `-tensorrt`, `-rocm` and `-rk`. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> to build HeisenCam against a matching upstream hardware image.
 
 ## Home Assistant App
 
@@ -728,7 +728,7 @@ Because of above limitations, the installation has to be done from command line.
 
 **Installation**
 
-Run the following commands to install the HeisenCam candidate:
+Run these commands to install HeisenCam.
 
 <ReleaseCodeBlock language="shell">
 {[

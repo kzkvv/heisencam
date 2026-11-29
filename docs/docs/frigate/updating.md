@@ -7,7 +7,7 @@ import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/component
 
 # Updating HeisenCam
 
-The <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}">candidate branch</ReleaseLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
+The <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}">source for this release</ReleaseLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
 
 ## Before you begin
 
@@ -26,7 +26,7 @@ Run these commands from the example Compose directory to use <ReleaseImage />.
 ].join("\n")}
 </ReleaseCodeBlock>
 
-Check the camera wall, open a recent recording and inspect detector activity in System. To pin a build, replace the image in the export command with `ghcr.io/kzkvv/heisencam:sha-<full commit SHA>` before running Compose. A custom deployment can use that image reference directly in the service's `image` setting.
+Check the camera wall, open a recent recording and inspect detector activity in System. Use the release image shown above to pin the version, or substitute its image digest to pin the exact build. A custom deployment can use that image reference directly in the service's `image` setting.
 
 ## Home Assistant
 

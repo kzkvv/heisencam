@@ -29,9 +29,9 @@ jobs:
           PRERELEASE: ${{ github.event.release.prerelease }}
           LOWERCASE_REPO: ${{ steps.lowercaseRepo.outputs.lowercase }}
         run: |
-          calver='^v([0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*)(-[a-z0-9][a-z0-9.-]*)?$'
+          calver='^v([0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*)(-(alpha|beta|rc)\.[0-9]+)?$'
           if [[ "$GITHUB_REF_TYPE" != tag || ! "$TAG" =~ $calver ]]; then
-            echo "Expected a HeisenCam release tag such as v2026.11.1"
+            echo "Expected a HeisenCam release tag such as v2026.11.1 or v2026.11.1-beta.1"
             exit 1
           fi
           version="${BASH_REMATCH[1]}"

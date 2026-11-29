@@ -27,12 +27,12 @@ debug: version
 		--tag frigate:latest \
 		--load
 
-amd64:
+amd64: version
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/amd64
 
-arm64:
+arm64: version
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/arm64
@@ -42,7 +42,7 @@ build: version amd64 arm64
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/arm64/v8,linux/amd64
 
-push: push-boards
+push: version push-boards
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):${GITHUB_REF_NAME}-$(COMMIT_HASH) \
 		--platform linux/arm64/v8,linux/amd64 \

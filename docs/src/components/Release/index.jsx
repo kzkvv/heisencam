@@ -9,18 +9,20 @@ export function useReleaseMetadata() {
   const { siteConfig } = useDocusaurusContext();
   const release = siteConfig.customFields.releases[version];
 
-  if (!release?.branch || !release.image) {
+  if (!release?.ref || !release.image) {
     throw new Error(`Missing release metadata for documentation version ${version}.`);
   }
   return release;
 }
 
 export function useReleaseTemplate() {
-  const { branch, image } = useReleaseMetadata();
+  const { ref, image } = useReleaseMetadata();
+  const sourceName = ref.replace(/^refs\/(heads|tags)\//, "");
   return (template) =>
     template
-      .replaceAll("{branch}", branch)
-      .replaceAll("{encodedBranch}", encodeURIComponent(branch))
+      .replaceAll("{ref}", ref)
+      .replaceAll("{branch}", sourceName)
+      .replaceAll("{encodedBranch}", encodeURIComponent(sourceName))
       .replaceAll("{image}", image);
 }
 
