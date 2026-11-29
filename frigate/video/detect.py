@@ -378,7 +378,8 @@ def process_frames(
             # only add in the motion boxes when not calibrating and a ptz is not moving via autotracking
             # the ptz timestamps are only maintained while autotracking is on, so gate
             # on the metric rather than trusting them to be reset otherwise
-            ptz_moving = ptz_metrics.autotracker_enabled.value and (
+            ptz_autotracking = ptz_metrics.autotracker_enabled.value
+            ptz_moving = ptz_autotracking and (
                 ptz_moving_at_frame_time(
                     frame_time,
                     ptz_metrics.start_time.value,
@@ -418,11 +419,13 @@ def process_frames(
                     regions.append(region)
                 startup_scan = False
 
+            # The watchdog can set a stop time even while the motor reports motion.
             if (
                 calibrating
                 and calibration_scan_budget
                 and not regions
                 and not ptz_moving
+                and (not ptz_autotracking or ptz_metrics.motor_stopped.is_set())
                 and camera_config.motion.enabled
             ):
                 regions.append(idle_tiles[idle_tile])

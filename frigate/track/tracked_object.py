@@ -139,9 +139,10 @@ class TrackedObject:
         significant_change = False
         path_update = False
         autotracker_update = False
+        is_current_frame = obj_data["frame_time"] == current_frame_time
         # if the object is not in the current frame, add a 0.0 to the score history
         if record_score:
-            if obj_data["frame_time"] != current_frame_time:
+            if not is_current_frame:
                 self.score_history.append(0.0)
             elif obj_data.get("detector_evidence", True):
                 self.score_history.append(obj_data["score"])
@@ -189,14 +190,14 @@ class TrackedObject:
                         f"{self.camera_config.name}: Object frame time {obj_data['frame_time']} is not equal to the current frame time {current_frame_time}, not updating thumbnail"
                     )
 
-        # check zones
-        current_zones = []
+        # Preserve the last zone state if the track missed this frame.
+        current_zones = [] if is_current_frame else self.current_zones.copy()
         bottom_center = (obj_data["centroid"][0], obj_data["box"][3])
-        in_loitering_zone = False
+        in_loitering_zone = not is_current_frame and self.pending_loitering
         in_speed_zone = False
 
-        # check each zone
-        for name, zone in self.camera_config.zones.items():
+        zones = self.camera_config.zones if is_current_frame else {}
+        for name, zone in zones.items():
             # skip disabled zones
             if not zone.enabled:
                 continue

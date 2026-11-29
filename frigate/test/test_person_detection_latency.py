@@ -11,6 +11,7 @@ import numpy as np
 from frigate.camera import PTZMetrics
 from frigate.camera.state import CameraState
 from frigate.config import FrigateConfig
+from frigate.config.camera.zone import ZoneConfig
 from frigate.detectors.detector_config import ModelConfig
 from frigate.events.maintainer import EventProcessor
 from frigate.events.types import EventStateEnum, EventTypeEnum
@@ -111,7 +112,7 @@ class TestPersonDetectionLatency(unittest.TestCase):
         }
         self._update_review(name, timestamp, tracks, [], [])
 
-    def test_short_moving_person_reaches_review_before_leaving(self) -> None:
+    def _capture_events(self) -> Mock:
         # Register the real callbacks without starting worker threads or IPC.
         processor = TrackedObjectProcessor.__new__(TrackedObjectProcessor)
         processor.config = self.config
@@ -125,7 +126,10 @@ class TestPersonDetectionLatency(unittest.TestCase):
         processor.camera_activity = {}
         processor.create_camera_state(self.camera.name)
         self.state = processor.camera_states[self.camera.name]
+        return event_sender
 
+    def test_short_moving_person_reaches_review_before_leaving(self) -> None:
+        event_sender = self._capture_events()
         for index, (box, score) in enumerate(
             zip(PERSON_PATH, (0.51, 0.73, 0.96), strict=True), 1
         ):
@@ -196,6 +200,47 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertEqual(len(self.state.tracked_objects), 1)
         self.assertFalse(next(iter(self.state.tracked_objects.values())).false_positive)
         self.assertEqual(self.review_frames, [])
+
+    def test_stationary_short_track_does_not_publish_an_early_update(self) -> None:
+        event_sender = self._capture_events()
+        for index, score in enumerate((0.55, 0.72, 0.73), 1):
+            self._track_frame(index, PERSON_PATH[0], score)
+        self._track_frame(4, None)
+
+        self.assertEqual(
+            [call.args[0][1] for call in event_sender.publish.call_args_list],
+            [EventStateEnum.start],
+        )
+
+    def test_missed_frame_cannot_complete_entry_into_required_zone(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.465,0.46,0.54,0.46,0.54,0.58,0.465,0.58",
+            inertia=2,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.review.alerts.required_zones = ["entry_zone"]
+        event_sender = self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        self._track_frame(4, None)
+
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertEqual(person.entered_zones, [])
+        self.assertFalse(
+            any(
+                call.args[0][-1]["has_clip"]
+                for call in event_sender.publish.call_args_list
+            )
+        )
+
+        self._track_frame(5, (304, 150, 344, 250))
+        self._track_frame(6, (305, 150, 345, 250))
+        self.assertEqual(person.current_zones, ["entry_zone"])
+        self.assertTrue(person.has_clip)
+
+        self._track_frame(7, None)
+        self.assertEqual(person.current_zones, ["entry_zone"])
 
     def _run_camera(
         self,
@@ -321,6 +366,19 @@ class TestPersonDetectionLatency(unittest.TestCase):
             calls = self._run_camera([True] * 10 + [False] * 4)
 
         self.assertEqual([frame for frame, _ in calls], [12, 14])
+
+    def test_calibration_scan_waits_when_ptz_still_reports_motion(self) -> None:
+        self.ptz.autotracker_enabled.value = True
+        self.ptz.start_time.value = self._timestamp(0)
+        # The ONVIF watchdog sets a stop time after ten seconds without an IDLE status.
+        self.ptz.stop_time.value = self._timestamp(51)
+        self.ptz.motor_stopped.clear()
+        with patch(
+            "frigate.ptz.autotrack.SharedMemoryFrameManager", return_value=self.frames
+        ):
+            calls = self._run_camera([True] * 54)
+
+        self.assertEqual(calls, [])
 
     def test_calibration_search_covers_the_view_within_its_budget(self) -> None:
         calls = self._run_camera([True] * 16 + [False] * 4 + [True] * 16)

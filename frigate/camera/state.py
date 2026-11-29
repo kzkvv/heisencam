@@ -426,6 +426,7 @@ class CameraState:
 
             if (
                 object_type == "person"
+                and new_obj.obj_data["position_changes"] > 0
                 and new_obj.obj_data["frame_time"] == frame_time
                 and new_obj.obj_data.get("detector_evidence", True)
                 and len(new_obj.score_history) >= 2
