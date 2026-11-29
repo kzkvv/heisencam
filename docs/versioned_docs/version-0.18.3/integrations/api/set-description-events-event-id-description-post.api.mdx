@@ -1,0 +1,73 @@
+---
+id: set-description-events-event-id-description-post
+title: "Set event description"
+description: "**Access:** Admin role required."
+sidebar_label: "Set event description"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVktv20YQ/iuDufgBWlKC9sKb27ht+kACW2kPtiCsyJG4MbXL7CxtCwT/ezC7pERJtROkOfQikdx5fjPzzTbo1YoxvcWrBzKecZZgTpw5XXltDaZ4fn6ZZcScnp/DZb7WBpwtCRx9qrWjfHRn7swNeQZlgMTGCcPAwujOAABck6+dYVDAdTAHa2JWKwLrgqZz1oFegi8omgHNYKyHpa1NPsIEbUVOicm3OabI5OcDN/Ogw/P4P9f5fO+0suwxwUo5tSZPTjJu0Kg1YYq9CiaoJeNK+QIT7DPE1LuaEuSsoLXCtEG/qUSPvdNmhQl67Uv5ECCEtzm27SzqE/ufbL4RpUNzmTWejJcjVVWlzkJu448sqDcDb5WTzL0mlre94jSozObdMiSzH1SbbL+YuixRAurDnBY0rBDYAerYtkmvaBcfKfN7SNzu+Z8dpM5vdoch7bYVc464soZj/K8nk6M08Cb2xLIu4boTxm9GqGuwQaEW1pakzKBSnUNsE+z68KW6/tWJfAmb3vPO6AChX8mQ09k2v4jND69fH8Pxtyp1HpKFK5mLb8ciJ690KU/a05qPBUqb7Z1+RT9p42lFDtvZDg7lnNoMEPvTxgADwLz6KnB7Yy/MVyCJqZx+qRSSV3TdyQ0qsYM3ovt8Gm8ifP/mrBf5bTp9f2Qw1pYpq532mwDn0umV8hQY9LL2Baa3MxnKp4s+7AvhVQlCRDBBevJkWFsTyeqeNpgeiSf4oMp6pyYm1+QLKxy5ZT1xh+NIkeOm57t2PGw7idc99NRYuxJTLLyv0vG4tJkqC8s+/XEyeTVWlQ5++vxupPliOx1nua2mqvQftOk5NrP2Xkv4HQd3inNv70li2R8IMUXGS9dTDkwssMBjYVkWEdvygfK4ljTDSUDiZATCc72sZiD2alFqLiiHB60C5/3+zxRiKKCZa8phsYH3726mMC7tSptE1pMIV84+bUDVvoCCVE6O4dTR2nq6qJkcjKF7kyjO4LEgA7/EnMDVhmFBhTa5rDq1S0abFTgS0Cl6GEkzdlh8YHLfE0OzGboe4HgakDt50PRI7kQyLvSqIHeWfHfM/gMubYLCdte7rXr1pNZVScf8ueUs1GZpA37dtMq8kOMoNhm9Gk1ESuZkrQKRdlDekO9uIfsjcrB9t6z8/7kldZ3i6cmPq1LpQMFhmpuOCG7jhUfWVDq4+hwsdhl3kW2ahWL64Mq2lc+fanJCaDMhHqfVQmC9bTDXLM85pktVMr2A1Ol1h8kZPBdu3+1mM+A3TDoK3MYcFlDsrAFD/hw9XYQ1MaDHw60pGy1qSOUq/6LskFWl1THBRXevW9tcdJx6lBWkHmOoNmQeODF8a7BUZlWHiwZGm9LR6mi+78N8dw+DPbwPxuGox0Tkd7Co91WaJrJH227l49GzGh20vXTYLm3bfgbYJzuC
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set event description"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/events/{event_id}/description"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Sets an event's description.
+    Returns a success message or an error if the event is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"description":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"The description of the event"}},"type":"object","required":["description"],"title":"EventsDescriptionBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

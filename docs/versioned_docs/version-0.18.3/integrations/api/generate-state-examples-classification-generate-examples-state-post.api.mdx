@@ -1,0 +1,72 @@
+---
+id: generate-state-examples-classification-generate-examples-state-post
+title: "Generate state classification examples"
+description: "**Access:** Admin role required."
+sidebar_label: "Generate state classification examples"
+hide_title: true
+hide_table_of_contents: true
+api: eJy1Vktz2zYQ/is7e/FjaEn2pBfeXCdt01c8sdIeFI0GIlciYhJgANAWo+F/7yxAUpRkJx03vUgE8GEf376wRSfWFuMZ3uTCWrmSiXBSK5xHmJJNjCz9Msbz8+skIWvj83O4TgupwOicwNDnShpKRx/VR/UzKTLCEdBGFGVOFlbagHW8lezJH2GEumSw1OptijGu27sLD190Ehb79xY9rAcEfKmtwwjZHLLuR53WGG+xsw5jZyqKMNHKkXJ8JMoyb4WOP1l2cYs2yagQ/FUats5JsrwqdEr5QomCeOXqkjBG64xUa4zQSZfzxh+Mgj8ZdUgeb4JegcsOiQAvG5sIE1GQEV6fSFPJhyK/3bOjNLSSm7eOCg5Zb4mqiiUZbKIX7cyjbkcYI2qMsBCdjlcRFlJ1i6ZH6uUnStzA95vW+EPHX8vEO2JqKERZSrWG4CcwmxacBqVNIXL5hVJIjC4h0dqkUglHFqSC2eYygvoygs1VBPXVnFOqEA5OH0RekYXJxeUZNk+Ytov9bBjAHdHznfld4t5xLr1pM8snUdOwbEO21MqGKFxNJvy37+hd5atjVeXwvgXji/PNBmGDZFtqnZNQA8ZbhZw5BVkr1l/PzRbyLaI6zTuhhyzJpPcvcPPq6uqYjr9ELtOQ4G+M0eblXKTkhMz5S4Y0PATkOtk7Fap+txqWR0vGIPWlcrT2ud8cJX/n7O+67YRMsF3/K3I7Yc9DPRkw5dNvhYL9Cqpb3CASO3oDu8+78TrQ95SyDvLLdHp7JDDE1lJSGelqT+fKyLVw5Jv/deUyjGdz7h6bi87sCx4JbARDMELaOFJWahXa1T3VGB/BI/SV3F9jkQW5TPNUaNt6KVgdjvd75/hoGIz9MEA23DyQCWork2OMmXNlPB7nOhF5pq2Lf5hMLseilF5h5+gdZ2HIq2N3+7CKUv5GzLLkXE+0vpesNAyI7uLC6XtSRx2RRZFy7AKlYMkyP/CYacvD1Or8gdIwWqWFE0/JyQimGfVYaYGsE8tc2oxSeJDCz5Vf/55CMAWktRWlsKzh9t3dFMa5XksVgTYeXBq9qUFULoOMRErGwqmhQju6qCwZGEO7YivO4DEjBT8Fn8BUysKSMqlSEMoLaZ3h1m6ISaegYcRZ2XLxwZL5nhyqeqh6wOOpZ+7kQdIjmRP2OJPrjMxZ9N05+w+8NBFy23u/e6y0M+fwsbFrILvXAd+WaqU9l20JcxGRsYGdyehyNGHyuXgK4btrK65/oD31JutfbYd8b3e9+394Brb54GjjxmUupO+4vma3bd3PcP8WRnhU+VzzvvbnEXJ5863tdiksfTB50/D254oMd7I5dxwjxZKpm/EICCEd9Kib4O+Fb9SDBnU4t3imhBvMSum+ih32Nc4xjHDZvlM55hijEY88BMRjCKn2/Ptm5Pe2mAu1rvyoxyCTk0EcFda9L6z2YzAJhaoHFh7WWHCEfwejcv/KdhvKtml6fDh69kZLbYf2/b1pmn8AtNVZHw==
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Generate state classification examples"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/generate_examples/state"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Generate examples for state classification.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"model_name":{"type":"string","title":"Model Name","description":"Name of the classification model"},"cameras":{"additionalProperties":{"prefixItems":[{"type":"number"},{"type":"number"},{"type":"number"},{"type":"number"}],"type":"array","maxItems":4,"minItems":4},"type":"object","title":"Cameras","description":"Dictionary mapping camera names to normalized crop coordinates in [x1, y1, x2, y2] format (values 0-1)"}},"type":"object","required":["model_name","cameras"],"title":"GenerateStateExamplesBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

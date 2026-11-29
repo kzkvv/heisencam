@@ -1,0 +1,72 @@
+---
+id: create-user-users-post
+title: "Create new user"
+description: "**Access:** Admin role required."
+sidebar_label: "Create new user"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVktz2zYQ/is7e3HioSXF0154c9N0+px4bKU9OB4PRK5IxCTAYEHLGg3/e2YBUqSl2k2nufQigcA+v118ix16VTCmN3jR+hJvE8yJM6cbr63BFE9PL7KMmNPTU7jIa23A2YrA0edWO8pnH81H89aR8sSgwNAGWiYHG+1L8CUBN5TptaY87BtVUwKNYt5YlyegTB7szeAqGmRQeyczuOwFoW7Zw4pAeahIsYc355CVyqnMk2OorClmmKBtyCkJ/JccU8xCWHfiN/zwXWPZY4ISPLH/weZbTHc45IKpdy0lmFnjyXg5Uk1T6SyYnH9iAWSHnJVUK1k1Thx6TSxfQ36y9tuGMEX2TpsCE/TaV7LxYZDpEhxQeEl+AEDkBZIQk9m+X2N6c6jVJfsd01YVdrejnSvRldKuVVt5TPFB04Ycdl0y6NjVJ8oGdCIcN2NOk3AnZi+a5tKyl6w4oNl1YtERN9ZwhOV8sZC/p1113YamWrcVXPXC+PXARy/fnZ8fG/5TVToPavDOOev+hdWDcubkla5kpT3VfCxQ2ezJ6VfURRtPhcB+O+KunFPbScl/tzFAKXnNxUvd8QcxqyI0UxR5XjSAAUs5/aeaS17RdS83KfgIb0T3+TR+jPD9nbNB5Ofl8vLIYKwtU9Y67bcBzrXThfIU2CeQVHpzK839eDaEfRbvBgbuwATp0ZNhbQ0HA/e0xfRIPMEHVbWjmpisyZdWuKNnikaJO5wH+kCJyz3ISqy2rsIUS++bdD6vbKaq0rJPv18s3sxVo4O9IY9rabLYNsfZ7KumGv0bCYhaWjmz9l5LmJFUBsU7b+/J4CFPiykyXrqbcmBiSR82pWUha7bVA0WqBc1wEjI+mcFSGLqX1QzEXq0qzSXl8KBVIPBf/1pCDAU0c0s5rLZw+f56CfPKFtokYF0Qbpx93IJqfQklqVx4+ZWj2no6CyNhDv2XRPEaNiUZ+CnmBK41DCsqtclBmWCkT0abAhwJ6BQ9zKTpeiyEeL4lhmY7dT3B8VVA7iSy5olkXOqiJPc6+eaY/QdcugSF1a7G8fbuUdVNHBvjeBrZYRxB415/lfbkhdqsbQC4v7ZycchxhGwxezNbhGlm2dcqMGrvJb4K9k+CQ7R3IzH/vx4ZfaN5evTzplI6MHUgg13PF3FushCnUIJs7HYrxfTBVV0n259bckJut0JCTquVIHsjUyG2wYS23kaUzgJ3TzjrcJTJmIkagmXjX5SdUp30JSa46l9Dtc1Fx6mNNIPaxIrbULVAYGFvh5UyRSvTJ8VoU9pPHV3G+3AZ+8VkOCqznUR4eC9jIvI7mZ5PVXa7eNW7bi8fj57V6KEdpAPld133Ba2h0BA=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Create new user"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/users"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Creates a new user with the specified username, password, and role. Requires admin role. Password must be at least 12 characters long.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"username":{"type":"string","title":"Username"},"password":{"type":"string","title":"Password"},"role":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Role","default":"viewer"}},"type":"object","required":["username","password"],"title":"AppPostUsersBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

@@ -1,0 +1,72 @@
+---
+id: update-role-users-username-role-put
+title: "Update user role"
+description: "**Access:** Admin role required."
+sidebar_label: "Update user role"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVktv4zYQ/iuDueQBxfYG7UW3tN2iT2yQOO0hawS0OJa4kUgtSSUWBP33xZCSLcdN2qJ76cWmyHl+nPmGHXqRO0zv8arxBa4SlOQyq2qvjMYUz8+vsoycS8/P4UpWSoM1JYGlz42yJGcf9Ud9V0vhyYGAxpE9cUFkBsuCYN2o0l8oDSLoTs4hE1obD2uCyki1USRncBPNukE82vlDlEqGtQNhCSRtlCYJSoMvCDKjNypvrOCIZ5igqSl+/CwxxSYE98DqD+zePYQ/LSp6iLt14zHBWlhRkSfLYHTI56w9iGKCiuGohS8wwTF9TL1tKEGXFVQJTDv0bc16zlulc0zQK1/yxt1oqO9XUZ+c/87IlpVemsuM9qQ9H4m6LlUW0pl/cnwl3cRbbTlZr8gFM4ZdvR7DDZ/3fTIKmPUnyvxBOvfRyGqvdFXX141n1RBt37MBS6422kW3l4sF/x3WzW0TymbTlHAzCOM/Tyx6+eby8thwqIagBu+tNfZfWH0BlyQvVMkr5alyxwKlyQ5OhW4/bEJ1HCLcJ7sdpT3lZLFf7WEW1op2cg2/mRgg9glWLn/rxn4n50ROuDP2umgAA5Z8+ndXzHlF14Pc5Lr38EZ0X0/jhwjfXzkbRX5aLq+PDMa7dZQ1Vvk2wLmxKheeAr8EGkrvV9wm24sx7ItY2xh4AROkrSftlNGxWx+pxfRIPMEnUTZ7NTZZkS8M88LY9ewN54EZ5t3Y7v18MODIPo2U0NgSUyy8r9P5vDSZKAvjfPrtYvFuLmoVzI9p3XLNxSo6Tm53iaJWv1I7cktmzKNipwP3DIoP3jwS53zYB2yKtOdiJwmOHKMBz4VxzM7OlE8USROUg5MAwEnk5FFWOSDnxbpUriAJT0oEPv3lzyXEUEA515CEdQvXH26XMC9NrnQCxgbh2pptC6LxBRQkJFkHp5Yq4+mCcYQ5DF8cxRk8F6Thx5gT2EY7WFOhtAShg5EhGaVzsMSgU/Qw4xocsGAW/ZoY6nbqeoLjaUDu5EnRM9kTzrhQeUH2LPnqmP0HXPoEmeRu9tPk/VZUdZwCQ8fsOAqV3pgA3NCd3B9kXYRiMXs3W7BUbZyvRCDOAcM43sPshqEtDmDs9gT8f3wuDHXkaevndSlU4OXQ691AD/fhGeAwwXTyHhgHJZMAy3TdWji6s2Xf8/bnhiyz24pZyCqxZszvO5TK8VpiuhGlozewPB3Sk2fwWphjD+h2QnaYDHy4CzZMo1hvE7r8Pnq6CDNjwpUvRyiPt6jBd1v7N2WnFHt9t8QE18MjpzKSVax4ZvDEc4zUhMTj84X3OiyFzhseeilGk1zm4qjpH0PTD4vJTD7E4mX/xzz4dzK0D1W6LlJK3+/k49GrGgOyo3SYNH3ffwGh5O4m
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Update user role"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/users/{username}/role"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Updates a user's role. The built-in admin user's role cannot be modified. Requires admin role. Valid roles are defined in the configuration.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"username","in":"path","required":true,"schema":{"type":"string","title":"Username"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"role":{"type":"string","title":"Role"}},"type":"object","required":["role"],"title":"AppPutRoleBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

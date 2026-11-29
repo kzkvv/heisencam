@@ -1,0 +1,73 @@
+---
+id: generate-description-embedding-description-generate-post
+title: "Generate description embedding"
+description: "**Access:** Admin role required."
+sidebar_label: "Generate description embedding"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVk1z2zYQ/Ss7e3HioSUl0154cxv3u5OMrbQH2+OByBWJGAQYAJSt4fC/ZxYAJcqqm0yaQy8aCnjYj4fdt+jRi8phfo0XG9Le4W2GJbnCytZLozHH09PzoiDn8tNTOC8bqcEaRWDpYyctlbMbfaN/Jk1WeHIgNFCzorKUuoK1sWGBLZ84mNid3WgAgEvyndUOBLguOIGGnBMVQTpprbEg1+BrimZAOtDGw9p0upxhhqZlz9LoX0vMsUqB3E183e0COljdQVvjPGbICZHzP5hyi3mPY36Ye9tRhoXRnrTnLdG2ShbB6fyDY5J6dEVNjeCv1nJIXpLjfwdc9ij09u0a8+se/bYlzNF5K3WFQ7Zb0Z1SONxm6KVXvLCsaUodmAkdOAzZeNCsPlAxZhJDvz7wP7EZL/vNfjOkPQxszpJrjXYx/teLxVEaeBUva90puExg/GqG0s3zZ0pkZYwioXEfbnKIQ4apQCbwROEe/WeCfI6b0fPe6IShUNKy2OUXufnu9etjOv4SSpYhWbjggv16LkryQir+kp4adwxQpjjY/YJ6ktpTRRaH2z0dwlqxnTD2h4kBBoJd9UXkjsaehwYyYMm7n7sKziu6TrjJTezpjew+n8abSN8/ORshvyyX744Mxrt1VHRW+m2gc21lJTwFwTvvfI359S035ePZGPYZyyAHwRDMkB49aSeNdsHAPW0xP4JnuBGq2x9jkw352rB4JSFqBbvD+aTI5qNYIYdpN2Sjk84qzLH2vs3nc2UKoWrjfP79YvFqLloZzI9pXXHNxSo6Tm53iaKVvxNzKrmyC2PuJTvVouHddPDOm3vinA/7gE2R9lzsVIIjx2zAQ20cjwtn1IbKODykg5NAwMkMWN5GrHRAzouVkq6mEjZSBKn77e8lxFBAOtdRCastvHt7tYS5MpXUGY8LBrfWPG5BdL6GmkRJ1sELS43xdNY5sjCH9I+jeAkPNWn4KeYEttMOVlRLXfLoEftkeJRZYtIpephxDSYu3juy35JDvZ26nvD4IjB3spH0QPaEM65lVZN9mX1zzv4DL0OGLHKX+2F68SiaVtGxbO6kCqVem8BfalJuE7IuwhazV7MFo7g9GhH0M1E5PjsOxuNu2j/ltt+r8v/9UZMKydOjn7dKyCDModn7JA+Hkz3bPXxYOFkDGNH3K+HovVXDwMsfO7IsbrcsQlaKFXN9zVMh3vtEtn6MRJ0F7Z5o1tNRxmMmnmA6W/+v2KnUcSFihqv02GpMyWeseOC5IB5iDZiQXFCssNajErrqwvTHaJPrTRx1333ovvQxGY5CbycRPm3EmAj/Tqbn4ZG+j709DDt83Hr2RKJ2RAfJH4bhE43Q/ic=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Generate description embedding"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/description/generate"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Generates an embedding for an event's description.
+    Returns a success message or an error if the event is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"description":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"The description of the event"}},"type":"object","required":["description"],"title":"EventsDescriptionBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

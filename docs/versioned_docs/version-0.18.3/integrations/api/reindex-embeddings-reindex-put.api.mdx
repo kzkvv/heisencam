@@ -1,0 +1,65 @@
+---
+id: reindex-embeddings-reindex-put
+title: "Reindex embeddings"
+description: "**Access:** Admin role required."
+sidebar_label: "Reindex embeddings"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVE1v20gM/SsEL2mCie0usBfdggK72BaLLfKBHhIjGEm0NPFoRh2OHBuC/ntBjRQ7CXpqb+uDrA/OI98j+XqMumLM7vGT1cxmYwodjXe4VlgSF8G042OGFxdXRUHM2cUFXJWNcRC8JQj0vTOBysWDe3DXZFxJe2KINQE1OZWlcRXDxgfQ1kIMuthSCT5/oiLy4sEBAFwnDAamRrtoCmDSoaghesgJyOncUgnGjbCFdxtTdWGscwHXFLvgGDRwNxYIDTHrikByOqAQfACzeQduGJyPM/oCFfqWEuo/JWYYEpnHI43H+VXbRVQYiFvvmBizHv9YreTvtWY3qaJNZ+F6CkaFhXeRXJRw3bZ2Unz5xHKmRy5qarTctUEqiiZlmOjJbTy0hBnm3lvSDhVGEy0dE+KgcFLhJJxjMK46if53ChkGNcekxozkUl9lNObMR9D1EeRvchRM8cJvkJ9CpqILJh4wu+9xE0ylI41jc9XFGrP79bBWuL+c01zKMGGGWkJQIe0jOTbe8QiwpQNm78IV7rTtjscEsqFYe2lf6lGrJRsup86hFBZ2FBJsFyxmWMfYZsul9YW2teeY/blafVzq1oyAM5EbaUvqxHs6Lxrr1nyhAyo00v/C+62ROp1u5Ot08DH6LQnL19MiUCQTqiOVwMTCH55rz7Jm7O2OyrR0huFspHy2gNuaXmINA3HUuTVcUwk7o8eN+fztFlIpYJg7KiE/wNf/bm5haX1lnJJVkeA2+P0BdBdrqEmXFBg+BGp8pMuOKcASpiep4hyea3LwV+IEoXMMOdXGlbJ2+kjGuAoCieiUMixkPict7pjC79TQHU5Tn+j4YVTubGfomcKZMK5NVVM4V79ds1/QZRDWGz+qMS2YjDkFTvxWi4+LlcjXeo6NHg1jEmYy3xPbfatOf7Se/4OdT+MUaR+XrdViECqtfD/5wv1s8mJosvryqu9zzXQX7DDI6+8dBXGxtbhNMII+2pfC1O4TfxJF23hqS2/t/ZVDfb27RYX63fBvx+GfbgR9/uQOJ9hv9yCVINdB/eRI36fVGoaX+PTppycminP06LHDMPwA04nd6Q==
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Reindex embeddings"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/reindex"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Reindexes the embeddings for all tracked objects.
+    Requires semantic search to be enabled in the configuration. Returns a success message or an error if semantic search is not enabled.
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

@@ -1,0 +1,75 @@
+---
+id: reclassify-face-image-faces-name-reclassify-post
+title: "Reclassify a face image to a different name"
+description: "**Access:** Admin role required."
+sidebar_label: "Reclassify a face image to a different name"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVktz2zYQ/is7uPgxtKR42gtvbpq+02RspT3YGg1ELknEJMAsQNkaDv97ZgFIoqzaybQ59iKB5D6/3f0WvXCytCK9Fa9raa0qVCadMlosEpGjzUi1/jEV5+dXWYbWpufncJU3SgOZGoHwU6cI88mdvtNvzRotSLBKlzVCITME1cgSoSDTgNEILZI1+sRCYeocCZwBqY2rkCZ3GgBgXm11lIXGrDEHqXMg1LLBPPEProrGsxg0EktnNUrCHJwJppTODLWGpEOvklVSlziBa3QdaR9o53OCBq1ll4ZAakAiQ6AKVoqWmvjVSSrRAcfCHpVey1rlE5EI0yJ56H7NRSoIY2ibJQe69Ab80S6XrL1cjkRaY51IRCtJNuiQuCC9YDGRhr9EKC5CK10lErEFXaSOOkyEzSpspEh74TYt61hHSpciEU65ml/8yUaGYRF00bofTL5hhcxoh9rxUbZtHcs//Wi56P2xZbP6iJkbWfaGhmEY2LRtjbZoWf5yNuO/wya6CXgXXQ3XUVgkXx9DS4yyU8FDLN4ouJUxNUo9ii46FEMiYo1fQultFOFknua7x/x253lvdLE38jNqJJXt8gvYfHd5eQzHX9w8Pll4wz3377HI0UlV80k5bOyxQG2yg69Sb94Vvs0OwRiS3RulHZZIYljs4ZBEcjNC7A8T+YIBtuVXgbs19ryoBwPm/PVLpeC8gusoN6rEHt6A7vNp/Bjg+ydnW5Ff5vP3RwZDbS1mHSm38XAWpErp0FPkVecqkd4ueO4eL7ZhXzBxchAsIhKBjw61VUaHsb/HjUiPxBOxlnW3V2OTDbrKMNvs+IPdiamnmWnPxDFM9zQjOFJab+mlo1qkonKuTafT2mSyrox16fez2aupbJX3sM3shtsuNNJxfrs6ylb9jpstV2XG3CsOPPJYVFw6c4+c9uEosCnUjvsdc7BoGRB4qIzlHWNNzYvAbxxl4cRjcDLxy2IrqyygdXJVK1thDmslPen/9vccQiigrO0wh9UG3r+7mcO0NqXSCdM6C7dkHjcgO1dBhTJHsnBK2BiHF51FginEJ47iDB4q1PBTyAmo0xZWWCnN28obickoXQIhg47Bw4TbMGLxwSJ9Swz1Zux6hOOpR+5krfAB6YQzrlRZIZ0l3xyz/4DLkAjmuev9hnrzKJuWh6UfGJHCeKTiRPJMINmQ+2zyajJjaHkWGunJMoJ2vZsAkOM7CV89IFdFgYQ67PSnkI724/8XoC9cgGIDO3x007aWyu8ETzJ9ZKZb4ZlJJCKNYI/IaZEI5h+W6vuVtPiB6mHg1586JObWBXMgKbni6t/2IleWz7lIC1lbfKF0p9exSGfwXKDb8dObEdWKJLKxD9fvwdDmI6J+Hbxc+G01Yumny5sXa9DgNmrdi7Jjcue5E4lYxQtbY3LWIfnA+MmHEKbxWXuC9u96UUtddv6+I4JNHi95RDb3nmziYXQdOATiKe+ERPh3dF84VOn7QGXDsJMPn57ViNBupf2SG4bhM+bIXfE=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Reclassify a face image to a different name"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/{name}/reclassify"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Moves a single face image from one person's folder to another.
+    The image is moved and renamed, and the face classifier is cleared to
+    incorporate the change. Returns a success message or an error if the
+    image or target name is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

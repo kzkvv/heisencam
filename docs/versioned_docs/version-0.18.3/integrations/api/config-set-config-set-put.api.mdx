@@ -1,0 +1,70 @@
+---
+id: config-set-config-set-put
+title: "Config Set"
+description: "**Access:** Admin role required."
+sidebar_label: "Config Set"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVk1v4zgM/SuCLp0p3CYtdi++ZT4W+4kpmnT3EBSBYjO2JoqkEem0QeD/PqDkJG7SFh3sXBJHJh/FR/IxW0mqQplP5ch7eZ9J5yEo0s7+UcpcFs4udDVDoFnv0TckMxngWwNIH1y5kfk2/tQBSplTaCBjVwJL/Ep5b3QRUQdf0Vk+w6KGleInHzgmacAeDM4CIKkQ/WnjQeZSW4IKgswkaTJ8ctsZi9vOOJMlLFRjSOZXbSYbXyqCGTmvi3gRu/mykPl0D4kUtK1km+1PbGOMbO8PMe4ihphEjDbbUVIqUs9CuvlXKOhVyI8RQnxiiDaTuNR+hmoNvVznzhlQtpfreKm9GLNVL8mFMghtmx0FP3iNvE/RxpAq1bZsHgC9s5govx4O+asELIL2XCUO1xQFIC4aw+RGY/n2oqYov1xfnwL/q4wuo5v4HIILP4B61ColkNKGnzTBCk8NjCuevH1D+Xc91t4fSFUhqE2P079duiDXboVVr2od3sH0H0BUFcg92MumkQwx4bfPFfQwXtOYVwrd2fV660BvYvflND4l+l7rnt8nk5sTwFRbhKIJmjaRzkXQlSIYlSttRw3VMp/ec8M/XuyufRFcRFRsEju43xPn56PYbfn5uYgggs3FzvlSZhIeCSxqZzFGXMJG5if4mVwr0xzi8B1WQLVjLUuq5RVfTw7SGA8Q+BAhrCEk5CYYmcuayOeDgXGFMrVDyn8dDq8GyuuIuUt+zJ2Zeu2Ugn2pldd/ATOvbZRUt9R8VatW/LZznJFbwikzDAWWeCSgFAjIFIiH2iHTg86soUxkaRRnMeuzSzGpYW+rUbA4zo3GGkqx1kpQDeLP/yYiXUVoxAZKMd+Imy/jiRgYV2mbCReisQ/ucSNUQ7WoQZUQULwLsHIEFw1CEAPR/eJbvBcPNVjxW8pJhMaimEOtbSmUjSBdMtpWIgCTDinCJXdqx8UdQviZHNpNP3SPx3eRubO1hgcIZ5xxrasawvvsp3P2P3hpM8lSeHvYt58f1cobeH5fXh3vvYPWPN1dT1dPWiVM8MJF4jsN4KGCgInK4eXV5ZAr5R3SSkV57mrQLbUx0HEBtgeBf8ukdxUneKSBN0pHnY1Tue2md9olEieXWP14RPl8u50rhLtg2paPvzUQWKHuWRiCVnPOaMrSnsrSk5KP6YoXUYB7OnK8j3hXJA9OxNOrtn35ubmbyEzOu39LK1eyS1APrO3qIRHtImPpfxCfbaVRtmp4g+QyQXI3qJPZWMbZ6B56C07ZTe+Cx2OS8uDP3gZ86rLdpslr2719evWiR8fszjqqcNu23wF1a5e0
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Config Set"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/config/set"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"requires_restart":{"type":"integer","title":"Requires Restart","default":1},"update_topic":{"anyOf":[{"type":"string"},{"type":"null"}],"title":"Update Topic"},"config_data":{"anyOf":[{"type":"object"},{"type":"null"}],"title":"Config Data"},"skip_save":{"type":"boolean","title":"Skip Save","default":false}},"type":"object","title":"AppConfigSetBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

@@ -1,0 +1,74 @@
+---
+id: delete-retain-events-event-id-retain-delete
+title: "Stop event from being retained indefinitely"
+description: "**Access:** Admin role required."
+sidebar_label: "Stop event from being retained indefinitely"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVk1z2zYQ/Ss7e/HH0JLiaS+8eSZqmzatM7bSHmyNBiJWImIKYABQNofD/55ZgJQoK3YybW69WDSx2H37dvctG/Ri7TC9w+mWtHc4T1CSy6wqvTIaUzw/v8oyci49P4cruVEarCkILH2ulCU5utf3+tab0oHQQOwEVtZsYElKr8GSF0qTBKUlrZRWnop6dK8BAG7IV1Y7EOCqEAI25JxYExgbnFlrLKgV+Jw6z8qBNh5WptKy8/LX9WyawixXjk8FFLQWWQ2kZWmU9iC07K+5qiyN9QFNcLqyRnvScoQJmpKs4JzfSUxRUkGeFhH+IgR3i/i7UHLRH0QzTLAUVmzIk2UuG9RiQ5hib48JKuayFD7HBHvuMPW2ogRdltNGYNqgr0u+57xVeo0JeuULfhGKA+8ktu2c77vSaEeOr1xOJvxzWLTbSOiqKuCmM8YEs5CtZ3NRloXKQr7jT47vNAMYpWU2vIoRuuoM8C2NKUjoAcAuILYJdkV8LZ0/O5O2TXobs/xEmT8g524Xee90vnfyK2myKtvl17bs7qfLy2M6/haFkiFZmHJT/XsuJNe94CflaeOODQqTHZwKXV+vQk8cktEmuzdKe1qTxXa+p0NYK+oBY+9NBBgIduvvIrd39kpbhQmb8em3SsF5xdCd3aASe3ojuy+n8TbS97Vgvclvs9mHI4exto6yyipfBzpXVq2FpyBJV5XPMb2b83A8XfSwL1ioGASbYIL05Ek7ZXSc0QeqMT0yT3Arimp/jV1uyOdmrwph3DkgjqMwjJt+0NtxFAZksHbby0FlC0wx975Mx+PCZKLIjfPpz5PJm7EoVQjSJ3fLnRd76TjFXSlFqf6guteVzJgHxbg63ekuLrx5IMZyOA3sirTnlicJjhxzAo+5cSzrzhRbklHklYOTQMPJCGY57WyVA3JeLAvlcpKwVSLI6e//zCBCAeVcRRKWNXy4vp3BuDBrpRMWdjYurXmqQVQ+h5yEJOvg1NLGeLqoHFkYQ/cfoziDx5w0/BJzAltpB0vKlZa8JMQ+mbhvmHSKEUbciR0XHx3ZH8mhroehBzyeBuZOtooeyZ5wxrla52TPkh/O2X/gpeWsVyaw0Q0etz5ZF/ObjN6MJkxfaZzfiKCJHTG87L9z0T+nrdnL7v/mu6JrNk9PflwWrA1tEgWh6WTkLn4n8JpLB18MnZLME2SxYLOmWQpHH23Rtvz6c0WWtXDOmmWVWHIZ7xqUyvGzxHQlCkev1OD0pmP7DF5C2s+KrgfSiEmnnju4YXfFvhyIK1e49ENNfb5qD+T17fT9dDbFBMXRoD6EQe0eBtv0ENfzmY0o+O9g3R5eaZooA227s49HL97osuytw45o2/YLPpzn2Q==
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Stop event from being retained indefinitely"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/events/{event_id}/retain"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Stops an event from being retained indefinitely.
+    Returns a success message or an error if the event is not found.
+    NOTE: This is a legacy endpoint and is not supported in the frontend.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

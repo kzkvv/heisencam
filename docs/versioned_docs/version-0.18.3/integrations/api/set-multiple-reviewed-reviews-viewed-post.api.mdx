@@ -1,0 +1,70 @@
+---
+id: set-multiple-reviewed-reviews-viewed-post
+title: "Set Multiple Reviewed"
+description: "**Access:** Authenticated user with access to the referenced camera."
+sidebar_label: "Set Multiple Reviewed"
+hide_title: true
+hide_table_of_contents: true
+api: eJytlt1v2zYQwP8Vgi9pAyV2gu1Fb2nXbdkatEjc7cEwAlo8S2woUj1SsQVD/3txJGXLcdMOXV5iSXe8jx/vI1vuRel4Pue38KhgzRcZtw2g8Mqaa8lz7sDf1632qtFwj0EJZHpw9+m1sc7zjCN8acH5N1Z2PN+GV4Ugee6xhYwX1ngwnkSiabQqgpfJZ2cNfXNFBbWgpwYpBq/A0ZuS8cdDHR581wAF5lGZkme8VuY9mNJXPL/os0EsEEUXpdfx5EXGvfKahNfS8Z7ijfGPrC6t1SAM3+veDkoZl7ASrfYxn37vyy4/QzEAiBnPQ9iLp2ZurFSr7ibxDKD6vg+huMYaFzO+nE7pR4IrUDUEief8ri0KcG7VanablPlPM3XR2HcTTw4JVA3OiRK+RX/QvkkqP8IyeN4bHUH6AwygKnb5RTa/XF4e4/hHaCVDsuwdosWfZyHBC6UPSuxQQdviQCpM92HF8/lTGH22+6KMhxKQ94vjihySfW9jgAGwK/8T3MHY86oBBpuR9EdXQXlF10lvdBN7vJHu82n8FvF9y9mg8uds9vHIYLxbB0WLyncB5wpVKTx8coBXLfXzfNEvMr45G6I+QxsMFqIGFKEjxzVxenoViis/PWVkAIynIgDJWgfI1spXTAQN5i3zFTCEFSCYAiSLNs95xmHjwThljQtRPUDH86MgMv4odDsKhiKtwVeWpmYaiI2gLPgkjcvJbpI4wEfAaL9FzXNeed/kk4m2hdCVdT7/dTq9mIhGBcMDpjuq4ViVCdaVrJWJtHZFIRr1N9AdKaJSWPugKGAjapKmg/fePoA5YnjIzYEjEGxdWUe0nNWPIBkRYMqxE0HeT87ZrIKdrnIMnBdLrVwFkj0qEVD/9e+MxVCYcq4FyZYd+/jhbsYm2pbKZMxiUG7QbjomWl+xCoQEdOwVQm09nIVrnLD0RlG8ZusKDPs95sSwNY4toVJGMmGCkZSMMiVDIOgQPZxTTR9V3MswNN3Y9Yjjq0DuJNQBnlDGlSorwNfZizP7H1z6jNPQvN2v83cbUTcadut4PgyexXiLhrVIxFY2kEztT70C6CKb6fnF+ZTQU4vUIkzmBPUOPBtWIztYuyO42/2Yf6l+TzfuYeMnjRYqTOTQldvUwfOUJK2tFNYi49SmJNtul8LBJ9R9T5+/tIA0zxY0IlCJJUGY0yKIVzMaKm9jKmdhXO8nytH2os0ST1DCjf+u7ngOUa3wjC/Tf2S1lXQGxZpWgVjHy7EBbRgq4duWa2HKNix8Hm1SSYijBnkIDZIeRvtQmG4U4dNeiYnQ39HCPDyy3cb26/udfhQ9eyKhHbTpDhd9338FY1zDqw==
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set Multiple Reviewed"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/reviews/viewed"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Authenticated user with access to the referenced camera.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"ids":{"items":{"type":"string","minLength":1},"type":"array","minItems":1,"title":"Ids"},"reviewed":{"type":"boolean","title":"Reviewed","default":true}},"type":"object","required":["ids"],"title":"ReviewModifyMultipleBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      
