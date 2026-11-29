@@ -1,0 +1,75 @@
+---
+id: reclassify-face-faces-reprocess-post
+title: "Reprocess a face training image"
+description: "**Access:** Admin role required."
+sidebar_label: "Reprocess a face training image"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVk1v20YQ/SuDvTgxaEkx2gtvbpqin0hgK+3BFowVOSI3JneZmaUkQuB/L2aXkigrLlo0vfUikbszb2fezrzhTnldsErv1dtKM5uVybQ3zqpFonLkjEwTXlN1eXmTZcicXl7CTV4bC+QqBMLPrSHMJw/2wd5iQ06MkEHDSmcInrSxxhZgal0geAdtk2uP4EuEhjA3mRwwebAAALcRjaMvYeYKa2RfHJcIaPWywhyMDf6ZsytTtBRCnsC8HJ23MhVG0LplD7g17Pd+gs7TYAq5Icy8o24Ct+hbshI6tyFXIOTGWUZwBNoCEjkaQJFZEjKr81gNg3X+EKyjcOhJZGJj7FpXJp+oRLkGYxI/5SpVhFm8jO5RsMMPP9Ke3MfGsVeJEuqR/Xcu71S6U5mzHq2XR9001XCR008s17dTnJVYa3nyXYMqVW75CTPB8cZXshCA+r7vBTrmzWJ/PZvJ32k53EWGVm0Ft4OxSv52DPGUb66vz4F/F06CG7wTuv8BqmpIiPQmxp2j16aSJ+Ox5nODymUnu9p271cqvT9QxJ6MLVSfHFaM9VggqX7RJ/s1TaS7EY+/uqGH+kTVXIwoH/COpr/FKlIHsJdNAxkwl93+ePbhEvd9KK0secWjB7vFEeZIb2T35TS+j/R96bC9yY/z+YczwHi3jFlLxneBzhWZQnsMsnHT+lKl94t+kajt1T7sKxETCUJMVKJw69GycZYDwBN2Kj0zT9RaV+3RTSBr9KWTJhqapNFynJrGlj/0kJIIaY0U8VuqVKpK75t0Oq1cpqvSsU+/nc3eTHVjAvI+ozspt1hA53kd7k835hcUOo0Udebck5GAra5ld3B89O4JJd3TFhAotF7qHHNgZCECNqVj0Rl21RrzqL6G4SLkfhHVb29rGJC9XlaGS8xhbXSQoJ//mEMMBQxzizksO/jw/m4O08oVxiaiVWLckNt2oFtfQok6R2J4RVg7j1ctI8EUhjeJ4jVsSrTwQ8wJqLUMSyyNzUUz9TEZET9CIR3jCRMpv4GLj4z0NTm03fjoEY+vAnMXa4MbpAvJuDRFifQ6+eqc/Qte+kSJvt0eNf7dVteNNMmuF0ZWLjA1dKL0AhLH3GeTN5OZUCs9UOsgkgNphwn95fn8nMbRVPn/A+C//AAYKt7j1k+bSpswPIIq7QYJu1ch6CD1exFbJEp0SjZ3u6Vm/EhV38vy5xZJtHchGklG4giim6hYmyNVfRtv+CqMlpGkPp+0MgWjh9RB4//SdqzE0iwqUcvhO6V2ufiQ3kguehOr14WKC6oa1naq0rZopSZTFTGlJ/SZQjwFhRgeRrNb224U4XOxiInI72i4n7rsdlF/+v5gH7de9Bio3VuHidT3/Z/0ivlU
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Reprocess a face training image"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/reprocess"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Reprocesses a face training image to update the prediction.
+    Requires face recognition to be enabled in the configuration. The training file
+    must exist in the faces/train directory. Returns a success response or an error
+    message if face recognition is not enabled or the training file is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

@@ -2,17 +2,21 @@ import type * as Preset from "@docusaurus/preset-classic";
 import * as path from "node:path";
 import type { Config, PluginConfig } from "@docusaurus/types";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
+import releases from "./releases.json";
 
 const docsAddress = process.env.HEISENCAM_DOCS_URL || "https://docs.heisen.cam/";
 const docsUrl = new URL(docsAddress.endsWith("/") ? docsAddress : docsAddress + "/");
-const demoUrl = new URL("demo/", docsUrl).href;
+const demoUrl = "https://demo.heisen.cam/";
+const includeDraftDocs =
+  process.env.NODE_ENV !== "production" || process.env.HEISENCAM_DOCS_PREVIEW === "1";
 
 const config: Config = {
   title: "HeisenCam",
   tagline: "NVR With Realtime Object Detection for IP Cameras",
   url: docsUrl.origin,
   baseUrl: docsUrl.pathname,
-  customFields: { demoUrl },
+  customFields: { demoUrl, releases },
+  staticDirectories: [".generated/static"],
   onBrokenLinks: "throw",
   onBrokenMarkdownLinks: "warn",
   favicon: "img/branding/favicon.ico",
@@ -39,7 +43,6 @@ const config: Config = {
     },
   },
   themeConfig: {
-    image: "demo/posters/fortieth_street.webp",
     docs: {
       sidebar: {
         hideable: true,
@@ -95,8 +98,7 @@ const config: Config = {
       },
       items: [
         {
-          href: "https://github.com/kzkvv/heisencam/tree/dev",
-          label: "0.18.3",
+          type: "docsVersionDropdown",
           position: "left",
         },
         {
@@ -111,11 +113,7 @@ const config: Config = {
           position: "right",
         },
         {
-          type: "localeDropdown",
-          position: "right",
-        },
-        {
-          href: "https://github.com/kzkvv/heisencam/tree/dev",
+          href: "https://github.com/kzkvv/heisencam",
           label: "GitHub",
           position: "right",
         },
@@ -142,7 +140,7 @@ const config: Config = {
           ],
         },
       ],
-      copyright: "HeisenCam contributors",
+      copyright: "HeisenCam contributors.",
     },
   },
   plugins: [
@@ -155,7 +153,7 @@ const config: Config = {
         docsPluginId: "classic", // configured for preset-classic
         config: {
           frigateApi: {
-            specPath: "static/frigate-api.yaml",
+            specPath: ".generated/frigate-api.yaml",
             outputDir: "docs/integrations/api",
             sidebarOptions: {
               groupPathsBy: "tag",
@@ -175,6 +173,7 @@ const config: Config = {
       {
         docs: {
           routeBasePath: "/",
+          includeCurrentVersion: includeDraftDocs,
           sidebarPath: "./sidebars.ts",
           // Please change this to your repo.
           editUrl:

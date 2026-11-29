@@ -65,15 +65,13 @@ test("documentation provides local search and the HTTP reference", async ({
   await page.goto("./");
   const search = page.getByRole("combobox", { name: "Search" });
   await page.getByLabel("Search", { exact: true }).click();
-  await search.fill("idle_scan_interval");
+  await search.fill("min_area");
   const result = page
-    .getByRole("option", { name: /idle_scan_interval.*Camera Configuration/i })
+    .getByRole("option", { name: /min_area.*Object Filters/i })
     .first();
   await expect(result).toBeVisible();
   await result.click();
-  await expect(page).toHaveURL(
-    /\/configuration\/cameras\/?(?:\?[^#]*)?#idle-scan-interval/,
-  );
+  await expect(page).toHaveURL(/\/configuration\/object_filters\b/);
 
   await page.goto("integrations/api/");
   await page.getByRole("link", { name: "HTTP API reference" }).click();

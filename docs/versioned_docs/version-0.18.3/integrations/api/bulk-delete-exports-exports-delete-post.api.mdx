@@ -1,0 +1,72 @@
+---
+id: bulk-delete-exports-exports-delete-post
+title: "Bulk delete exports"
+description: "**Access:** Admin role required."
+sidebar_label: "Bulk delete exports"
+hide_title: true
+hide_table_of_contents: true
+api: eJzFVt9v2zYQ/lcO95I2UGwn2F70ljTZlq1Di8RdH1wjoKWLxJoiVZJKLBj634cjJVuJm3XoCuzFksn7+d3dd9qiF4XDdIFXm9pYj8sEc3KZlbWXRmOKx8fnWUbOpcfHcJ5XUoM1isDSl0Zayief9Cd9SYo8OTCawFiojCWgYM/BqoXrywmcKwXXlw6qxnmgjXQehM5Bs0omNKwIpD6prSksOTfBBE1NVnAQ1zmmuGrU+i4Pfu5607tnf1wb5zFBjoycvzB5i+kWh0Ax9bahBDOjPWnPV6KulcyCj+lnx9lu0WUlVYLfassReEmO/8k8PjxV4cW3NWGKzlupC0ywkvot6cKXmJ52yXAtrBVtvL2OmqcJeukVX17nDru9rFl9pmxIIEa8CG6Xe5VYpItGrSPkIcnnFbuJAMDK5C3cGwuMHQSQpC6Gwkyw69i7JVcb7WKWZ7MZP57au21CA9w3Cm56YfxuHF00NoJwZYwioXGfZe8QuwQrck4U9DXEB+k/e5FvQTl43hsdAfsrabIy2+UXsfnp7OwQjr+EknlIFq6sNfb7scjJC6metNVTAWWyJ7dCt+/uMV08B6NLdidSeyrIYrc87MIh2bcmBhgAdsW/Ancw9rJoAAPmfPutUnBe0XUvN6rEHt6I7stpXEb4vuZsEPltPn9/YDDW1lHWWOnbAOe9lYXwFPjtvOEhXiy7ZYKbkyHsE2Y9DoJFMEHaeNJOGu2CgTW1mB6IJ/ggVLNXY5MV+dIwo/V0VQt2h9N+LKeRzJADtA9ko/nGKkyx9L5Op1NlMqFK43z682x2OhW1DIaHhG6522L/HKa1K5+o5R/EaEru6cyYtWSnWlR82yveebMmfUAwbIq05zanHBw5xgEeS+N4LzijHiiPW0I6OAqpH01gXtJOVjog58VKSVdSDg9SgC8Jfv84hxgKSOcaynl7vH93O4epMoXUCW8XFq6t2bQgGl9CSSIn6+CVpcp4OmkcWZhC/4+jeA2PJWn4JeYEttEOVlRKnYPQwUifDLOjJQadoocJd1+PxQdH9kdiqNux6xGOrwJyRw+SHskeccalLEqyr5Mfjtl/wKVLkOntZr9srzaiqhXtluVioAhmIqnvTUCuH0weDbIuYjGbnE5mDDWPRCUCZ/YgXuxW1+6L4jmU2z39/n8fK31HeNr4aa2EDNwapnbbT/gCx/GHGV8myGPMd9vtSjj6YFXX8fGXhiwz05IZxEqxYtAWDGQs3Yhz3sTkTwLxjgjn+R7iHRE1GKLa/6PsmKe4lzDBVf89VZmcdax4ZFIXj7GYJhQjkE4426ISumjC6sZok1tGHAzQOgxQ/zLabEK3owifz1JMhH9Hq++pynYbx7PrdvLx6kWNHtpBOvB113V/A69Z2kQ=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Bulk delete exports"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/exports/delete"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes one or more exports by ID. All IDs must exist and none can be in-progress.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"ids":{"items":{"type":"string","minLength":1},"type":"array","minItems":1,"title":"Ids"}},"type":"object","required":["ids"],"title":"ExportBulkDeleteBody","description":"Request body for bulk deleting exports."}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

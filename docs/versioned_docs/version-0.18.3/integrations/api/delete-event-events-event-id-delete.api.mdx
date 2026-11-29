@@ -1,0 +1,73 @@
+---
+id: delete-event-events-event-id-delete
+title: "Delete event"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete event"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVU1v20YQ/SuDufgDtKQY7YU3A3bbtCkS2Ep7kAVjRY7EjaldZmcpWyD434PZJSXKqt2izaEXieTO13s786ZBr1aM6QxvNmQ84zzBnDhzuvLaGkzx/Pwqy4g5PT+Hq3ytDThbEjj6WmtH+eje3JtrKskTgzJAEgaWzq7BFwS58mqhmEb3BgDglnztDIMCrkNUWBOzWhFYF7ydsw70MvjGUJrBWA9LW5t8hAnaipyS2t7nmGIeMj8E0/jLD92bzh8e4jEmWCmn1uTJCdYGjVoTptgbYoJasFbKF5hgjw1T72pKkLOC1grTBv22Ej/2TpsVJui1L+VDIA/e59i2c/HnyhomFpfLyUT+Dkm9i+iXdQm3nTEmmFnjyXgxV1VV6izgHH9h8WkGZVROWPA6ZuioHNS3sLYkZQYFdgmxTbBj/C04v3cmbZv0NnbxhTJ/QM5sl3kfdL4P8jMZcjrb4WtbCffD5eUxHX+oUucBLNxIB/x7LnLySpfypD2t+digtNnBqTLbj8vQE4dktMnuizaeVuSwne/pUM6p7YCxDzYWGAjm1T8itw/2RluFcZjK6d9dheCKqTu7wU3s6Y3svg7jOtL3V8l6k1+m009HAePdMmW1034b6Fw6vVKegmRc1b7AdDaX4Xi+6Mu+ECGRIsQEE6RnT4a1NXFGH2mL6ZF5ghtV1ns3CbkmX9i9GoRxl4Q4joowbvpBb1GqdJteB2pXYoqF91U6Hpc2U2Vh2ac/TibvxqrSIXqP6k5aLjbRMbbdHapK/0bbXlAyax+1FNQJTuf44O0jCeTDMZBQZLz0OuXAxEIGPBWWRW/ZlhvKo/pqhpOA/2QE04J2tpqB2KtFqbmgHDZaBSX99c8pxFJAM9eUw2ILnz7eTWFc2pU2icivGFfOPm9B1b6AglROjuHU0dp6uqiZHIyhe5MqzuCpIAM/RUzgasOwoEKbXKRc7cFoswJHQjrFDCNpwY6Lz0zue3JotsPUAx5PA3MnG01P5E4EcaFXBbmz5Ltz9h94aQX10gY2uomTnifHEd9k9G40Efoqy36tghh2xMQtHNfmS16avaD+7zZ6d+uenv24KpUOIhoms+kGeRY3tSyadLez5wnKsMpp00hFn13ZtvL5a01ORGguYuG0WgiNswZzzfKcY7pUJdMbFJ3edmScwWsF9r1qtgNNwqSTrV2VYWnEvhiomlxA5Ydi9nLHHeja9c2Hm+kNJqiOBuUxDEr3MFhjh3W9nJlYhfwO9tyhS9PEMWzbnX08etWjQ9lbB3Fu2/YbLoaUzw==
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete event"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/events/{event_id}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes an event from the database.
+    Returns a success message or an error if the event is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

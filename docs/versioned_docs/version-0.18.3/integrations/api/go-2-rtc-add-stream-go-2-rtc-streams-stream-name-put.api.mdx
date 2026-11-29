@@ -1,0 +1,72 @@
+---
+id: go-2-rtc-add-stream-go-2-rtc-streams-stream-name-put
+title: "Go2Rtc Add Stream"
+description: "**Access:** Admin role required."
+sidebar_label: "Go2Rtc Add Stream"
+hide_title: true
+hide_table_of_contents: true
+api: eJy1Vclu4zgQ/RWiLlmgWG5j5qJbMPvaQeLMHNKGQUtliR2JVJOUE0Hgvw+KpGw5bjcwmJ6LLVG1vHrFVzWA5aWB7Am+4w1qDqsECjS5Fq0VSkIG19e3eY7GZNfX7LZohGRa1cg0fuqExmL2QX6Qt0XBlGZdW3CLjLNSLbTNmbEaecNyJbei7DSniDNIQLUYXn4pIINgvOZFsQ4O63gS3sx6PJa8wfW67Swk0HLNG7SoCfsA9AkymBhCAoLgt9xWkMAIFzKrO0zA5BU2HLIBbN9GVyFLSMAKW9PBQwD/J8VyLjnk0PkY+1OHuj8KvuW1+WL0Are8qy1kME2lc3BuRYFMq6RBQ66L+Zz+jrvx0PlmbLua3UdjSCBX0qK0ZM7btha5Zzf9aMhnOMBxzrkEvlksTgP/xWtReDf2g9ZK/4uo0GrqqBUBd4GWi5qehMXGnBrUKj/6ymX/fuvbeMwWkR5PhLRYoga3csl4xrXm/YTF31UACC6BxpRf6u0faAwvEfbBzpt6MtiSvrpDbrX5iLk9av2TryukjnarQ5gDvYHd82V8H+j7XLLR5Ofl8u4kYOitwbzTwvaezq0WJbfoVXvb2QqypxVds9ebEfYNaZlAkAkkgK8WpRFKBlk9Yw/ZiXkCO153BzcK2aCtFKl5lCdlgzQoOY1KToeJQB0QWr0bJdzpGjKorG2zNK1VzutKGZt9O5+/S3krfJaxuge6euEynda47yVvxW/Yj2LNlXoWBD7qODqurXpGCW+nHoVCaenOY8EMGiKFvVTK0Ogzqt5hEQahMOzC83AxY8sK97bCMDSWb2phKizYTnBmK2S//r1kAQoTxnRYsE3P7t4/LFlaq1LIhAYpGbdavfaMd7ZiFfICtWGXGhtl8aYzqFnK4huhuGIvFUr2Y6iJ6U4atsFKyIJx6YPEYoQsmUYiHUOGGV3FyMWjQf01OZT9NPWEx0vP3MVO4AvqC6q4EmWF+ir56pz9B14cVb1Vno2oPLr7qE2obz57N5sTfa0ytuF+KEZiflKLe5sz2othj7wlZzhM1/9jw8buWXy1aVtz4YeiV9gQtfkU9y6pMKgTEsimC3SVACmQTIdhww0+6to5Og57j0RbCMM39WTzhYkRduQ4Jbx0d1wLMv2821luLu8jC1fsXFnjTZX9NOceyqQivz3CxZiMNyK/tdOp9nbZHQ24u8clJMBPZPLsZRIfJsvsGNdbxQQI9DvZdscuwxBE6NzePnw66xFLHK39iHbO/QPsoWnt
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Go2Rtc Add Stream"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/go2rtc/streams/{stream_name}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Add or update a go2rtc stream configuration.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"stream_name","in":"path","required":true,"schema":{"type":"string","title":"Stream Name"}},{"name":"src","in":"query","required":false,"schema":{"type":"string","default":"","title":"Src"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

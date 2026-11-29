@@ -3,6 +3,7 @@
 import datetime
 import json
 import logging
+import time
 from collections.abc import Callable, Iterable
 from typing import Any, cast
 
@@ -70,6 +71,7 @@ class Dispatcher:
         self.job_state: dict[str, dict[str, Any]] = {}  # {job_type: job_data}
         self.embeddings_reindex: dict[str, Any] = {}
         self.birdseye_layout: dict[str, Any] = {}
+        self._record_status: dict[str, tuple[str, float]] = {}
         self.audio_transcription_state: str = "idle"
         self._runtime_state = RuntimeStatePersistence()
         self._camera_settings_handlers: dict[str, Callable] = {
@@ -394,8 +396,20 @@ class Dispatcher:
         elif topic in topic_handlers:
             return topic_handlers[topic]()
         else:
+            camera, _, suffix = topic.partition("/")
+            if (
+                suffix == "status/record"
+                and camera in self.config.cameras
+                and payload in ("online", "offline", "disabled")
+            ):
+                self._record_status[camera] = (payload, time.monotonic())
             self.publish(topic, payload, retain=False)
             return None
+
+    def recording_stream_status(self, camera: str, max_age: float) -> str:
+        """Return the last fresh status published by the recording watchdog."""
+        status, observed = self._record_status.get(camera, ("unknown", 0.0))
+        return status if time.monotonic() - observed <= max_age else "unknown"
 
     def publish(self, topic: str, payload: Any, retain: bool = False) -> None:
         """Handle publishing to communicators."""

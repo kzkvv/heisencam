@@ -11,6 +11,8 @@ import NavPath from "@site/src/components/NavPath";
 
 HeisenCam exposes Prometheus metrics at the `/api/metrics` endpoint that can be used to monitor the performance and health of your HeisenCam instance.
 
+The authenticated API requires the admin role to read metrics.
+
 ## Enabling Telemetry
 
 Prometheus metrics are exposed via the telemetry configuration. Enable or configure telemetry to control metric availability.
@@ -59,7 +61,7 @@ Metrics are available at `/api/metrics` by default. No additional HeisenCam conf
 - `frigate_storage_used_bytes{storage=""}` - Storage used bytes
 - `frigate_storage_mount_type{mount_type="", storage=""}` - Storage mount type info
 
-These gauges report the operating system's figures for the whole filesystem (the same numbers as `df`), not HeisenCam's own recording footprint. For how this differs from the recordings usage shown in the UI, see [Understanding storage usage](/configuration/record#understanding-storage-usage).
+These gauges report the operating system's figures for the whole filesystem (the same numbers as `df`), not HeisenCam's own recording footprint. For how this differs from the recordings usage shown in the UI, see [Understanding storage usage](./record.md#understanding-storage-usage).
 
 ### Service Metrics
 
@@ -126,3 +128,7 @@ The metrics exposed by HeisenCam use the following Prometheus metric types:
 - **Info**: Key-value pairs for metadata (e.g., `frigate_storage_mount_type`)
 
 For more information about Prometheus metric types, see the [Prometheus documentation](https://prometheus.io/docs/concepts/metric_types/).
+
+## Recorder and camera health
+
+Use `/api/ready` for recorder readiness. Use the authenticated `/api/ready/cameras` endpoint for frame freshness and the recording watchdog status of each visible camera. A camera can be offline while the recorder and the other cameras continue working.

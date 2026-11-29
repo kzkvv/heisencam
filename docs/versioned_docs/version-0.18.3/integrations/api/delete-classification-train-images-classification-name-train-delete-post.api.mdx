@@ -1,0 +1,73 @@
+---
+id: delete-classification-train-images-classification-name-train-delete-post
+title: "Delete classification train images"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete classification train images"
+hide_title: true
+hide_table_of_contents: true
+api: eJzlVktz2zYQ/is7e/FjaEnJtBfe3Dht01cyttIebI0GIlciYhBgAFC2hsP/nlkAkiirdjNtbr1IJLjPb3e/RYderBzmt/hGCefkUhbCS6NxlmFJrrCyCa85np9fFgU5l5+fw2VZSw3WKAJLn1tpqRzd6Tt9RYo8OXANFWwKvBVSg6zFihwsjQUBK7kmDcWBN6hNSWp0pwEAphVFDXh35aBunYcFKaNX4A34irbWqUzml0aVZEdwTb612oEA14ZQoSbn2BA71kDWGgtyGYxoURNIB1KvhZLlCDM0DdkQzrsScyxDLvPDQOfB4zwm9PTbnG3Ok0hSb4zzmGEjrKjJk2WoO2RBzONfhpLhbYSvMMMtnJh721KGrqioFph36DcN6zhvpV5hhl56xQd/sJG+n0Vdcv4HU25YoTDak/b8KJpGpSjHnxyXszu2bBafqPADy8FQ3/c9m3aN0Y4cy7+eTPjvsD1uIuTLVsF1Esbs62NoLKPvZfSQ6jcIbmGMIqEH0SWH2GeYyvwSSr8nEU7mab57zG93nvdGZ3sjP5EmK4tdfhGb716/PobjT26q2Ntvue3+PRYleSEVP0lPtTsWUKY4+Cr05v0ytNkhGH22O5Ha04os9rM9HMJasRkg9ptJTMAAu9VXgbs19rxoAAOm/PWfSsF5RddJblCJPbwR3efTuIrw/Z2zrcjP0+mHI4Oxto6K1kq/CXAurVwJT4H8LltfYX4747l7vNiGfcGUyEGwCGZIj560k0bHsb+nDeZH4hmuhWr3amyyJl8ZZqEdf7A7HB8yzrhjBunHgXHGkXGQg7brLdO0VmGOlfdNPh4rUwhVGefz7yeTV2PRyOBsm+QNd2DsqeNUdyUVjfyVNlvaKoy5l+w0UVpSnHtzT4zA4VSwKdKew6cSHDnGBh4q43iROKPWVMa1Ih2cBDhORmEhbGWlA3JeLJR0FZWwliKw+S9/TSGGAtK5lkpYbODD+5spjJVZSZ3xCmDhxprHDYjWV1CRKMk6OLVUG08XrSMLY0hvHMUZPFSk4ceYE9hWO1hQJXXJ60Tsk5F6BZYYdIoeRtyRCYuPjuy3xFBvhq4HOJ4G5E7Wkh7InnDGlVxVZM+yb47Zf8Clz5Ap73q/rN4+irrhuel6RmRpAlJpOHk8yLqY+2T0ajRhaHksahF4M4EWrx5P7xXD+8dTJAcb8n9wuUmd5+nRjxslZOD1wA5dYpdbPIwbM8zTDSWEEvALFDPLkFmEVbpuIRx9tKrv+fhzS5bJcsakZqVYcA1vOyyl4+cS86VQjl6oxOl1wvwMnot6O0R6M+BOzBK9hpDDYovNOmDeN9HLRVg/A9p9uo15U0YN7orGvyg7ZGueHsxwkW5gXHjM0YoHXm3iIYZpQtaBZsNZh0roVRsuMBht8pCII8q4D5SRHgb7/RCIp+wRE+HfwQXgUKXrIiH1/U4+fnpWI0G7lQ5bq+/7Lz0oRZU=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete classification train images"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/classification/{name}/train/delete"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes specific train images for a given classification model.
+    The image IDs must belong to the specified train folder. Returns a success message or an error if the name is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

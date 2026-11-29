@@ -39,6 +39,7 @@ OFFLINE_INPUT = "/dev/null"
 PROFILE_FIELDS = (
     "config_sha256",
     "detector",
+    "execution_provider",
     "model_hash",
     "grid_sha256",
     "idle_scan",
@@ -371,6 +372,8 @@ def check_baseline(results, baseline, max_call_increase_percent, allowed_changes
             if old.get(field) != new.get(field):
                 raise SystemExit(f"Case {key} has different replay input: {field}")
         for field in PROFILE_FIELDS:
+            if field == "execution_provider" and field in allowed_changes:
+                continue
             if field not in old["profile"] or field not in new["profile"]:
                 raise SystemExit(
                     f"Case {key} has an incomplete replay profile: {field}"

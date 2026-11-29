@@ -1,0 +1,73 @@
+---
+id: sync-media-media-sync-post
+title: "Start media sync job"
+description: "**Access:** Admin role required."
+sidebar_label: "Start media sync job"
+hide_title: true
+hide_table_of_contents: true
+api: eJzdVk1v4zYQ/SsDXpwEiu0NtofqlnZ30e0HdpF4twfHCGhpZDGhSC2HsiMY+u/FkHIs203QonvqxbDHw/l4M3yPW+HlikQ6F9d1LRaJyJEyp2qvrBGpuLi4zjIkSi8u4DqvlAFnNYLDb41ymI/vzJ259dJ5kAYktSYrnTW2IagwVxLYAg92Cd5CoUwO0uRwZkN4qXV7Dg4ru0awri6lwbw/VyiNNL4zAAA36BtnCK6mV7BRvgzxcvRSaYJNiQa+NdhgnoB18Hb6I6gCZHBSBFI7lHkLrjFGmdVYJMLW6CQX8DEXqeAK70PS/jMYakteJIL7RPI/2bwV6Vbs2hapdw0mIrPGo/H8l6xrrbIQdvJAjN1WUFZiJflb7TipV0j8K3ftvWuCi29rFKlYWqtRGpEIr7xmyzvXwk3DlsOBfCxgxrnBGt2Cw9o634NHAR3beMhRo1dmBb7EKoQoZKN9LLtLRGyUc4d6lMeKBtWQd8qsRJfsDNI52Q6K+yPMaBbOHxcYrGCLfpDehh1IYSS1HiUwwjUaf09G1lRaT3uTL5tqaXiobHO4Vrg5MtbRGg89ceu9b2ZdrsyKRsNm50JqLRZdIgrrMnwV7g/B40Wwl20tiYBkgb4FXzqk0uocshKzRxomLaQmhniNbmnp9aRfe58X026c8ghFo3U/4nAvQCvyDGyu6PE0935sdvmAmT+e221rsrDQXce+Dqm2huImXE2nYUEPyrltAgUUjYab3ln8892PWd5eXZ0G/iq1ysMxeO+cdf8i6vGNCmxwsMuHDtpmB/9K034qRDo/3flnizIeV+hEt3j5IvxuY4F8Vypand6hIfZEcoX7W/WyawAjXC/xd9Pcs9A89BVT936LwXo9wxvRfbmNdxG+11bnl9ns80nAOFvCrHHKtwHOwqmV9Bi04rrxpUjni26RiKfLXdmXrCBcBLuIROCTR0PKGgoBHrEV6Yl7ItZSN/tjHLJCX1qm8J6sa8npxCQQz4RZR3Bxbo0uhm6cFqkova/TyUTbTOrSkk9/mE7fTGStQtBdM7e8aXF3Tlt6Hp2s1W/ISCre58zaR8W1Glnxv/3Be28f8ZTJORQazyuOORASYwCb0hLrK1m9xjyqrSIYhbZHY5iV+OyrCJC8XGpFJeawZrotEX79cwaxFFBEDeawbOHzp9sZTLRdKRN0kp1rZ59akI0voUSZoyM4Yzn2eNkQOphA/4urOI9S+yH2xHpKsMQyanoI0jfDuuOQQceYYcyb12PxhdB9TwxNO0w9wPEsIDdiuUA34o5LtSrRnSffHbP/gEuXCKa2m/0z4/2TrGqNB8+E+Ng4EO35jjUWz+oW2H8gPDslUqawAe7+JovgQxHA6fjNeMrz4TtUyUCyPfLxWXf4jDsewHZP2P/Lp2K/oh6f/KTWUgWiDzSy7elmHufCTMOEs0gEcwrbt9ulJPzidNex+VuDjilywVTmlFzyMOasLXGPBuT3c8T0MijAgPmOBZHFKp5g5Gv/qu+QMHmxRSKW/bO2sjmfcXLD6iI3cUki8oEBg20rtDSrhjUsFTEm7688uc2P4Tb3XwYSK007qPD4YsdG+HOgwYdHttvIFV337B//evFED+3OOwhH13V/AZ8VfE8=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Start media sync job"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/media/sync"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Start an asynchronous media sync job to find and (optionally) remove orphaned media files.
+    Returns 202 with job details when queued, or 409 if a job is already running.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"dry_run":{"type":"boolean","title":"Dry Run","description":"If True, only report orphans without deleting them","default":true},"media_types":{"items":{"type":"string"},"type":"array","title":"Media Types","description":"Types of media to sync: 'all', 'event_snapshots', 'event_thumbnails', 'review_thumbnails', 'previews', 'exports', 'recordings'","default":["all"]},"force":{"type":"boolean","title":"Force","description":"If True, bypass safety threshold checks","default":false},"verbose":{"type":"boolean","title":"Verbose","description":"If True, write full orphan file list to disk","default":false}},"type":"object","title":"MediaSyncBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

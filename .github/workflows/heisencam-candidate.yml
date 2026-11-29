@@ -1,7 +1,7 @@
 name: HeisenCam candidate
 on:
   push:
-    branches: [dev, heisencam/0.18.3]
+    branches: [dev]
   pull_request:
     branches: [dev, heisencam/0.18.3]
 
@@ -103,9 +103,12 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:sha-$GITHUB_SHA" -t "$IMAGE:candidate-0.18.3" \
+          docker buildx imagetools create -t "$IMAGE:sha-$GITHUB_SHA" \
             "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
+          docker buildx imagetools inspect --raw "$IMAGE:sha-$GITHUB_SHA" |
+            jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort == ["amd64", "arm64"]'
           docker pull "$IMAGE:sha-$GITHUB_SHA"
           test "$(docker inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA"
           docker run --rm --network none --entrypoint python3 "$IMAGE:sha-$GITHUB_SHA" \
             -c 'from frigate.version import VERSION; assert VERSION.startswith("0.18.3"), VERSION'
+          docker buildx imagetools create -t "$IMAGE:candidate-0.18.3" "$IMAGE:sha-$GITHUB_SHA"

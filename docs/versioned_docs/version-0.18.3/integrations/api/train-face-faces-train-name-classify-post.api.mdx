@@ -1,0 +1,77 @@
+---
+id: train-face-faces-train-name-classify-post
+title: "Classify and save a face training image"
+description: "**Access:** Admin role required."
+sidebar_label: "Classify and save a face training image"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVktz2zYQ/is7uPgxtORk2gtvbpq+22RspT3YGs2KXImISYABQEkcDv97ZwFQoqzazbS5tReJBPf5Yffb7YTDtRXpvXhTorVyJTN0UisxT0RONjOy9q+puLy8yTKyNr28hJu8kgqMLgkMfWqkoXzyoB7UTZ5bQHAGpZJqDbLCNYHTgGBrytg6rDAjUFgRrLQJb4YyvVaSHU0eFAAAu6qdBZKuIDM2uZIlwcroClxB4RhyaShz2rSgDaAC2pByC5mzZ9o5g5kLZlnFe2QDE5gVFEOUFixuyGsMQmd2ZBhVftDOIlRkgllpISsJTdCXKtOm1gYdeRVF20P4OTqcwC25xiiGyjYeVKjIWg5kK11xiJVVOWEPV8zNGG1Ark6Q4yiUdkAKlyXlSQhXljT1cOwjlWqDpcwTtnfICBXrLmnAi/KJSISuyfhy+DEXqfBJLFje/9hFOFhwdItFBKVd1No6kYgaDVbkyHB1dYKFRBr+EiG5omp0hUjEUEEidaahRNisoApF2gnX1qxjnZFqLRLhpCv54Dc20vfzoEvWfaPzlhUyrRwpx49Y12Ws5elHyxXcnVrWy4+UuZFlb6jv+55N21orS5blX19f899xR9yFu1s1JdxGYZF8fgy1YXidDB5iIYyCW2pdEqpRdNGh6BMR6+UllH6NIpzM03wPmN/vPR+Mzg9GvidFRmb7/AI2X71+fQrH71xWPll4y0X6z7HIyaEs+Uk6quypQKmzo6+o2ncrX2bHYPTJ/kQqR2syop8f4EBjsB0h9ouO5McA2/VngTsYe17UgwEz/vp3V8F5BddRbnQTB3gDus+n8W2A76+cDSI/zGbvTwyGu7WUNUa61sO5MnKNjjzf3zSuEOn9nPtudzWEfcVTgINgEZEI2jlSVmoV2v6RWpGeiCdig2VzUGOTFblCM83s+YPdiamnmqmnmmnH9NFPB6oRHK3ZDBTTmFKkonCuTqfTUmdYFtq69Ovr61dTrKX3MmR3x6UXiuk0x/1dYi1/pnbgq0zrR8nBRy6LigunH4lTP24HNkXKcc1TDpYsgwLbQlumbatLHjd+hEoLZx6HszCSBllpgazDZSltQTlsJHrC/umPGYRQQFrbUA7LFt6/u5vBtNRrqTyzs3Bt9K4FbFwBBWFOxsK5oUo7umosGZhCfOMoLmBbkILvQk5gGmVhSYVUOU8dPCTDU8wQg07Bw4RLMWLxwZL5khiqdux6hOO5R+5sI2lL5owzLuS6IHORfHHM/gUufSKY624PU+rtDquaG6brGZGV9kjFruS+IGND7teTV5Nrhpb7oUJPmBG0uKqFrYT3FsAwxo8Xr6dwjubj/9vcf3Cbiw3paOemdYnSzzlPml1k23vh2ZZlOUWRiDQubHvKnSeCWZVlu26Jlj6Ysu/5+FNDhqfGnNndSI7b03Iurc9BpCssLb1QlOe3sfwu4LlwB1JR7WiIiCTOGR+sn/CheUcj6E3wcuXn8Gj+PF1LeGUIGqFqX5Qdjy1mE5GIZVxFK52zjsEtz3jchjC1z9qPHX/WiRLVuvGbnAg2mTTwhEIfPYXGh9GicwzEUzYNifDvaBM6Vum6QNB9v5cPn57ViNAO0n58933/J+Df9AQ=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Classify and save a face training image"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/faces/train/{name}/classify"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Adds a training image to a specific face name for face recognition.
+    Accepts either a training file from the train directory or an event_id to extract
+    the face from. The image is saved to the face's directory and the face classifier
+    is cleared to incorporate the new training data. Returns a success message with
+    the new filename or an error if face recognition is not enabled, the file/event
+    is invalid, or the face cannot be extracted.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"content":{"application/json":{"schema":{"type":"object","title":"Body"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

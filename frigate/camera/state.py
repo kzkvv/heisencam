@@ -84,6 +84,12 @@ class CameraState:
             self.lpr_min_obj_area = self.camera_config.lpr.min_area * 20
 
     def get_current_frame(self, draw_options: dict[str, Any] = {}) -> np.ndarray:
+        return self.get_current_frame_with_time(draw_options)[0]
+
+    def get_current_frame_with_time(
+        self, draw_options: dict[str, Any]
+    ) -> tuple[np.ndarray, float]:
+        """Snapshot pixels and timestamp together before drawing overlays."""
         needs_objects = any(
             draw_options.get(key) for key in ("bounding_boxes", "zones", "paths")
         )
@@ -311,7 +317,7 @@ class CameraState:
                         2,
                     )
 
-        return frame_copy
+        return frame_copy, frame_time
 
     def finished(self, obj_id: str) -> None:
         del self.tracked_objects[obj_id]
@@ -423,6 +429,26 @@ class CameraState:
 
             for c in self.callbacks["start"]:
                 c(self.name, new_obj, frame_name)
+
+            if (
+                object_type == "person"
+                and new_obj.obj_data["position_changes"] > 0
+                and new_obj.obj_data["frame_time"] == frame_time
+                and new_obj.obj_data.get("detector_evidence", True)
+                and len(new_obj.score_history) >= 2
+                and new_obj.compute_score()
+                >= self.camera_config.objects.filters[object_type].threshold
+            ):
+                # Use the retained history without counting this frame twice.
+                new_obj.update(
+                    frame_time,
+                    new_obj.obj_data,
+                    current_frame is not None,
+                    record_score=False,
+                )
+                for c in self.callbacks["update"]:
+                    c(self.name, new_obj, frame_name)
+                new_obj.last_published = frame_time
 
         for id in updated_ids:
             updated_obj = tracked_objects[id]
@@ -635,6 +661,7 @@ class CameraState:
             # so we remove the label from the best objects
             if updated:
                 self.best_objects[object_type] = new_obj
+                new_obj.new_zone_entered = False
             else:
                 if object_type in self.best_objects:
                     self.best_objects.pop(object_type)

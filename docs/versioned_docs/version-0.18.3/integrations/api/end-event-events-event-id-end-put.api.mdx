@@ -1,0 +1,74 @@
+---
+id: end-event-events-event-id-end-put
+title: "End manual event"
+description: "**Access:** Admin role required."
+sidebar_label: "End manual event"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVk1z4zYM/SsYXPIxiu3NtBfd0jZtt1+bSZz2kHgytAlb3FCklqScaDT67zsgZVuOm7Sz3UsvtiQCIN4j8MAWg1h5zO/wck0meJxlKMkvnKqCsgZzPD29WCzI+/z0FC5kqQw4qwkcfaqVIzm6N/fm0kgPAkphaqGBONLo3gAAXFOoneFFX8cwUJL3YkVgHQgD5Jx1oJYQCkqOoDwYG2BpayP7KH98mF7mMC2UB1/YWkuwRjcwJ6g9SVhat7e3H2GGtiInGMN7iTmSkQ9xLf36h/5NyYcHXqvqgBlWwomSAjlmpEUjSmLf3hIzVMxIJUKBGW4YwDy4mjL0i4JKgXmLoanYzwenzAozDCpo/hAphvcSu26W/MmH76xs2OlluIU1gUzgJVFVWi0imPFHz6fSDnarHEMNijy/MZigOO8WhWk+LCOSPiNTl3Ny2GWDL1ojZ7PN0UiYsn/XZRsjO/9Ii/ASiL80MibfdWzryFfW+JTF+WTCf/uVdJMqYFlruO6N8Ytx9uU0oHturSZhBmn2G2KXYV91b53O773J3wHfHc7ddudd0AF9P5EhpxZbfImbb87PD+n4U2glI1i45C74ci4kBaE0P6lApT800Haxt3pQGD0Zg8JQJtCKa2W2o0M4J5oBY7/ZlGAk2K/+FbmbYG90SZSEKa/+01EwrrR1bzc4iR29id3XYfyQ6Hur4H+eTq8OAqaz9bSonQpNpHPp1EoEijp5UYcC87sZd9fz2SbtM1ZPToJNMEN6DmS8siZJziM1mB+YZ7gWut65cciSQmFZ2jbSxbvhOMnbuN2IVjcmw8rlya03ulY7jTkWIVT5eKztQujC+pB/O5m8G4tKxfAbWDdcc6mKDsFtD1FU6ldqNgK5sPZRcda9gPaOD8E+EmPe7wMORSZwsZMET57ZgKfCep4y3uo1yTRzlIejSMDRCKYFbW2VB/JBzLXyBUlYKxHHyS9/TSGlAsr7miTMG7j6cDOFsbYrZTKeQWxcOfvcgKhDAQUJSc7DsaPSBjqrPTkYQ//GWZzAU0EGfkyYwNXGw5wKZSTPM7EDo8wKHDHplHYYcQ32XNx6cl+TQ9MMtx7weByZO1oreiJ3xIgLtSrInWRfnbP/wEuXIYvc9W4kXj6LstK0P9ImHbOztJG1vjW5Ocj5xMNk9G40YZor60Mpomr2BPJgG14SXnLY7tT3f3vn6Ssp0HMYV1qoqMyx29teIO7SbYanVz6417BGzDJkGWCbtp0LT7dOdx1//lSTY32bsQ45JeZM/F2LUnl+lpgvhfb0BqHH1z11J/BampsuMM1A7jDrFXGba5xHqeIGgvl92uksTo2BWr4cojzgkgcfcBXetB2K7NXtFDOc93e10kp2ceKJB5J4SpnaCDxKZfzWohZmVcdrB6aQXOjioO0fY9v3D4OpvM/FSwVIOPh3MLb3Xdo2iUrXbe3T0qsePbMb6zhruq77DN+DL7w=
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"End manual event"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/events/{event_id}/end"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Ends a manual event.
+    Returns a success message or an error if the event is not found.
+    NOTE: This should only be used for manual events.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"end_time":{"anyOf":[{"type":"number"},{"type":"null"}],"title":"End Time"}},"type":"object","title":"EventsEndBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

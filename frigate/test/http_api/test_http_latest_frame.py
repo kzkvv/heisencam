@@ -26,11 +26,9 @@ class TestHttpLatestFrame(BaseTestHttp):
 
     def test_latest_frame_fallback_to_preview(self):
         camera = "front_door"
-        # 1. Mock frame processor to return None (simulating offline/missing frame)
-        self.app.detected_frames_processor.get_current_frame.return_value = None
-        # Return a timestamp that is after our dummy preview frame
-        self.app.detected_frames_processor.get_current_frame_time.return_value = (
-            1234567891.0
+        self.app.detected_frames_processor.get_current_frame_with_time.return_value = (
+            None,
+            1234567891.0,
         )
 
         # 2. Create a dummy preview file
@@ -58,25 +56,25 @@ class TestHttpLatestFrame(BaseTestHttp):
 
     def test_latest_frame_no_fallback_when_live(self):
         camera = "front_door"
-        # 1. Mock frame processor to return a live frame
         dummy_frame = np.zeros((180, 320, 3), np.uint8)
-        self.app.detected_frames_processor.get_current_frame.return_value = dummy_frame
-        self.app.detected_frames_processor.get_current_frame_time.return_value = (
-            2000000000.0  # Way in the future
+        self.app.detected_frames_processor.get_current_frame_with_time.return_value = (
+            dummy_frame,
+            2000000000.0,
         )
 
         with AuthTestClient(self.app) as client:
             response = client.get(f"/{camera}/latest.webp")
             assert response.status_code == 200
             assert "X-Frigate-Offline" not in response.headers
+            assert response.headers.get("X-HeisenCam-Frame-Time") == "2000000000.0"
 
     def test_latest_frame_stale_falls_back_to_preview(self):
         camera = "front_door"
-        # 1. Mock frame processor to return a stale frame
         dummy_frame = np.zeros((180, 320, 3), np.uint8)
-        self.app.detected_frames_processor.get_current_frame.return_value = dummy_frame
-        # Return a timestamp that is after our dummy preview frame, but way in the past
-        self.app.detected_frames_processor.get_current_frame_time.return_value = 1000.0
+        self.app.detected_frames_processor.get_current_frame_with_time.return_value = (
+            dummy_frame,
+            1000.0,
+        )
 
         # 2. Create a dummy preview file
         preview_path = os.path.join(
@@ -91,17 +89,13 @@ class TestHttpLatestFrame(BaseTestHttp):
 
     def test_latest_frame_no_preview_found(self):
         camera = "front_door"
-        # 1. Mock frame processor to return None
-        self.app.detected_frames_processor.get_current_frame.return_value = None
-
-        # 2. No preview file created
-
+        self.app.detected_frames_processor.get_current_frame_with_time.return_value = (
+            None,
+            0.0,
+        )
+        self.app.camera_error_image = np.zeros((180, 320, 3), np.uint8)
         with AuthTestClient(self.app) as client:
             response = client.get(f"/{camera}/latest.webp")
-            # Should fall back to camera-error.jpg (which might not exist in test env, but let's see)
-            # If camera-error.jpg is not found, it returns 500 "Unable to get valid frame" in latest_frame
-            # OR it uses request.app.camera_error_image if already loaded.
-
-            # Since we didn't provide camera-error.jpg, it might 500 if glob fails or return 500 if frame is None.
-            assert response.status_code in [200, 500]
-            assert "X-Frigate-Offline" not in response.headers
+            assert response.status_code == 200
+            assert response.headers.get("X-Frigate-Offline") == "true"
+            assert "X-HeisenCam-Frame-Time" not in response.headers

@@ -590,6 +590,8 @@ def reduce_detections(
 
 def reduce_with_cached_detections(frame_shape, detections, cached_ids):
     """Consolidate live observations before restoring unmatched stationary boxes."""
+    if not cached_ids:
+        return reduce_detections(frame_shape, detections)
     live = reduce_detections(
         frame_shape, [item for item in detections if id(item) not in cached_ids]
     )
@@ -597,24 +599,36 @@ def reduce_with_cached_detections(frame_shape, detections, cached_ids):
         frame_shape, [item for item in detections if id(item) in cached_ids]
     )
 
-    def overlaps(old, current):
+    def match_score(old, current):
         if old[0] != current[0]:
-            return False
+            return 0.0
         left, right = old[2], current[2]
-        if intersection_over_union(left, right) > LABEL_NMS_MAP.get(
-            old[0], LABEL_NMS_DEFAULT
-        ):
-            return True
+        iou = intersection_over_union(left, right)
+        if iou > LABEL_NMS_MAP.get(old[0], LABEL_NMS_DEFAULT):
+            return iou
         common = intersection(left, right)
         smaller, larger = sorted((area(left), area(right)))
-        return (
+        if (
             common is not None
             and smaller > 0
             and smaller >= 0.05 * larger
             and area(common) / smaller
             > LABEL_CONSOLIDATION_MAP.get(old[0], LABEL_CONSOLIDATION_DEFAULT)
-        )
+        ):
+            return iou
+        return 0.0
 
+    matches = [
+        (score, old_index, live_index)
+        for old_index, old in enumerate(cached)
+        for live_index, current in enumerate(live)
+        if (score := match_score(old, current)) > 0
+    ]
+    matched_cached, matched_live = set(), set()
+    for _, old_index, live_index in sorted(matches, key=lambda match: -match[0]):
+        if old_index not in matched_cached and live_index not in matched_live:
+            matched_cached.add(old_index)
+            matched_live.add(live_index)
     return live + [
-        item for item in cached if not any(overlaps(item, row) for row in live)
+        item for index, item in enumerate(cached) if index not in matched_cached
     ]

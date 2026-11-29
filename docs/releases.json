@@ -1,0 +1,10 @@
+{
+  "current": {
+    "branch": "dev",
+    "image": "ghcr.io/kzkvv/heisencam:candidate-0.18.3"
+  },
+  "0.18.3": {
+    "branch": "heisencam/0.18.3",
+    "image": "ghcr.io/kzkvv/heisencam:candidate-0.18.3"
+  }
+}

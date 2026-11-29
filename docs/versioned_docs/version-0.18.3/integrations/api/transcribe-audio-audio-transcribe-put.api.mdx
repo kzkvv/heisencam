@@ -1,0 +1,74 @@
+---
+id: transcribe-audio-audio-transcribe-put
+title: "Transcribe audio"
+description: "**Access:** Admin role required."
+sidebar_label: "Transcribe audio"
+hide_title: true
+hide_table_of_contents: true
+api: eJztVktz2zYQ/is7e3HioSXF0154cxO3dR8Tjy23B1vjgcgViZgEGADUYzj875kFSJGWEieT5tiLBAL7/HbxLRp0IrMY3+PbQlgrVzIRTmqFiwhTsomRlf+M8fT0IknI2vj0FC7SUiowuiAw9LGWhtLJg3pQcyMU6yzJgqhTqWFldAkCbEUJ2wZak3KTBwUAcBNUe1HXKXuH4DQsCUiJZUEpSAUuJ0i0WsmsNj7ECcxzCgYfZRpMlrV1QFtpXa+SCieWwtIEbsjVRlmOpvaZQEnWioxAGxAKyBhtQK4+G460oLTbx6ONN94752Op1qKQ6QQj1BWFEK9SjNHtQXn0lrvf0XZVO4yQkSTrftHpDuMGe2AxdqamCBOtHCnHR6Kqiq5O0w+Wq9OgTXIqBa8qw/6dJMtffYi8druKMEbrjFQZRuikK3jjkmXgKsXDml+9A70aMuWiDGH3FdYG2zbqjevlB0r6dEL890MQi8HpBWvPxyD7zNuWjRmylVY2pHA+m/Hf89BuQw1XdQE3nTB+N0hdQ4wwWmpdkFAjkDqH2EbY9c1LkP7diXwNmd7zYHQE0W+kyMhkn1/A5qfz82M4/uHe88nCJffx92ORkhOy4JV0VNpjgUInz06F2r1fYXx/CEYb7XekcpSRwXYxwCGMEbsRYn/pjnkYYJt9E7i9sRda21/qOZ9+rRScV3DdyY0qMcAb0P1yGu8CfJ9z1ov8Pp9fHxkMtbWU1Ea6nYdzZWQmHHmyvahdjvH9ol1EuD3rwz5jCuYgWAQjpK0jZaVW1ht4oh3GR+IRrkVRD2pssiSXayarQEWVYG849Td8Olx55AjNmkywX5sCY8ydq+LptNCJKHJtXfzzbPZmKirpLfcZ3XK7hQY6zmtfP1HJP4nhlNzUidZPkp0qUfJpp/jo9BOpI7JiU6Qc9zmlYMkyELDJteUpZXWxpjTMLGnhxOd+EmZILystkHViWUibUwprKTz3/fHvHEIoIK2tKYXlDq7f385hWuhMqojHAQtXRm93IGqXQ04iJWPhlaFSOzqrLRmYQvfFUbyGTU4Kfg05gamVhSXlUqU8jMSQjFQZGGLQKXiYcPt1WNxZMj8SQ7Ubux7h+Mojd7KWtCFzwhnnMsvJvI5+OGb/AZc2Qua3m2GUXm5FWRX0fBQOFIVSrbQHr7ucfD3I2ADHbPJmMmOpSltXCs+bHY7zgzl4CGUz8O//T6dvfzp1Pexo66ZVIaQfB55nmo6V7rHHe8RLiwiZevi0aTjmO1O0LW9/rMkwnS6Y9ozkGDyPRhjabUSUb0PBzvy0GLHk4fDkwRY0uKyVe1F2TK7Xd3OMcNk98EqdsooRGx5EYhOaT3vQPE/6vQYLobLaPzcwmOQuF0d3/snf+W4xmsZC7UYBHl7/kAf/jsb1c5WmCYzStnv5cPRFjQ7ZXtrPmLZtPwGKH1We
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Transcribe audio"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/audio/transcribe"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Transcribes audio from a specific event.
+    Requires audio transcription to be enabled in the configuration. The event_id
+    must exist in the database. Returns a success message or an error if audio transcription is not enabled or the event_id is invalid.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"event_id":{"type":"string","title":"Event Id","description":"ID of the event to transcribe audio for"}},"type":"object","required":["event_id"],"title":"AudioTranscriptionBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

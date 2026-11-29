@@ -1,0 +1,72 @@
+---
+id: go-2-rtc-delete-stream-go-2-rtc-streams-stream-name-delete
+title: "Go2Rtc Delete Stream"
+description: "**Access:** Admin role required."
+sidebar_label: "Go2Rtc Delete Stream"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVU1v2zgQ/SvEXPIBxXKN3YtuwSb72d0Wibt7cA2DlsYSG4lUSSqJIPC/L4akbDluChTtJZHJN8M3j/OGA1heGshW8AtvUHNYJ1CgybVorVASMri8vM5zNCa7vGTXRSMk06pGpvFzJzQWs4/yo7zBGi0yzkq10DZnxmrkzQwSUC1qTpn+KCCDsL0pPHwTUJu4GH6ZzbgseYObCIUEWq55gxY1kR2AdiGDCRYSEMS35baCBEZ+kFndYQImr7DhkA1g+zaGCllCAlbYmhbufS72D+Vybk0pTKukQUNRi/mc/h1rc995aXZdze4iGBLIlbQoLcF529Yi9wKknwzFDAcmzjmXwE+LxWnif3ktCh/GbrVW+huyQqtJdCsC7wItFzV9CYuNOQXUKj/a5bJ/t/MaHwvlkv2KkBZL1ODWLhnXuNa8n6j5VgWC4BJoTPk14f9GY3iJsE/2OtSLwZa06w5nq+0nzO3Rpa98XeHoiFsf0hzkDeq+XsZNkO9Lh42Q35fL9ycJw90azDstbO/l3GlRcoveQ9edrSBbranNnq9G2lfkLCJBEEgAny1KI5QMPf+APWQn8AQeed0dwihlg7ZSZLiJfehASIPZ0mi2dJgYyAER1o+jxTpdQwaVtW2WprXKeV0pY7Of5/M3KW+FP2gs8J66L/TTaZn76+St+Av70ai5Ug+CuEUvx8CNVQ9I1R87glKhtNT2WDCDhnRhT5UyNIuMqh+xCJNJGHbmpTibsWWFe6wwDI3l21qYCgv2KDizFbI//1uyQIUJYzos2LZn79/dL1laq1LIhCntwa1Wzz3jna1YhbxAbdi5xkZZvOoMapay+ItYXLCnCiX7NdTEdCcN22IlZMG49EliMUKWTCOJjuGEGXVj1OKDQf0jNZT99OiJjudeubNHgU+oz6jiSpQV6ovkh2v2Hbo4qnqnvBrRfNT+qE2obz57M5uTfK0ytuF+LkZhflOLO5uz+FCFUf9Sn+EwY7/z1Yt3ZfHZpm3NhZ+C3k9DdOIqvoXkueBFSCCbPmfrBMhvBB2GLTf4QdfO0fLnDjWNlDVZXwu+JSVWAxTC0HcB2Y7XBr9S3fldrOOCvcZ2bDfZTyYMJHEITYn6VyDc7mRMkXytnU6nl4/W0aC6uX17u7yFBPhJuz/4do8fk3fpmNrLzg8s6O/k4ToOGYZgJuf2+LD1akSsckT7aeuc+x/VrzIv
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Go2Rtc Delete Stream"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/go2rtc/streams/{stream_name}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Delete a go2rtc stream.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"stream_name","in":"path","required":true,"schema":{"type":"string","title":"Stream Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

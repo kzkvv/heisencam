@@ -73,18 +73,22 @@ class TestPreviewPerformance(unittest.TestCase):
             regions=[],
         )
 
-        frame = CameraState.get_current_frame(state)
+        frame, stamp = CameraState.get_current_frame_with_time(state, {})
+        self.assertEqual(stamp, 100)
 
         self.assertEqual(frame.shape, (4, 4, 3))
         tracked.to_dict.assert_not_called()
 
     def test_latest_preview_uses_new_frame_and_is_not_cacheable(self):
         processor = Mock()
-        processor.get_current_frame_time.return_value = time.time()
-        processor.get_current_frame.side_effect = [
-            np.zeros((8, 8, 3), dtype=np.uint8),
-            np.full((8, 8, 3), 200, dtype=np.uint8),
+        now = time.time()
+        processor.get_current_frame_with_time.side_effect = [
+            (np.zeros((8, 8, 3), dtype=np.uint8), now - 1),
+            (np.full((8, 8, 3), 200, dtype=np.uint8), now),
         ]
+        processor.get_current_frame_time.side_effect = AssertionError(
+            "separate timestamp read"
+        )
         request = SimpleNamespace(
             app=SimpleNamespace(
                 detected_frames_processor=processor,
@@ -112,6 +116,10 @@ class TestPreviewPerformance(unittest.TestCase):
             self.assertEqual(result.headers["cache-control"], "no-store")
             self.assertEqual(result.media_type, "image/webp")
         self.assertNotEqual(responses[0].body, responses[1].body)
+        self.assertEqual(
+            [float(result.headers["X-HeisenCam-Frame-Time"]) for result in responses],
+            [now - 1, now],
+        )
 
 
 class TestSchemaPerformance(unittest.TestCase):

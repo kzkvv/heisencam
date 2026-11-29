@@ -1,0 +1,72 @@
+---
+id: set-attributes-events-event-id-attributes-post
+title: "Set custom classification attributes"
+description: "**Access:** Admin role required."
+sidebar_label: "Set custom classification attributes"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVktz2zYQ/iuYvfgxtKR42gtvbuu26WOSsZT2oGg0ELkSEUMAgwVtczj875kFSImSaruT5tCLHsDuYr9vF9+iAS83BOkcbh/QeIJFAjlS5lTplTWQwuXlTZYhUXp5KW7yrTLCWY3C4edKOcxHH81HM0VPQhqBHOOMRFaRt1uRaUmk1iqTHEtI751aVR5JrK0TUuv90pWvSxRbm6Mm4QvphSxLXQtvhS9wF9iuPmHmBRuPIAFbogux3+aQAqFf7s9YBh9axu+lypfDzdKShwRK6eQWPTqmoAEjtwgp9B6QgGIKSukLSKCHDKl3FSZAWYFbCWkDnA8n4J0yG0jAK695IXAq3ubQtovoj+R/sHnNTsfhMms8Gs9bjL1jbfyJuAzN4LTSMW6vkILtDhT/Ux63dJpSm/QL0jlZD1KcosbMY/5KsXZFgHYfK1bjGC/d7FwD1LZlF4dUWkMxy+vJhL8OG21ahT5bV1rcdcbw1axQDDZgYmWtRmmG0DubNoEtEskNvlTLPzuTf8K/L+V8d/I+6GIf5Bc06FS2wxe5+e76+pSOv6RWeazFrXPWfT0XOXqp9EF3HBpomx3sSlO/W4cLcdxFuxVlPG7QQbt4vrX+sDHBQDBt/hW5fbAX7hSTIWa8+1opGFc8urMbVGJPb2T3eRg/Rfpe6vtfZ7P3JwFjbQmzyilfBzrXTm2kxyCjN5UvIJ0vWBmervq0r1hcOQk2gQTwyaMhZU0UqHusIT0xT+BB6mrvxiG36AvLqrhTOj4OxlEVx02vce14ICCcrnvo1bByGlIovC/T8VjbTOrCkk+/n0zejGWpwjE9vCn3XuymU5C7YspS/Y51L6uZtfeKs+9kt3NcenuPjP3wPnAoNJ6bHnNBSMyKeCws8TAiqx8wj6NJkTgLRJyNxKzAna0igeTlSisqMBcPSgZZ++3vmYipCEVUYS5WtXj/bjoTY203yiTCumBcOvtUC1n5QhQoc3Qkzh1urceritCJsej+cRYX4rFAI36OmISrDIkVFsrkPCjlHowyG+GQScd4woh7sePiA6H7lhyaenj0gMfzwNzZg8JHdGeMuFCbAt1F8s05+w+8tAmw2N3tB+ntk9yWGo8H4bzXDZYnZdY2ENjdVr4v6ChSMhm9GU2Ycb4nWxmEtONyiv7Vl8wxxc1epP/XL6eumTw++XGppQoiHS5800nFPD6DGGE6eBANoC8SYEFg06ZZScIPTrctL3+u0LHiLViZnJIr5n3eQK6If+eQrqUmfIG787uOpQvxXLb9fTD1QAAh6TRyl3KYULH3BhL6YzzpKsyRgX4ej1UeedGDa1n6F22HssuXARJYdY89rg+k4OQjzyj5GFO1AXlQzbDWgJZmU4WXCMSY3PPyRAHugwJ0PwaD+pCMYzGIQPhzMMkPXZom6kvb7uzj1rMeHbW9dRg/bdt+AbJzTrI=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set custom classification attributes"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/events/{event_id}/attributes"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Sets an event's custom classification attributes for all attribute-type models that apply to the event's object type.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"attributes":{"items":{"type":"string"},"type":"array","title":"Selected classification attributes for the event"}},"type":"object","title":"EventsAttributesBody"}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

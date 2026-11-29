@@ -1,0 +1,73 @@
+---
+id: delete-trigger-embedding-trigger-embedding-camera-name-name-delete
+title: "Delete trigger embedding"
+description: "**Access:** Admin role required."
+sidebar_label: "Delete trigger embedding"
+hide_title: true
+hide_table_of_contents: true
+api: eJzVVttu4zYQ/ZXBvOQCxfYG7YvegsZFL9vuIvG2D45h0NLY4kYitSTlxBD074shKVuONwsUDQr0xZSpuZw5nDlUi05sLKZznG5JOYuLBHOymZG1k1phipeXN1lG1qaXl3CTV1KB0SWBoS+NNJSPHtSDuqWSHFkQ4IzcbMgAVSvKc6k2sNYGBNiaMrmWWW8welAAAHfkGqPY0TY+C1RkrdgQsJcCMkYbkGtwBe1jSwtKO1jrRuUjTFDXZASj/TXHFHOPZRmNl3sg39hZZqIiI5ZKVLRcxiX4Y4K1MKIiR4bpaZHfYooDF0xQMkO1cAUm2DOCqTMNJWizgiqBaYtuV7OrdUaqDSbopCt54ycfC/7kWF2X7HO8SfAYdcG+ttbKkmXz68mEl+Mzvg/kr5sS7qIxJphp5Ug5Nhd1XcrMkzz+bNmnPYWgV58pcwMIfSwI/QGzeIDTfXOc7gw4AYhLcMeu67oEf7i+Pi3gL1HK3MODKbfMP0FfG24gJwM/OTkhS36Sjip7alDq7OitULsPa98hxyfB5xl3pHK0IYPdokv6PWGM2A24eq8DQOwSrOzmeyf7RxgR3Ad73dSTATN+2x1y7w/q0FVzX1dIHe0WhzAHegO7r5dxG+j7VrLe5JfZ7ONJwHC2lrLGSLfzdK6N3AhHXnNuGldgOl9wOz9f9bCvWIkYBJtggvTsSFmpVZjYR9phemKe4FaUzcGNQ1bkCn0QDz/8nBDHUTTGe9EYtwMF6MatX5Chm20vFY0pMcXCuTodj0udibLQ1qU/TibvxqKWPmVf6j33Yeis04L3Bytq+Tvtek3ItH6UjDLqRXRcOv1IzMPxbHAoUo4HgHKwZJkheCq0ZRW3utxSHjRdWjjzpJyNYFbQ3lZaIOvEqpS2oBy2Ung9/u3vGQQoIK1tKIfVDj5+uJ/BuNQbqRIWcTaujX7egWhcAQWJnIyFc0OVdnTVWDIwhviPUVzAU0EKfg41gWmUhRUVUuV8IYhDMawWhph0ChlG3JeRi0+WzFtyqHbD1AMezz1zZ1tJT2TOuOJCbgoyF8mbc/YveOm46rX2bMQx5EEgY0N9k9G70YTpq7V1lfAKGYmJ2n1ysb/kqD0o7v/gmyH2hKNnN65LIb3u+rlt4+zPMfqysAyKTo+/AFK/LhLkEWevtl0JS59M2XW8/aUhw3q2YN0xUqyY/HmLubT8nGO6FqWl75B5fhdpu4DXgPcdrnYDecMkKuAQMN9K/2HqkJOvvdDEA13mDqndUI5f3tJHynw7fT+dTTFBcTLVj36q48PgIj7G9HLAAwr+HdzUxy5tGzSj6/b24dWrHrHK3tpfL13XfQUZu+5p
+sidebar_class_name: "delete api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Delete trigger embedding"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"delete"}
+  path={"/trigger/embedding/{camera_name}/{name}"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Deletes a trigger embedding for a specific trigger.
+    Returns a success message or an error if the trigger is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"camera_name","in":"path","required":true,"schema":{"type":"string","title":"Camera Name"}},{"name":"name","in":"path","required":true,"schema":{"type":"string","title":"Name"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"type":"object","title":"Response Delete Trigger Embedding Trigger Embedding Camera Name   Name  Delete"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

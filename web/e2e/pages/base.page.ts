@@ -1,8 +1,8 @@
 /**
  * Base page object with viewport-aware navigation helpers.
  *
- * Desktop: clicks sidebar NavLink elements.
- * Mobile: clicks bottombar NavLink elements.
+ * Desktop: clicks links in the sidebar.
+ * Mobile: opens the navigation panel before clicking a link.
  */
 
 import type { Page, Locator } from "@playwright/test";
@@ -22,11 +22,17 @@ export class BasePage {
     return this.page.locator("aside");
   }
 
-  /** The bottombar (mobile only) */
-  get bottombar(): Locator {
-    return this.page
-      .locator('[data-bottombar="true"]')
-      .or(this.page.locator(".absolute.inset-x-4.bottom-0").first());
+  get mobileNavigationButton(): Locator {
+    return this.page.getByRole("button", { name: "Navigation", exact: true });
+  }
+
+  get mobileNavigation(): Locator {
+    return this.page.getByRole("dialog", { name: "Navigation", exact: true });
+  }
+
+  async openMobileNavigation(): Promise<Locator> {
+    await this.mobileNavigationButton.click();
+    return this.mobileNavigation;
   }
 
   /** The main page content area */
@@ -38,16 +44,10 @@ export class BasePage {
   async navigateTo(path: string) {
     // Wait for any in-progress React renders to settle before clicking
     await this.page.waitForLoadState("domcontentloaded");
-    // Use page.click with a CSS selector to avoid stale element issues
-    // when React re-renders the nav during route transitions.
-    // force: true bypasses actionability checks that fail when React
-    // detaches and reattaches nav elements during re-renders.
-    const selector = this.isDesktop
-      ? `aside a[href="${path}"]`
-      : `a[href="${path}"]`;
-    // Use dispatchEvent to bypass actionability checks that fail when
-    // React tooltip wrappers detach/reattach nav elements during re-renders
-    await this.page.locator(selector).first().dispatchEvent("click");
+    const panel = this.isDesktop
+      ? this.sidebar
+      : await this.openMobileNavigation();
+    await panel.getByRole("navigation").locator(`a[href="${path}"]`).click();
     // React Router navigates client-side, wait for URL update
     if (path !== "/") {
       const escaped = path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

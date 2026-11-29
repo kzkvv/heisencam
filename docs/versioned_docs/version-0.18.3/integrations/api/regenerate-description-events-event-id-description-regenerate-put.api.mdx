@@ -1,0 +1,73 @@
+---
+id: regenerate-description-events-event-id-description-regenerate-put
+title: "Regenerate event description"
+description: "**Access:** Admin role required."
+sidebar_label: "Regenerate event description"
+hide_title: true
+hide_table_of_contents: true
+api: eJzNVktv2zgQ/isEL3lAsd1g96JbgKa73QcaJM7uITEMWhpbbGhS5VBOBEH/vRhSsqi4zi62PezFssR5fjPzDRvuxAZ5+sCvd6Ad8kXCc8DMytJJo3nKz8+vsgwQ0/NzdpVvpWbWKGAWvlTSQj551I/6FjagwQoHyIRmQKZOkEWGJo+aMcZuwVVWIxMMK2+VbQFRbIAZ6zWtNZbJNXMFBDNMItPGsbWpdD7hCTclOZJGf8x5yu3e8zLytvSquAzPpcyXo9NIqawcT3gprNiCA0tINFyLLfCU98o84ZKQKIUreML7zHnqbAUJx6yAreBpw11dkh46K/WGJ9xJp+iDh5Z9zHnbJnvraCqbQW/7SwW2HhlfC4Uj60LXn9Y+vtd+QFdbKqErqu1KC6mQJxy1KLEwjiraBzLU6f0AxzVpU2CdWV0pxVvfB2tRKcfTseHe2F1IIM5pbb4zpZUxCoR+O5zOTB/HBxPCWJArLI1GQDJ+OZvRY9zNd6Ht1pVit50wT3hmtAPtfEhlqWTmG2z6GUmniQIuLbWfk8FD18NR6fv4I5Q6mTbhXau/1Sl/diJtm/QyZvUZMjfC8WHveTAaVfkXqrHM9vm1LZn76fLyEI6/hJK5T5Zd0+j9dyxycEIq+icdbPFQQJlsdHqsnaPSS+1gA5a3iwEOYa2oI8T+MCFADzBu/hW4vbE3Jtbz0JxO/6kUlFdw3clFlRjgDegeT+N9gO9bznqRX+fzmwODobYIWWWlqz2cays3woHn6qvKFTx9WNBwvFz0YV8Qg1MQJEL88eJAozQ60N8T1Dw9EE/4TqhqUCOTW3CFIRruaZS88Wlg32nTE2g7jbpuOrAvsRTYXU+7lVU85YVzZTqdKpMJVRh06c+z2bupKKX32Gd6R20YGusw331dRSl/h7onpMyYJ0lOe7YKiktnnoBgGI8GmQLtqP8hZwhIALHnwiAtPzRqB3lYhRLZicfkZMLmBexlJTJAJ1ZKYgE520nh19pvf89ZCIVJxApytqrZzae7OZsqs5E6oV1IwqU1LzUTlStYASIHi+zUwtY4uKgQLJuy7o2iOGPPBWj2IeTEbKWRraCQOqe9KoZkpN4wCwQ6BA8TassOi3sE+yMx1HXsOsLx1CN3spPwDPaEMi7kpgB7lvxwzL4Dl5ayXhuPRjeFNAdgMeQ3m7ybzAi+0qDbCk+QHTDDqu3uMTEyr3BqBtL93123ui5w8OKmpRLSE62f1Kab94dwUaJllEZXpnG+0dAvEk5zTYpNsxII91a1LX0ONwaiglyiWKnozhA4aX9n6qnIb4sjwv1lZJBd0IuVJPxtL0ercnrb4X/GjmHSj4uuY599MHtg/C4LrRmRLdW8dDHHvl69I7q9uZ/zhIuDQX3yg9r9iVbrOKjXMxtCoN9o945VmibQQNvu5cPRUY0uxV7aL4y2bb8CgJhM/A==
+sidebar_class_name: "put api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Regenerate event description"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"put"}
+  path={"/events/{event_id}/description/regenerate"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Regenerates an event's description.
+    Returns a success message or an error if the event is not found.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}},{"name":"source","in":"query","required":false,"schema":{"anyOf":[{"type":"string","enum":["thumbnails","snapshot"],"title":"RegenerateDescriptionEnum"},{"type":"null"}],"default":"thumbnails","title":"Source"}},{"name":"force","in":"query","required":false,"schema":{"anyOf":[{"type":"boolean"},{"type":"null"}],"default":false,"title":"Force"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

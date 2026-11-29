@@ -7,10 +7,11 @@ test "$(docker image inspect "$image" --format '{{ index .Config.Labels "org.ope
 docker run --rm --network none --entrypoint python3 "$image" -m unittest \
   frigate.test.test_detection_evidence frigate.test.test_debug_replay \
   frigate.test.test_video frigate.test.test_performance \
-  frigate.test.test_review_fixes frigate.test.http_api.test_http_event \
-  frigate.test.http_api.test_http_media
+  frigate.test.test_review_fixes frigate.test.test_person_detection_latency \
+  frigate.test.http_api.test_http_event frigate.test.http_api.test_http_media \
+  frigate.test.http_api.test_http_latest_frame
 docker run --rm --network none --entrypoint python3 -v "$PWD/tools:/opt/frigate/tools:ro" "$image" \
-  -m unittest discover -s /opt/frigate/tools -p test_performance_smoke.py
+  -m unittest discover -s /opt/frigate/tools -p "test_*.py"
 docker run --rm --network none --entrypoint python3 \
   -v "$PWD/generate_api_auth_spec.py:/opt/frigate/generate_api_auth_spec.py:ro" \
   -v "$PWD/docs/static:/opt/frigate/docs/static:ro" "$image" /opt/frigate/generate_api_auth_spec.py --check
@@ -25,4 +26,7 @@ cleanup() {
 trap cleanup EXIT
 started=$(date +%s)
 "${compose[@]}" up -d --wait --wait-timeout 120
-python3 tools/check_demo_capture.py --base-url "http://127.0.0.1:$HEISENCAM_PORT" --started "$started"
+container=$("${compose[@]}" ps -q heisencam)
+ffmpeg=$(docker exec "$container" python3 /usr/local/ffmpeg/get_ffmpeg_path.py)
+python3 tools/check_demo_capture.py --base-url "http://127.0.0.1:$HEISENCAM_PORT" \
+  --started "$started" --container "$container" --ffmpeg "$ffmpeg"

@@ -1,7 +1,7 @@
 /**
  * Navigation tests -- CRITICAL tier.
  *
- * Covers sidebar (desktop) / bottombar (mobile) link set, conditional
+ * Covers desktop sidebar and mobile navigation panel links, conditional
  * nav items (faces, chat, classification), settings menu navigation,
  * unknown-route redirect to /, and mobile-specific nav behaviors.
  */
@@ -16,11 +16,6 @@ test.describe("Navigation — primary links @critical", () => {
     frigateApp,
   }) => {
     await frigateApp.goto("/");
-    for (const route of PRIMARY_ROUTES) {
-      await expect(
-        frigateApp.page.locator(`a[href="${route}"]`).first(),
-      ).toBeVisible();
-    }
     const base = new BasePage(frigateApp.page, !frigateApp.isMobile);
     for (const route of PRIMARY_ROUTES) {
       await base.navigateTo(route);
@@ -149,27 +144,30 @@ test.describe("Navigation — settings menu (desktop) @critical", () => {
 });
 
 test.describe("Navigation — mobile @critical @mobile", () => {
-  test("mobile bottombar visible, sidebar not rendered", async ({
+  test("mobile navigation links appear in the opened panel", async ({
     frigateApp,
   }) => {
     test.skip(!frigateApp.isMobile, "Mobile-only");
     await frigateApp.goto("/");
-    await expect(frigateApp.page.locator("aside")).toHaveCount(0);
+    const base = new BasePage(frigateApp.page, false);
+    await expect(base.mobileNavigation).toBeHidden();
+    const panel = await base.openMobileNavigation();
+    await expect(panel).toBeVisible();
     for (const route of PRIMARY_ROUTES) {
-      await expect(
-        frigateApp.page.locator(`a[href="${route}"]`).first(),
-      ).toBeVisible();
+      await expect(panel.locator(`a[href="${route}"]`)).toBeVisible();
     }
   });
 
   test("mobile nav survives route change", async ({ frigateApp }) => {
     test.skip(!frigateApp.isMobile, "Mobile-only");
     await frigateApp.goto("/");
-    const reviewLink = frigateApp.page.locator('a[href="/review"]').first();
-    await reviewLink.click();
+    const base = new BasePage(frigateApp.page, false);
+    await base.navigateTo("/review");
     await expect(frigateApp.page).toHaveURL(/\/review/);
+    await expect(base.mobileNavigation).toBeHidden();
+    const panel = await base.openMobileNavigation();
     await expect(
-      frigateApp.page.locator('a[href="/review"]').first(),
-    ).toBeVisible();
+      panel.getByRole("link", { name: "Review", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
   });
 });

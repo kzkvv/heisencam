@@ -2225,6 +2225,10 @@ paths:
       tags:
         - Review
       summary: Get Review From Event
+      description: |-
+        **Access:** Any authenticated user.
+
+        Find the review containing the event within the user's allowed cameras.
       operationId: get_review_from_event_review_event__event_id__get
       parameters:
         - name: event_id
@@ -2248,8 +2252,7 @@ paths:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
         - frigateUserAuth: []
-      x-required-role: camera
-      description: '**Access:** Authenticated user with access to the referenced camera.'
+      x-required-role: any
   /review/{review_id}:
     get:
       tags:
@@ -2373,7 +2376,7 @@ paths:
       description: |-
         **Access:** Public — no authentication required.
 
-        Report capture readiness without exposing camera names.
+        Report readiness of the recorder, independent of individual cameras.
       operationId: readiness_ready_get
       responses:
         '200':
@@ -2383,6 +2386,25 @@ paths:
               schema: {}
       security: []
       x-required-role: public
+  /ready/cameras:
+    get:
+      tags:
+        - App
+      summary: Camera Readiness
+      description: |-
+        **Access:** Any authenticated user.
+
+        Report frame freshness and recording stream health for visible cameras.
+      operationId: camera_readiness_ready_cameras_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+        - frigateUserAuth: []
+      x-required-role: any
   /config/schema.json:
     get:
       tags:
@@ -2465,7 +2487,7 @@ paths:
         - App
       summary: Metrics
       description: |-
-        **Access:** Any authenticated user.
+        **Access:** Admin role required.
 
         Expose Prometheus metrics endpoint and update metrics with latest stats
       operationId: metrics_metrics_get
@@ -2476,8 +2498,8 @@ paths:
             application/json:
               schema: {}
       security:
-        - frigateUserAuth: []
-      x-required-role: any
+        - frigateAdminAuth: []
+      x-required-role: admin
   /genai/models:
     get:
       tags:
@@ -5717,9 +5739,7 @@ paths:
           in: path
           required: true
           schema:
-            anyOf:
-              - type: string
-              - type: 'null'
+            type: string
             title: Camera Name
         - name: frame_time
           in: path
@@ -5740,9 +5760,9 @@ paths:
               schema:
                 $ref: '#/components/schemas/HTTPValidationError'
       security:
-        - frigateUserAuth: []
-      x-required-role: camera
-      description: '**Access:** Authenticated user with access to the referenced camera.'
+        - frigateAdminAuth: []
+      x-required-role: admin
+      description: '**Access:** Admin role required.'
   /{camera_name}/start/{start_ts}/end/{end_ts}/clip.mp4:
     get:
       tags:

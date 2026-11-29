@@ -1,0 +1,74 @@
+---
+id: set-retain-events-event-id-retain-post
+title: "Set event retain indefinitely."
+description: "**Access:** Admin role required."
+sidebar_label: "Set event retain indefinitely."
+hide_title: true
+hide_table_of_contents: true
+api: eJzdVktv40YM/isEL3lAsb1Be9EtQNN2+8oi9rYHxzDGEm3NRp7RDkdOBEH/fUGNZMvxJi3aPfViyRo+P5Ifp0avNozxHG93ZDzjIsKUOHG68NoajPHy8iZJiDm+vISbdKsNOJsTOPpcakfp6ME8mCl5BmWAxAZ4C4680ga0SWmtjfaUV6MHAwBwT750hkEBl61d2BKz2hBY15pwzjrQa/AZdfY0g7Ee1rY0aWflj7vZbQyzTLOcKshpo5IKyKSF1caDMmmvxmVRWOcpBW1ao2tnjSeTjjBCW5BTkuj7FGNk8ssQ+bL1zMvwXOp02R8Ulj1GWCintuTJCXY1GrUljLGXxgi1YFcon2GEPVYYe1dShJxktFUY1+irQvTYO202GKHXPpcPbTHgfYpNsxB9LqxhYlG5nkzkcVykacByXeZw3wljhEmbqBdxVRS5TtpUx59YdOpBGIUTILwOHrrCDOJbWZuTMoMAO4fYRNjV7610fu9EmibqZezqEyX+CJz53vPB6OJg5Ccy5HSyz69pxNx319encPypcp22ycKt9NO/xyKVqufypj1t+VQgt8nRqTLV3brtiWMwmmj/RRtPG3LYLA5wKOdUNUDsNxsCbAHmzT8Ctzf2Rlu1wzWT078rheQVXHdyg0oc4A3ovp7GDwG+rznrRX6ezT6cGAy1ZUpKp33Vwrl2eqM8tRR0U/oM4/lChuP5qg/7SohJghARjJCePRnW1oQZfaQK4xPxCHcqLw9qYnJLPrNCCPthF3c4DqQwrvsxb8aBFFBCdbueDEqXY4yZ90U8Huc2UXlm2cffTybvxqrQrYs+tan0Xeik0wT3hVSF/pWqnlUSax+1RN6xTqe49PaRJJbjWRBTZLw0PKXAxIIIPGWWhcTZ5jtKA6VrhrMWhLMRzDLay2oGYq9WueaMUthp1fLoL3/NIIQCmrmkFFYVfLibzmCc2402kTC6CBfOPlegSp9BRiolx3DuaGs9XZVMDsbQ/ZMoLuApIwM/hpzAlYZhRZk2qWwHdUhGmw04EtApeBhJH3ZYfGRy3xJDUw1dD3A8b5E722l6IncmGWd6k5G7iL45Zv8Bl0ayXtsWjW7spPHJcchvMno3mgh80vBb1TJiB8yUfLeGv7bTXyJVH3j2/31x6JrK07MfF7lwQBOFwa87upiH24Ass3hwL+gYYxGhkIKI1fVKMX10edPI588lOWG8hTCT02ol5ZrXmGqW9xTjtcqZ3gD+/L6D+AJei7SfCVMNCBCjjiP34bYbKvTfgEKlrIUfMufLhXpEotLeGKE6GcfHdhy7l8HGPI7q5WSGGOR3sFKPVeo6DHvT7OXD0asaXY69dLsHmqb5Aivo12s=
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Set event retain indefinitely."}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/events/{event_id}/retain"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Sets an event to retain indefinitely.
+    Returns a success message or an error if the event is not found.
+    NOTE: This is a legacy endpoint and is not supported in the frontend.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={[{"name":"event_id","in":"path","required":true,"schema":{"type":"string","title":"Event Id"}}]}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{"properties":{"success":{"type":"boolean","title":"Success"},"message":{"type":"string","title":"Message"}},"type":"object","required":["success","message"],"title":"GenericResponse"}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      

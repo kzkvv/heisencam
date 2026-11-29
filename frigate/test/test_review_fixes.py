@@ -1,5 +1,6 @@
 """Regression checks for recorder readiness and retained camera controls."""
 
+import json
 import tempfile
 import time
 import unittest
@@ -9,36 +10,53 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from frigate.api.app import _camera_controls_conflict, readiness
+from frigate.api.app import _camera_controls_conflict, camera_readiness, readiness
 from frigate.api.media import _preview_size
 from frigate.app import FrigateApp
+from frigate.config import FrigateConfig
 from frigate.util.object import reduce_with_cached_detections
 
 
 class TestReviewFixes(unittest.TestCase):
-    def test_ready_requires_live_workers_and_a_fresh_frame(self):
+    def test_ready_requires_live_workers_and_reports_degraded_cameras_separately(self):
         worker = Mock()
         worker.is_alive.return_value = True
+        camera = SimpleNamespace(
+            enabled=True,
+            record=SimpleNamespace(enabled=True),
+            ffmpeg=SimpleNamespace(retry_interval=10),
+        )
         config = SimpleNamespace(
-            safe_mode=False,
-            cameras={
-                "sample": SimpleNamespace(
-                    enabled=True, ffmpeg=SimpleNamespace(retry_interval=10)
-                )
-            },
+            safe_mode=False, cameras={"sample": camera, "hidden": camera}
         )
         processor = Mock()
+        dispatcher = Mock()
+        dispatcher.recording_stream_status.return_value = "offline"
         request = SimpleNamespace(
             app=SimpleNamespace(
                 frigate_config=config,
                 state=SimpleNamespace(capture_workers=(worker,)),
                 detected_frames_processor=processor,
+                dispatcher=dispatcher,
             )
         )
         processor.get_current_frame_time.return_value = 0
-        self.assertEqual(readiness(request).status_code, 503)
-        processor.get_current_frame_time.return_value = time.time()
         self.assertEqual(readiness(request).status_code, 200)
+        status = json.loads(camera_readiness(request, ["sample"]).body)["cameras"]
+        self.assertEqual(
+            status,
+            {
+                "sample": {
+                    "capture": "offline",
+                    "last_frame_time": None,
+                    "recording": "offline",
+                },
+            },
+        )
+        processor.get_current_frame_time.return_value = time.time()
+        status = json.loads(camera_readiness(request, ["sample"]).body)["cameras"]
+        self.assertEqual(status["sample"]["capture"], "online")
+        self.assertEqual(status["sample"]["recording"], "offline")
         worker.is_alive.return_value = False
         self.assertEqual(readiness(request).status_code, 503)
 
@@ -63,6 +81,17 @@ class TestReviewFixes(unittest.TestCase):
         )
         self.assertEqual(result, [fresh, unmatched])
 
+    def test_one_fresh_box_cannot_replace_two_stationary_tracks(self):
+        region = (0, 0, 640, 640)
+        left = ("person", 0.94, (110, 100, 210, 200), 10000, 1.0, region)
+        right = ("person", 0.91, (170, 100, 270, 200), 10000, 1.0, region)
+        fresh = ("person", 0.76, (139, 100, 239, 200), 10000, 1.0, region)
+        result = reduce_with_cached_detections(
+            (1080, 1920), [left, right, fresh], {id(left), id(right)}
+        )
+        self.assertEqual(result, [fresh, right])
+        self.assertIs(result[1], right)
+
     def test_preview_limits_pixels_even_on_wide_cameras(self):
         frame = np.empty((480, 1920, 3), dtype=np.uint8)
         self.assertIsNone(_preview_size(frame, 4096))
@@ -72,6 +101,9 @@ class TestReviewFixes(unittest.TestCase):
     def test_capture_lock_uses_effective_existing_camera_settings(self):
         original = """mqtt:
   enabled: false
+detect:
+  width: 640
+  height: 360
 cameras:
   sample:
     ffmpeg:
@@ -84,6 +116,16 @@ cameras:
             "sample:", "new_camera:", 1
         )
         disabled = explicit.replace("enabled: true", "enabled: false")
-        self.assertIsNone(_camera_controls_conflict(original, explicit))
-        self.assertIsNone(_camera_controls_conflict(original, added))
-        self.assertEqual(_camera_controls_conflict(original, disabled).status_code, 403)
+        same = FrigateConfig.parse_yaml(explicit)
+        added_camera = FrigateConfig.parse_yaml(added)
+        disabled_camera = FrigateConfig.parse_yaml(disabled)
+        # Reading the old settings must not invoke full validation or load its model.
+        old_unavailable_model = original + "model: {path: 'plus://unavailable'}\n"
+        with patch.object(
+            FrigateConfig, "parse_yaml", side_effect=AssertionError("full parse")
+        ):
+            self.assertIsNone(_camera_controls_conflict(old_unavailable_model, same))
+            self.assertIsNone(_camera_controls_conflict(original, added_camera))
+            response = _camera_controls_conflict(original, disabled_camera)
+            self.assertIsNotNone(response)
+            self.assertEqual(response.status_code, 403)

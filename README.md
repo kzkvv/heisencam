@@ -27,6 +27,6 @@ Open [the local dashboard](http://127.0.0.1:8972). The example replays six publi
 
 Configuration keys, `FRIGATE_*` environment variables, MQTT topics, API routes and container storage paths remain compatible with existing installations. The default detector and any additional hardware dependencies depend on your configuration and chosen base image.
 
-[Browser demo](https://docs.heisen.cam/demo/) · [Documentation](https://docs.heisen.cam/) · [Docker demo and camera credits](examples/demo/README.md) · [Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
+[Browser demo](https://demo.heisen.cam/) · [Documentation](https://docs.heisen.cam/) · [Docker demo and camera credits](examples/demo/README.md) · [Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
 
 HeisenCam is an independent fork. Third-party copyright and trademark notices are included below. [MIT license](LICENSE) · [Upstream trademark policy](TRADEMARK.md)

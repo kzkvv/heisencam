@@ -1,0 +1,72 @@
+---
+id: execute-tool-chat-execute-post
+title: "Execute a tool"
+description: "**Access:** Admin role required."
+sidebar_label: "Execute a tool"
+hide_title: true
+hide_table_of_contents: true
+api: eJytVktz2zYQ/is7e3HioSXF0154cxN3+nCajK20B0XjgcgViRgEGADUYzj8750FKImS4rSd+iKRwD6/3f2WLXpROExn+LYUHucJ5uQyK2svjcYULy9vsoycSy8v4SavpAZrFIGlr420lI8+68/6dkNZ4wkEeGMULBudsTZkQilYWlOB0HB3936ECZqarODbX3NMkaLmI+s9ZqXwj7uT2jiPCbIfcv4nk28xbXHnFlNvG0owM9qT9nwl6lrJLJgef3Ece4suK6kS/FRbduwlOX4L7rSoKLxsa8IUnbdSF5igl17xwZRz+YOFugSFLZqKtHcDDbP4QpkfaNzshbouOZM6xD4bBDA0PT923sN6HyHA08r051CZnBQsjY3oRwCl0SPsOo7DkquNdjHz68mE/44tPTShxMtGwX0vjP8e2+jlh+vrc8N/CiXzoAa31hr7H6yeVCwnL6TiJ+mpcucCymRHt0JvPywxnZ3Wt0v2J1J7KshiNz9US1grtoOS3pkYIPdA5Yrv9ct7ck4UoVuiyPOiAQyY8u0/dQrnFV33coMmOcAb0X0+jXcRvm8524n8Mp1+PDMYa+soa6z02wDn0spCeApccNP4EtPZvJsnuLnahX3FDMFBsAgmSBtP2kmjXTDwRFtMz8QTXAnVHNTYZEW+NEwTPRnUgt3hmIli3BMFcnh2RTYab6zCFEvv63Q8ViYTqjTOpz9OJm/GopbB7C6dB+612D3nSe2LJ2r5OzGWkjs6M+ZJstPIHjvFR2+eSJ+NKJsi7bnJKQdHjlGAdWkcM6gzakV55FPp4CIkfjGCaUl7WemAnBcLJV1JOaykAF8S/PbXFGIoIJ1rKIfFFj5+eJjCWJlC6gSMDcK1NZstiMaXUJLIyTp4Zakynq4aRxbG0L9xFK9hXZKGn2NOYBvtYEGl1DkTuDgkI3UBlhh0ih5G3Hs9Fp8c2ZfEUG+Hrgc4vgrIXawkrclecMalLEqyr5MXx+x/4NIlyOR2f1hktxtR1YpOFtGBJYa7htWlXpog3E8qzwpZF+GZjN6MJow+z0glAon2Bo/X8imw7YGKX3zJ92X3tPHjWgkZ6DOMZtsP8Qx5iAM5xDGeJ8iTyjdtuxCOPlnVdXz8tSHL1DNnirBSLBiEGXN2rM6AVN7GjK4Csw4Y5XTR8BKIGpx37b8rOyQibhdMcNF/jvDqxRStWDNri3UsjgkIB14JZy0qoYuGd0OK0SaXVZzNyFOYkf5hsLqE3g4iPB2XmAj/DnbbsUrbxgnsur18vHpWo4d2Jx0Iueu6vwG0yYYt
+sidebar_class_name: "post api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Execute a tool"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"post"}
+  path={"/chat/execute"}
+  context={"endpoint"}
+>
+  
+</MethodEndpoint>
+
+
+
+**Access:** Admin role required.
+
+Execute a tool function call from an LLM.
+
+<Heading
+  id={"request"}
+  as={"h2"}
+  className={"openapi-tabs__heading"}
+  children={"Request"}
+>
+</Heading>
+
+<ParamsDetails
+  parameters={undefined}
+>
+  
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={{"required":true,"content":{"application/json":{"schema":{"properties":{"tool_name":{"type":"string","title":"Tool Name"},"arguments":{"type":"object","title":"Arguments"}},"type":"object","required":["tool_name","arguments"],"title":"ToolExecuteRequest","description":"Request model for tool execution."}}}}}
+>
+  
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"422":{"description":"Validation Error","content":{"application/json":{"schema":{"properties":{"detail":{"items":{"properties":{"loc":{"items":{"anyOf":[{"type":"string"},{"type":"integer"}]},"type":"array","title":"Location"},"msg":{"type":"string","title":"Message"},"type":{"type":"string","title":"Error Type"}},"type":"object","required":["loc","msg","type"],"title":"ValidationError"},"type":"array","title":"Detail"}},"type":"object","title":"HTTPValidationError"}}}}}}
+>
+  
+</StatusCodes>
+
+
+      
