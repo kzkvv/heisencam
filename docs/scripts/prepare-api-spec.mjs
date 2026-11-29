@@ -13,6 +13,8 @@ const stableSpec = new URL(
 );
 const spec = yaml.load(readFileSync(sourceSpec, "utf8"));
 
+spec.servers = spec.servers?.filter(({ url }) => url !== "https://demo.frigate.video/api");
+
 const excludedPaths = [
   "/plus/models",
   "/events/{event_id}/plus",

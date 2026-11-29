@@ -3,7 +3,6 @@ info:
   title: ''
   version: 0.1.0
 servers:
-  - url: https://demo.frigate.video/api
   - url: http://localhost:5001/api
 paths:
   /auth/first_time_login:
