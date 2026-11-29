@@ -1,24 +1,20 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-type Theme = "dark" | "light" | "system";
+const themes = ["light", "dark", "system"] as const;
+type Theme = (typeof themes)[number];
 type ActiveTheme = Exclude<Theme, "system">;
-type ColorScheme =
-  | "theme-blue"
-  | "theme-green"
-  | "theme-nord"
-  | "theme-red"
-  | "theme-high-contrast"
-  | "theme-default";
 
 // eslint-disable-next-line react-refresh/only-export-components
-export const colorSchemes: ColorScheme[] = [
+export const colorSchemes = [
+  "theme-default",
   "theme-blue",
   "theme-green",
   "theme-nord",
   "theme-red",
   "theme-high-contrast",
-  "theme-default",
-];
+] as const;
+
+type ColorScheme = (typeof colorSchemes)[number];
 
 // Helper function to generate friendly color scheme names
 // eslint-disable-next-line react-refresh/only-export-components
@@ -34,20 +30,27 @@ type ThemeProviderProps = {
   storageKey?: string;
 };
 
-type ThemeProviderState = {
+type ThemePreferences = {
   theme: Theme;
-  systemTheme?: Theme;
   colorScheme: ColorScheme;
+  darkColorScheme: ColorScheme;
+};
+
+type ThemeProviderState = ThemePreferences & {
+  systemTheme?: ActiveTheme;
   setTheme: (theme: Theme) => void;
   setColorScheme: (colorScheme: ColorScheme) => void;
+  setDarkColorScheme: (colorScheme: ColorScheme) => void;
 };
 
 const initialState: ThemeProviderState = {
   theme: "system",
   systemTheme: undefined,
   colorScheme: "theme-default",
+  darkColorScheme: "theme-default",
   setTheme: () => null,
   setColorScheme: () => null,
+  setDarkColorScheme: () => null,
 };
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
@@ -85,29 +88,35 @@ export function ThemeProvider({
   storageKey = "frigate-ui-theme",
   ...props
 }: ThemeProviderProps) {
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [preferences, setPreferences] = useState<ThemePreferences>(() => {
+    const defaults = {
+      theme: defaultTheme,
+      colorScheme: defaultColorScheme,
+      darkColorScheme: defaultColorScheme,
+    };
+
     try {
-      const storedData = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      return storedData.theme || defaultTheme;
+      const stored = JSON.parse(localStorage.getItem(storageKey) || "{}");
+      const colorScheme =
+        colorSchemes.find((scheme) => scheme === stored?.colorScheme) ??
+        defaults.colorScheme;
+
+      return {
+        theme:
+          themes.find((theme) => theme === stored?.theme) ?? defaults.theme,
+        colorScheme,
+        // Older preferences used the same palette in both modes.
+        darkColorScheme:
+          colorSchemes.find((scheme) => scheme === stored?.darkColorScheme) ??
+          colorScheme,
+      };
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error("Error parsing theme data from storage:", error);
-      return defaultTheme;
+      return defaults;
     }
   });
-
-  const [colorScheme, setColorScheme] = useState<ColorScheme>(() => {
-    try {
-      const storedData = JSON.parse(localStorage.getItem(storageKey) || "{}");
-      return storedData.colorScheme === "default"
-        ? defaultColorScheme
-        : storedData.colorScheme || defaultColorScheme;
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error("Error parsing color scheme data from storage:", error);
-      return defaultColorScheme;
-    }
-  });
+  const { theme, colorScheme, darkColorScheme } = preferences;
 
   const [systemPrefersDark, setSystemPrefersDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -120,42 +129,36 @@ export function ThemeProvider({
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
 
-  const systemTheme = useMemo<ActiveTheme | undefined>(() => {
-    if (theme !== "system") return undefined;
-    return systemPrefersDark ? "dark" : "light";
-  }, [theme, systemPrefersDark]);
+  const activeTheme =
+    theme === "system" ? (systemPrefersDark ? "dark" : "light") : theme;
+  const activeColorScheme =
+    activeTheme === "dark" ? darkColorScheme : colorScheme;
 
   useEffect(() => {
-    //localStorage.removeItem(storageKey);
-    //console.log(localStorage.getItem(storageKey));
-    const root = window.document.documentElement;
-
+    const root = document.documentElement;
     root.classList.remove("light", "dark", "system", ...colorSchemes);
+    root.classList.add(activeTheme, activeColorScheme);
+    if (theme === "system") root.classList.add("system");
+    updateThemeMetaTags(activeTheme);
+  }, [activeTheme, activeColorScheme, theme]);
 
-    root.classList.add(theme, colorScheme);
-
-    updateThemeMetaTags(systemTheme ?? (theme === "system" ? "light" : theme));
-
-    if (systemTheme) {
-      root.classList.add(systemTheme);
-      return;
+  useEffect(() => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(preferences));
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error("Error saving theme data to storage:", error);
     }
+  }, [preferences, storageKey]);
 
-    root.classList.add(theme);
-  }, [theme, colorScheme, systemTheme]);
-
-  const value = {
-    theme,
-    systemTheme,
-    colorScheme,
-    setTheme: (theme: Theme) => {
-      localStorage.setItem(storageKey, JSON.stringify({ theme, colorScheme }));
-      setTheme(theme);
-    },
-    setColorScheme: (colorScheme: ColorScheme) => {
-      localStorage.setItem(storageKey, JSON.stringify({ theme, colorScheme }));
-      setColorScheme(colorScheme);
-    },
+  const value: ThemeProviderState = {
+    ...preferences,
+    systemTheme: theme === "system" ? activeTheme : undefined,
+    setTheme: (theme) => setPreferences((current) => ({ ...current, theme })),
+    setColorScheme: (colorScheme) =>
+      setPreferences((current) => ({ ...current, colorScheme })),
+    setDarkColorScheme: (darkColorScheme) =>
+      setPreferences((current) => ({ ...current, darkColorScheme })),
   };
 
   return (
