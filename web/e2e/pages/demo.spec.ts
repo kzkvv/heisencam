@@ -67,7 +67,7 @@ test("documentation provides local search and the HTTP reference", async ({
   await page.getByLabel("Search", { exact: true }).click();
   await search.fill("min_area");
   const result = page
-    .getByRole("option", { name: /min_area.*Object Filters/i })
+    .getByRole("option", { name: /min_area and max_area filter/i })
     .first();
   await expect(result).toBeVisible();
   await result.click();

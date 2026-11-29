@@ -170,7 +170,7 @@ The Web UI requires an instance of Frigate to interact with for all of its data.
 
 To run the local instance, follow the [core](#core) development instructions.
 
-If you won't be making any changes to the Frigate HTTP API, you can attach the web development server to any Frigate instance on your network. Skip this step and go to [3a](#3a-run-the-development-server-against-a-non-local-instance).
+If you won't be making any changes to the HeisenCam HTTP API, you can attach the web development server to any Frigate instance on your network. Skip this step and go to [3a](#3a-run-the-development-server-against-a-non-local-instance).
 
 #### 2. Install dependencies
 
