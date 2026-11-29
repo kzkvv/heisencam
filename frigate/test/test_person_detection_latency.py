@@ -114,13 +114,13 @@ class TestPersonDetectionLatency(unittest.TestCase):
         }
         self._update_review(name, timestamp, tracks, [], [])
 
-    def _capture_events(self) -> Mock:
+    def _capture_events(self, *, dispatcher: Mock | None = None) -> Mock:
         # Register the real callbacks without starting worker threads or IPC.
         processor = TrackedObjectProcessor.__new__(TrackedObjectProcessor)
         processor.config = self.config
         processor.frame_manager = self.frames
         processor.ptz_autotracker_thread = Mock()
-        processor.dispatcher = Mock()
+        processor.dispatcher = dispatcher if dispatcher is not None else Mock()
         processor.requestor = Mock()
         event_sender = Mock()
         processor.event_sender = event_sender
@@ -287,6 +287,27 @@ class TestPersonDetectionLatency(unittest.TestCase):
 
         self._track_frame(7, None)
         self.assertEqual(person.current_zones, ["entry_zone"])
+
+    def test_first_frame_zone_snapshot_is_published_once(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.465,0.46,0.54,0.46,0.54,0.58,0.465,0.58",
+            inertia=1,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.mqtt.enabled = True
+        self.camera.mqtt.required_zones = ["entry_zone"]
+        dispatcher = Mock()
+        self._capture_events(dispatcher=dispatcher)
+        for index, box in enumerate((*PERSON_PATH, None), 1):
+            self._track_frame(index, box)
+            snapshot_calls = [
+                call
+                for call in dispatcher.publish.call_args_list
+                if call.args[0] == f"{self.camera.name}/person/snapshot"
+            ]
+            expected_count = 1 if index >= len(PERSON_PATH) else 0
+            self.assertEqual(len(snapshot_calls), expected_count, f"frame {index}")
 
     def _run_camera(
         self,

@@ -655,6 +655,7 @@ class CameraState:
             # so we remove the label from the best objects
             if updated:
                 self.best_objects[object_type] = new_obj
+                new_obj.new_zone_entered = False
             else:
                 if object_type in self.best_objects:
                     self.best_objects.pop(object_type)
