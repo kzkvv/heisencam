@@ -30,7 +30,7 @@ Check the camera wall, open a recent recording and inspect detector activity in 
 
 ## Home Assistant
 
-The [Frigate integration](../integrations/home-assistant.md) can connect to a HeisenCam server. Home Assistant's app store installs the upstream Frigate app and has its own update cycle. The Docker commands above update a separate HeisenCam server.
+The [Frigate integration](../integrations/home-assistant.md) can connect to a HeisenCam server. Home Assistant's app store installs the upstream Frigate app and has its own update cycle. The Docker commands above update a separate HeisenCam server. The integration's release notes link points to upstream Frigate. Find calendar release notes on the [HeisenCam releases page](https://github.com/kzkvv/heisencam/releases).
 
 ## Rolling back
 
