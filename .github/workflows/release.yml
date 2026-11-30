@@ -53,7 +53,10 @@ jobs:
             echo "Publish the GitHub release with a prerelease flag matching its tag"
             exit 1
           fi
-          images_ready="$(jq -r '.assets | any(.name == "heisencam-images-ready.txt" and .state == "uploaded")' <<< "$release")"
+          ready_asset="heisencam-images-ready-$version.txt"
+          images_ready="$(jq -r --arg asset "$ready_asset" \
+            '.assets | any(.name == $asset and .state == "uploaded")' <<< "$release")"
+          echo "READY_ASSET=$ready_asset" >> "$GITHUB_ENV"
           echo "IMAGES_READY=$images_ready" >> "$GITHUB_ENV"
           echo "TAG_PRERELEASE=$tag_prerelease" >> "$GITHUB_ENV"
           echo "BASE=ghcr.io/$LOWERCASE_REPO" >> "$GITHUB_ENV"
@@ -78,7 +81,7 @@ jobs:
               docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${STABLE_TAG}-${variant}
             done
             if [[ "$IMAGES_READY" == false ]]; then
-              marker="$RUNNER_TEMP/heisencam-images-ready.txt"
+              marker="$RUNNER_TEMP/$READY_ASSET"
               printf '%s\n' "$CLEAN_VERSION" > "$marker"
               gh release upload "$GITHUB_REF_NAME" "$marker" --repo "$GITHUB_REPOSITORY" --clobber
             fi

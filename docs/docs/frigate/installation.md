@@ -795,7 +795,7 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
   "services:",
   "  frigate:",
   "    container_name: frigate",
-  "    image: {image}",
+  "    image: {image-standard-arm64}",
   "    restart: unless-stopped",
   "    shm_size: \"512mb\" # update for your cameras based on calculation above",
   "    volumes:",
