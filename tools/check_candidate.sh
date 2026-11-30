@@ -4,6 +4,9 @@ set -euo pipefail
 image="${1:?Pass the image under test}"
 revision="${2:?Pass its source revision}"
 test "$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$revision"
+docker run --rm --network none --entrypoint python3 \
+  -e EXPECTED_VERSION="$(cat VERSION)-${revision:0:7}" "$image" \
+  -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
 
 export HEISENCAM_IMAGE="$image" HEISENCAM_PORT="${HEISENCAM_PORT:-8974}"
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-candidate-sample-$(date +%s)-$$}"
@@ -28,6 +31,10 @@ docker run --rm --network none --entrypoint python3 -v "$PWD/tools:/opt/frigate/
 docker run --rm --network none --entrypoint python3 \
   -v "$PWD/generate_api_auth_spec.py:/opt/frigate/generate_api_auth_spec.py:ro" \
   -v "$PWD/docs/static:/opt/frigate/docs/static:ro" "$image" /opt/frigate/generate_api_auth_spec.py --check
+docker run --rm --network none --entrypoint python3 -v "$PWD/examples/demo:/sample:ro" \
+  "$image" -m tools.quality_replay --config /sample/config.yml \
+  --manifest /sample/replay/manifest.json --root /sample --idle-scan 2 \
+  --baseline /sample/replay/baseline-cpu.json --output /tmp/replay.json
 
 cleanup() {
   "${compose[@]}" logs --tail 60 || true

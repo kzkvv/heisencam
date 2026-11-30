@@ -6,7 +6,7 @@ on:
     types: [published]
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: heisencam-release
 
 jobs:
   release:
@@ -65,24 +65,34 @@ jobs:
           echo "BASE=ghcr.io/$LOWERCASE_REPO" >> "$GITHUB_ENV"
           echo "BUILD_TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           echo "CLEAN_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify the tested candidate and release images
+        run: |
+          docker buildx imagetools inspect --raw "$BASE:sha-$GITHUB_SHA" |
+            jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort == ["amd64", "arm64"]'
+          for suffix in "" -standard-arm64 -tensorrt -tensorrt-jp6 -rk -rocm -synaptics; do
+            docker buildx imagetools inspect "$BASE:$BUILD_TAG$suffix" >/dev/null
+          done
+          docker run --rm --network none --entrypoint python3 \
+            -e EXPECTED_VERSION="$CLEAN_VERSION-$BUILD_TAG" -e EXPECTED_REVISION="$GITHUB_SHA" \
+            "$BASE:$BUILD_TAG" -c 'import os; from frigate.const import BUILD_REVISION; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION; assert BUILD_REVISION == os.environ["EXPECTED_REVISION"], BUILD_REVISION'
       - name: Tag and push release images
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION_TAG=${BASE}:${CLEAN_VERSION}
-          STABLE_TAG=${BASE}:stable
-          PULL_TAG=${BASE}:${BUILD_TAG}
-          docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${VERSION_TAG}
-          for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
-            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${VERSION_TAG}-${variant}
-          done
-
-          # stable tag
-          if [[ "$TAG_PRERELEASE" == false ]]; then
-            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${STABLE_TAG}
-            for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
-              docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${STABLE_TAG}-${variant}
+          copy_images() {
+            for suffix in "" -standard-arm64 -tensorrt -tensorrt-jp6 -rk -rocm -synaptics; do
+              docker run --rm -v "$HOME/.docker/config.json:/config.json" quay.io/skopeo/stable:latest \
+                copy --authfile /config.json --multi-arch all \
+                "docker://$BASE:$BUILD_TAG$suffix" "docker://$BASE:$1$suffix"
             done
+          }
+          copy_images "$CLEAN_VERSION"
+
+          if [[ "$TAG_PRERELEASE" == false ]]; then
+            latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+            if [[ "$latest" == "$GITHUB_REF_NAME" ]]; then
+              copy_images stable
+            fi
             if [[ "$IMAGES_READY" == false ]]; then
               marker="$RUNNER_TEMP/$READY_ASSET"
               printf '%s\n' "$CLEAN_VERSION" > "$marker"

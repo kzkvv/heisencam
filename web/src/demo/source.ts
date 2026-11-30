@@ -119,11 +119,20 @@ function filterEvents(events: SearchResult[], params: URLSearchParams) {
 }
 
 export async function installDemoSource() {
+  if (location.hash === "#sources") {
+    location.replace(new URL("sources/", baseUrl));
+    return;
+  }
+
   const response = await fetch(`${baseUrl}catalog.json`);
   if (!response.ok) throw new Error("Demo catalog unavailable");
   catalog = (await response.json()) as DemoCatalog;
 
   const cameras = catalog.cameras.map((camera) => camera.id);
+  const legacyCamera = location.hash.match(/^#camera\/(.+)$/)?.[1];
+  if (legacyCamera && cameras.includes(legacyCamera)) {
+    history.replaceState(history.state, "", `#${legacyCamera}`);
+  }
   const config = makeConfig(catalog.cameras);
   const start = Math.floor(Date.now() / 1000) - 90;
   const events: SearchResult[] = catalog.events.map(

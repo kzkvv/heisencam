@@ -216,7 +216,7 @@ class CameraWatchdog(threading.Thread):
         last_valid = self.latest_valid_segment_time
         if (
             last_valid > 0
-            and last_valid >= int(self.record_process_started_at)
+            and last_valid > int(self.record_process_started_at)
             and now - last_valid <= self.record_stale_threshold
         ):
             self._send_record_status("online", now)
@@ -225,6 +225,7 @@ class CameraWatchdog(threading.Thread):
 
     def _start_record_health(self, now: float) -> None:
         self.record_process_started_at = now
+        self.latest_valid_segment_time = 0
         if self._last_record_status == "online":
             self._send_record_status("offline", now)
 
@@ -232,7 +233,7 @@ class CameraWatchdog(threading.Thread):
         """Send offline status for each role of a restarted ffmpeg process."""
         for role in roles:
             if role == CameraRoleEnum.record:
-                self.record_process_started_at = now
+                self._start_record_health(now)
                 self._send_record_status("offline", now)
             else:
                 self.requestor.send_data(

@@ -494,8 +494,10 @@ async def event_ids(ids: str, request: Request):
             continue
 
     try:
-        events = Event.select().where(Event.id << ids).dicts().iterator()
-        return JSONResponse(list(events))
+        events = list(Event.select().where(Event.id << ids).dicts().iterator())
+        for event in events:
+            event.pop("plus_id", None)
+        return JSONResponse(events)
     except Exception:
         return JSONResponse(
             content=({"success": False, "message": "Events not found"}), status_code=400

@@ -645,7 +645,7 @@ class FrigateApp:
                     self.dispatcher,
                     self.profile_manager,
                     config_holder=self.config_holder,
-                    capture_workers=(
+                    capture_workers=lambda: (
                         self.camera_maintainer,
                         self.detected_frames_processor,
                         self.event_processor,

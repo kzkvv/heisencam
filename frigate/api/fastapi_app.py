@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+from collections.abc import Callable
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -76,7 +77,7 @@ def create_fastapi_app(
     profile_manager: ProfileManager | None = None,
     enforce_default_admin: bool = True,
     config_holder: ConfigHolder | None = None,
-    capture_workers: tuple = (),
+    capture_workers: Callable[[], tuple] | None = None,
 ):
     logger.info("Starting FastAPI app")
     app = FastAPI(

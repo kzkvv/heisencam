@@ -33,7 +33,7 @@ For a prerelease, put the full version in `VERSION` with an `aN`, `bN`, or `rcN`
 - **Keep capture running** with `HEISENCAM_CONFIG_ONLY_CAMERA_CONTROLS=true`. The file sets camera, motion, recording and detection enablement.
 - **Load on demand** with deferred views, gzip after ingress path substitution and a bounded worker pool for dashboard snapshots.
 
-Configuration keys, `FRIGATE_*` environment variables, MQTT topics, API routes and container storage paths remain compatible with existing installations. The default detector and any additional hardware dependencies depend on your configuration and chosen base image.
+Existing local configurations use the same common keys, `FRIGATE_*` environment variables, MQTT topics and storage paths. See the [upgrade guide](docs/docs/frigate/updating.md) for removed hosted-model API routes and model migration. The default detector and hardware dependencies depend on the configuration and image.
 
 [Browser demo](https://demo.heisen.cam/) · [Documentation](https://docs.heisen.cam/) · [Docker demo and camera credits](examples/demo/README.md) · [Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
 

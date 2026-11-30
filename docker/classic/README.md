@@ -40,7 +40,7 @@ the detector and its model as usual. Use a runnable backend on the Docker host.
 ```sh
 docker run --rm --network none --entrypoint python3 \
   -v "$PWD/replay:/replay" -v "$PWD/models:/models:ro" heisencam:$(cat VERSION) \
-  -u /opt/frigate/tools/quality_replay.py \
+  -u -m tools.quality_replay \
   --config /replay/config.yml --manifest /replay/manifest.json \
   --output /replay/results.json --idle-scan 2 --trace
 ```

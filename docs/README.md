@@ -28,7 +28,7 @@ From `docs/`, run `npm run snapshot` for a stable release. It reads the release 
 
 ## Test the browser demo with the documentation
 
-Build the documentation, then run these commands from the repository root.
+Build the documentation, then run these commands from a Git checkout. Packaging records the source commit in the demo and docs.
 
 ```sh
 npm --prefix web ci

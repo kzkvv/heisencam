@@ -358,6 +358,7 @@ FROM scratch AS rootfs
 WORKDIR /opt/frigate/
 COPY frigate frigate/
 COPY migrations migrations/
+COPY tools/quality_replay.py tools/
 COPY --from=web-build /work/dist/ web/
 
 # Frigate final container

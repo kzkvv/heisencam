@@ -1,9 +1,15 @@
 import os
 import re
 
+from frigate import version
+
 DOCS_URL = "https://docs.heisen.cam"
-BUILD_REVISION = os.getenv("HEISENCAM_REVISION", "development")
-BUILD_CHANNEL = os.getenv("HEISENCAM_CHANNEL", "development")
+BUILD_REVISION = os.getenv(
+    "HEISENCAM_REVISION", getattr(version, "REVISION", "development")
+)
+BUILD_CHANNEL = os.getenv(
+    "HEISENCAM_CHANNEL", getattr(version, "CHANNEL", "development")
+)
 
 INSTALL_DIR = "/opt/frigate"
 CONFIG_DIR = "/config"

@@ -56,12 +56,12 @@ function hardwareVariant(device: DeviceConfig): string {
 }
 
 export function needsLocalHardwareImage(device: DeviceConfig, image: string): boolean {
-  return hardwareVariant(device) !== "" && !hasReleaseHardwareImages(image);
+  return device.id !== "raspberry-pi" && hardwareVariant(device) !== "" && !hasReleaseHardwareImages(image);
 }
 
 function buildImage(device: DeviceConfig, releaseImage: string, releaseRef: string): string[] {
   const variant = hardwareVariant(device);
-  if (!variant || (device.id === "raspberry-pi" && hasReleaseHardwareImages(releaseImage))) {
+  if (!variant || device.id === "raspberry-pi") {
     return [`    image: ${releaseImage}`];
   }
   const image = resolveHardwareImage(releaseImage, variant);
@@ -183,7 +183,6 @@ function buildDeploy(device: DeviceConfig, input: GeneratorInput): string[] {
         "          devices:",
         "            - driver: nvidia",
         `              device_ids: [${ids}] # GPU device IDs`,
-        `              count: ${count} # GPU count`,
         "              capabilities: [gpu]",
       ];
     }

@@ -9,6 +9,7 @@ from typing import Any
 import cv2
 import numpy as np
 from peewee import DoesNotExist
+from scipy.optimize import linear_sum_assignment
 
 from frigate.config import DetectConfig, ModelConfig
 from frigate.const import (
@@ -618,17 +619,20 @@ def reduce_with_cached_detections(frame_shape, detections, cached_ids):
             return iou
         return 0.0
 
-    matches = [
-        (score, old_index, live_index)
-        for old_index, old in enumerate(cached)
-        for live_index, current in enumerate(live)
-        if (score := match_score(old, current)) > 0
-    ]
-    matched_cached, matched_live = set(), set()
-    for _, old_index, live_index in sorted(matches, key=lambda match: -match[0]):
-        if old_index not in matched_cached and live_index not in matched_live:
-            matched_cached.add(old_index)
-            matched_live.add(live_index)
+    if not cached or not live:
+        return live + cached
+
+    scores = np.array(
+        [[match_score(old, current) for current in live] for old in cached]
+    )
+    # One extra match outweighs the sum of all possible IoU differences.
+    weights = np.where(scores > 0, scores + min(len(live), len(cached)), 0)
+    old_matches, live_matches = linear_sum_assignment(weights, maximize=True)
+    matched_cached = {
+        old
+        for old, current in zip(old_matches, live_matches)
+        if scores[old, current] > 0
+    }
     return live + [
         item for index, item in enumerate(cached) if index not in matched_cached
     ]

@@ -35,6 +35,15 @@ export function ReleaseLink({ href, children }) {
   return <Link href={resolve(href)}>{children}</Link>;
 }
 
+export function ApiReferenceLink({ children }) {
+  const { path } = useDocsVersion();
+  return (
+    <Link to={`${path.replace(/\/$/, "")}/integrations/api/frigate-http-api/`}>
+      {children}
+    </Link>
+  );
+}
+
 export function ReleaseCodeBlock({ language, metastring, children }) {
   const resolve = useReleaseTemplate();
   return (

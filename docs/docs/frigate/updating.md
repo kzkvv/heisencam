@@ -17,7 +17,11 @@ Record your current image digest, configuration file, model selection and volume
 
 The archive build suppressed manual event deletion. On the current release, an administrator can delete events and their media even with capture controls locked. Assign review-only accounts to users who must preserve evidence and verify a separate backup before switching.
 
-Before updating, replace any hosted model IDs in `model.path` or detector-specific `model_path` settings with local file paths.
+Before updating, copy any cached hosted models from `/config/model_cache/<model-id>` to a mounted model directory. In `model.path` or detector-specific `model_path`, set the path the container can read.
+
+Copy the settings from the accompanying `<model-id>.json` into the global `model` section. Keep `width` and `height`. Map `inputShape`, `pixelFormat`, `inputDataType` and `type` to `input_tensor`, `input_pixel_format`, `input_dtype` and `model_type`, respectively. Keep the effective settings from the old recorder if the metadata omits a value. Use `nhwc` for RKNN. Copy `labelMap` and `attributes` into `labelmap` and `attributes_map`, retaining any existing per-label overrides. Check the detector and tracked labels on a sample recording before switching.
+
+Remove calls to `/api/plus/models`, `/api/events/{event_id}/plus` and `/api/events/{event_id}/false_positive` from clients. Event responses omit the submission ID, and the previous `is_submitted` filter no longer limits results.
 
 ## Updating with Docker
 

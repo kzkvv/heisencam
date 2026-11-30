@@ -122,17 +122,24 @@ def is_healthy():
     return "HeisenCam is running. Alive and healthy!"
 
 
-@router.get("/ready", dependencies=[Depends(allow_public())])
+@router.get(
+    "/ready",
+    dependencies=[Depends(allow_public())],
+    responses={503: {"description": "Capture workers are unavailable"}},
+)
 def readiness(request: Request) -> JSONResponse:
-    """Report readiness of the recorder, independent of individual cameras."""
+    """Report recorder readiness. Use the internal listener on port 5000 for
+    unauthenticated probes. The external listener on port 8971 requires authentication.
+    """
     config = request.app.frigate_config
-    workers = request.app.state.capture_workers
     headers = {"Cache-Control": "no-store"}
-    if (
-        config.safe_mode
-        or not workers
-        or any(not worker.is_alive() for worker in workers)
-    ):
+    get_workers = request.app.state.capture_workers
+    workers = get_workers() if not config.safe_mode and get_workers else ()
+    try:
+        ready = bool(workers) and all(worker.is_alive() for worker in workers)
+    except ValueError:
+        ready = False  # The watchdog closed a worker during the check.
+    if not ready:
         return JSONResponse(
             {"ready": False, "reason": "capture_unavailable"},
             status_code=503,

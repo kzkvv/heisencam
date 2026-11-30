@@ -2376,7 +2376,8 @@ paths:
       description: |-
         **Access:** Public — no authentication required.
 
-        Report readiness of the recorder, independent of individual cameras.
+        Report recorder readiness. Use the internal listener on port 5000 for
+        unauthenticated probes. The external listener on port 8971 requires authentication.
       operationId: readiness_ready_get
       responses:
         '200':
@@ -2384,6 +2385,8 @@ paths:
           content:
             application/json:
               schema: {}
+        '503':
+          description: Capture workers are unavailable
       security: []
       x-required-role: public
   /ready/cameras:

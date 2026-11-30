@@ -28,4 +28,60 @@ test.describe("Detectors and model Settings @high", () => {
     const text = await frigateApp.page.textContent("#pageRoot");
     expect(text).not.toContain("Detection model");
   });
+
+  test("changing detector type clears its previous model path", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    await frigateApp.installDefaults({
+      config: { detectors: { cpu: { model_path: "/models/custom.tflite" } } },
+    });
+    await frigateApp.goto("/settings?page=systemDetectorsAndModel");
+
+    await page.getByRole("combobox").filter({ hasText: /^CPU$/ }).click();
+    await page.getByRole("option", { name: "OpenVINO", exact: true }).click();
+
+    const request = page.waitForRequest(
+      (candidate) =>
+        candidate.method() === "PUT" &&
+        new URL(candidate.url()).pathname === "/api/config/set",
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      config_data: {
+        detectors: { cpu: { type: "openvino", model_path: null } },
+      },
+    });
+  });
+
+  test("renaming a detector carries its model path to the new ID", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    await frigateApp.installDefaults({
+      config: { detectors: { cpu: { model_path: "/models/custom.tflite" } } },
+    });
+    await frigateApp.goto("/settings?page=systemDetectorsAndModel");
+
+    await page
+      .getByRole("textbox")
+      .filter({ visible: true })
+      .first()
+      .fill("renamed");
+    await page.keyboard.press("Tab");
+    const request = page.waitForRequest(
+      (candidate) =>
+        candidate.method() === "PUT" &&
+        new URL(candidate.url()).pathname === "/api/config/set",
+    );
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    expect((await request).postDataJSON()).toMatchObject({
+      config_data: {
+        detectors: {
+          cpu: null,
+          renamed: { model_path: "/models/custom.tflite" },
+        },
+      },
+    });
+  });
 });

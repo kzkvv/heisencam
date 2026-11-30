@@ -10,8 +10,8 @@ from urllib.parse import quote
 from performance_smoke import check_api, fetch
 
 
-def decodes_video(container: str, ffmpeg: str, clip_path: str) -> bool:
-    """Decode one small video frame using the candidate's playback stack."""
+def decode_frame(container: str, ffmpeg: str, path: str) -> bytes | None:
+    """Decode one small frame using the candidate's FFmpeg."""
     try:
         result = subprocess.run(
             [
@@ -25,7 +25,7 @@ def decodes_video(container: str, ffmpeg: str, clip_path: str) -> bool:
                 "-rw_timeout",
                 "4000000",
                 "-i",
-                f"http://127.0.0.1:5000{clip_path}",
+                f"http://127.0.0.1:5000{path}",
                 "-map",
                 "0:v:0",
                 "-frames:v",
@@ -41,8 +41,29 @@ def decodes_video(container: str, ffmpeg: str, clip_path: str) -> bool:
             check=False,
         )
     except subprocess.TimeoutExpired:
-        return False
-    return result.returncode == 0 and len(result.stdout) == 256
+        return None
+    return (
+        result.stdout if result.returncode == 0 and len(result.stdout) == 256 else None
+    )
+
+
+def check_preview_pixels(cameras: list[str], container: str, ffmpeg: str) -> None:
+    paths = [
+        f"/api/{quote(camera, safe='')}/latest.webp?height=360" for camera in cameras
+    ]
+    original = {path: decode_frame(container, ffmpeg, path) for path in paths}
+    if any(frame is None for frame in original.values()):
+        raise RuntimeError("One or more camera previews did not decode")
+
+    deadline = time.monotonic() + 12
+    while original and time.monotonic() < deadline:
+        time.sleep(0.25)
+        for path, first in list(original.items()):
+            frame = decode_frame(container, ffmpeg, path)
+            if frame is not None and frame != first:
+                del original[path]
+    if original:
+        raise RuntimeError(f"Unchanged pixels in demo previews: {list(original)}")
 
 
 def wait_for_captures(base: str, cameras: list[str]) -> None:
@@ -85,7 +106,7 @@ def check_recordings(
                 clip_path = f"/vod/{camera}/start/{first}/end/{last}/index.m3u8"
                 try:
                     playlist = fetch(base, clip_path)[0]
-                    if b"#EXTINF:" in playlist and decodes_video(
+                    if b"#EXTINF:" in playlist and decode_frame(
                         container, ffmpeg, clip_path
                     ):
                         clip_ready = True
@@ -125,6 +146,7 @@ def main() -> None:
         raise ValueError(f"Expected six demo inputs. Found {len(cameras)}.")
     wait_for_captures(base, cameras)
     check_api(base, 3)
+    check_preview_pixels(cameras, args.container, args.ffmpeg)
     check_recordings(base, cameras, args.started, args.container, args.ffmpeg)
     print("Verified fresh frames, six recordings and a playable event")
 

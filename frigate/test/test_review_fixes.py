@@ -36,7 +36,7 @@ class TestReviewFixes(unittest.TestCase):
         request = SimpleNamespace(
             app=SimpleNamespace(
                 frigate_config=config,
-                state=SimpleNamespace(capture_workers=(worker,)),
+                state=SimpleNamespace(capture_workers=lambda: (worker,)),
                 detected_frames_processor=processor,
                 dispatcher=dispatcher,
             )
@@ -60,6 +60,11 @@ class TestReviewFixes(unittest.TestCase):
         self.assertEqual(status["sample"]["recording"], "offline")
         worker.is_alive.return_value = False
         self.assertEqual(readiness(request).status_code, 503)
+        worker.is_alive.side_effect = ValueError("process object is closed")
+        self.assertEqual(readiness(request).status_code, 503)
+        worker = Mock()
+        worker.is_alive.return_value = True
+        self.assertEqual(readiness(request).status_code, 200)
 
     def test_recording_health_requires_a_fresh_segment_from_this_process(self):
         publish = Mock()
@@ -68,12 +73,17 @@ class TestReviewFixes(unittest.TestCase):
             record_process_started_at=1000.5,
             record_stale_threshold=120,
             _send_record_status=publish,
+            _last_record_status="online",
         )
 
         CameraWatchdog._update_record_health(state, True, 1010.0)
         publish.assert_not_called()
 
         state.latest_valid_segment_time = 1000.0
+        CameraWatchdog._update_record_health(state, True, 1010.0)
+        publish.assert_not_called()
+
+        state.latest_valid_segment_time = 1001.0
         CameraWatchdog._update_record_health(state, True, 1010.0)
         publish.assert_called_once_with("online", 1010.0)
 
@@ -82,6 +92,9 @@ class TestReviewFixes(unittest.TestCase):
 
         CameraWatchdog._update_record_health(state, False, 1011.0)
         publish.assert_called_with("offline", 1011.0)
+
+        CameraWatchdog._start_record_health(state, 1011.5)
+        self.assertEqual(state.latest_valid_segment_time, 0)
 
     def test_corrupt_database_is_rejected_before_maintenance(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -114,6 +127,17 @@ class TestReviewFixes(unittest.TestCase):
         )
         self.assertEqual(result, [fresh, right])
         self.assertIs(result[1], right)
+
+    def test_assignment_replaces_both_matching_stationary_tracks(self):
+        region = (0, 0, 640, 640)
+        left = ("person", 0.94, (40, 40, 140, 140), 10000, 1.0, region)
+        right = ("person", 0.91, (90, 40, 190, 140), 10000, 1.0, region)
+        center = ("person", 0.78, (63, 40, 163, 140), 10000, 1.0, region)
+        outer = ("person", 0.77, (8, 40, 108, 140), 10000, 1.0, region)
+        result = reduce_with_cached_detections(
+            (1080, 1920), [left, right, center, outer], {id(left), id(right)}
+        )
+        self.assertEqual(result, [center, outer])
 
     def test_preview_limits_pixels_even_on_wide_cameras(self):
         frame = np.empty((480, 1920, 3), dtype=np.uint8)

@@ -365,14 +365,38 @@ export function buildDetectorModelUpdate(
       context,
     );
     const detectors = sanitizeSectionData(pendingDetectors, hiddenFields);
+    const savedDetectors: Record<
+      string,
+      { type: string; model_path?: string }
+    > = config.detectors ?? {};
+    for (const [name, detector] of Object.entries(detectors)) {
+      if (!isJsonObject(detector)) continue;
+      const saved = savedDetectors[name];
+      if (saved && saved.type !== detector.type) {
+        // Drop settings from the previous backend that the new form omits.
+        for (const field of Object.keys(saved)) {
+          if (!Object.prototype.hasOwnProperty.call(detector, field)) {
+            detector[field] = null;
+          }
+        }
+      } else if (
+        detector.model_path === saved?.model_path ||
+        detector.model_path == null
+      ) {
+        delete detector.model_path;
+      }
+    }
+
     // The server applies null entries as deletions in the same update.
-    const removed = Object.keys(config.detectors ?? {}).filter(
+    const removed = Object.keys(savedDetectors).filter(
       (name) => !Object.prototype.hasOwnProperty.call(detectors, name),
     );
-    payload.detectors = {
-      ...Object.fromEntries(removed.map((name) => [name, null])),
-      ...detectors,
-    };
+    payload.detectors = Object.keys(detectors).length
+      ? {
+          ...Object.fromEntries(removed.map((name) => [name, null])),
+          ...detectors,
+        }
+      : null;
   }
 
   if (pendingModel !== undefined) {
