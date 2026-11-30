@@ -4,11 +4,11 @@
 
 > **I saw who knocked**
 
-HeisenCam is a local network video recorder built on the [upstream 0.18.3 release](https://github.com/blakeblackshear/frigate/tree/v0.18.3). We bring the classic camera dashboard and single-click event playback to the current backend, alongside Review, History and Explore.
+HeisenCam is a local network video recorder with the classic camera dashboard, single-click event playback, and the Review, History and Explore views. It is based on the [upstream 0.18.3 release](https://github.com/blakeblackshear/frigate/tree/v0.18.3).
 
 Our name nods to Walter White's line in *Cornered*. Camera footage once helped our founder identify people leaving drug drops. We kept the camera's answer as our tagline. The graphite lens and its faceted blue reflection are original HeisenCam artwork. [Background on the scene at ACMI](https://www.acmi.net.au/stories-and-ideas/breaking-bad-i-am/)
 
-## Run the candidate
+## Run the Docker demo
 
 ```sh
 git clone --depth 1 --branch dev https://github.com/kzkvv/heisencam.git
@@ -16,7 +16,7 @@ cd heisencam/examples/demo
 docker compose up -d
 ```
 
-Open [the local dashboard](http://127.0.0.1:8972). The example replays six public traffic-camera samples from California and Calgary. Its recordings and database use separate Docker volumes. The candidate publishes AMD64 and ARM64 images to `ghcr.io/kzkvv/heisencam`. For repeatable deployment, use the tag `sha-<full candidate commit SHA>` or its OCI digest.
+Open [the local dashboard](http://127.0.0.1:8972). The demo replays six public traffic-camera samples from California and Calgary and stores its recordings and database in dedicated Docker volumes. AMD64 and ARM64 images are published to `ghcr.io/kzkvv/heisencam`. To pin an image, use `sha-<full commit SHA>` or the image digest.
 
 ## What changes
 
@@ -29,4 +29,4 @@ Configuration keys, `FRIGATE_*` environment variables, MQTT topics, API routes a
 
 [Browser demo](https://demo.heisen.cam/) · [Documentation](https://docs.heisen.cam/) · [Docker demo and camera credits](examples/demo/README.md) · [Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
 
-HeisenCam is an independent fork. Third-party copyright and trademark notices are included below. [MIT license](LICENSE) · [Upstream trademark policy](TRADEMARK.md)
+HeisenCam is an independent fork. [MIT license and copyright notice](LICENSE) · [Upstream trademark policy](TRADEMARK.md)

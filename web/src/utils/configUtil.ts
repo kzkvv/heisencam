@@ -351,6 +351,41 @@ export function sanitizeSectionData(
   return cleaned;
 }
 
+export function buildDetectorModelUpdate(
+  config: FrigateConfig,
+  pendingDetectors?: ConfigSectionData,
+  pendingModel?: ConfigSectionData,
+): JsonObject {
+  const payload: JsonObject = {};
+  const context = buildHiddenFieldContext(config, "global");
+
+  if (pendingDetectors !== undefined) {
+    const hiddenFields = resolveHiddenFieldEntries(
+      getSectionConfig("detectors", "global").hiddenFields,
+      context,
+    );
+    const detectors = sanitizeSectionData(pendingDetectors, hiddenFields);
+    // The server applies null entries as deletions in the same update.
+    const removed = Object.keys(config.detectors ?? {}).filter(
+      (name) => !Object.prototype.hasOwnProperty.call(detectors, name),
+    );
+    payload.detectors = {
+      ...Object.fromEntries(removed.map((name) => [name, null])),
+      ...detectors,
+    };
+  }
+
+  if (pendingModel !== undefined) {
+    const hiddenFields = resolveHiddenFieldEntries(
+      getSectionConfig("model", "global").hiddenFields,
+      context,
+    );
+    payload.model = sanitizeSectionData(pendingModel, hiddenFields);
+  }
+
+  return payload;
+}
+
 // ---------------------------------------------------------------------------
 // buildConfigDataForPath — convert dotted path to nested config_data payload
 // ---------------------------------------------------------------------------

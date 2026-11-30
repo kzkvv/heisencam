@@ -17,7 +17,7 @@ Record your current image digest, configuration file, model selection and volume
 
 The archive build suppressed manual event deletion. On the current release, an administrator can delete events and their media even with capture controls locked. Assign review-only accounts to users who must preserve evidence and verify a separate backup before switching.
 
-If your configuration uses a hosted model ID, replace it with a local model file before updating. Check both the global `model.path` and any detector-specific `model_path` overrides.
+Before updating, replace any hosted model IDs in `model.path` or detector-specific `model_path` settings with local file paths.
 
 ## Updating with Docker
 

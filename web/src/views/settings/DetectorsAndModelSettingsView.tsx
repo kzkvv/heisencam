@@ -30,12 +30,7 @@ import type {
 import type { ConfigSectionData } from "@/types/configForm";
 import { SettingsGroupCard } from "@/components/card/SettingsGroupCard";
 import { ConfigSectionTemplate } from "@/components/config-form/sections";
-import {
-  buildHiddenFieldContext,
-  getSectionConfig,
-  resolveHiddenFieldEntries,
-  sanitizeSectionData,
-} from "@/utils/configUtil";
+import { buildDetectorModelUpdate } from "@/utils/configUtil";
 
 const TYPE_MODEL_DEFAULTS: Record<string, ConfigSectionData> = {
   cpu: {
@@ -88,15 +83,6 @@ export default function DetectorsAndModelSettingsView({
   const { mutate: globalMutate } = useSWRConfig();
   const { addMessage, removeMessage } = useContext(StatusBarMessagesContext)!;
 
-  // track the saved config
-  const snapshot = useMemo(
-    () =>
-      config && {
-        detectors: config.detectors as ConfigSectionData,
-        model: config.model as ConfigSectionData,
-      },
-    [config],
-  );
   const [isSaving, setIsSaving] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [restartDialogOpen, setRestartDialogOpen] = useState(false);
@@ -113,31 +99,7 @@ export default function DetectorsAndModelSettingsView({
     hasValidationErrors: false,
   });
 
-  const detectorHiddenFields = useMemo(
-    () =>
-      resolveHiddenFieldEntries(
-        getSectionConfig("detectors", "global").hiddenFields,
-        buildHiddenFieldContext(config, "global"),
-      ),
-    [config],
-  );
-  const modelHiddenFields = useMemo(
-    () =>
-      resolveHiddenFieldEntries(
-        getSectionConfig("model", "global").hiddenFields,
-        buildHiddenFieldContext(config, "global"),
-      ),
-    [config],
-  );
-
-  const liveDetectors = useMemo(
-    () => childPending["detectors"] ?? snapshot?.detectors,
-    [childPending, snapshot],
-  );
-  const liveCustomModel = useMemo(
-    () => childPending["model"] ?? snapshot?.model,
-    [childPending, snapshot],
-  );
+  const liveDetectors = childPending.detectors ?? config?.detectors;
 
   const currentDetectorType = useMemo(() => {
     const values = Object.values(liveDetectors ?? {});
@@ -160,7 +122,7 @@ export default function DetectorsAndModelSettingsView({
 
     if (newType === "openvino") {
       const detectorsCurrent = (childPending.detectors ??
-        snapshot?.detectors ??
+        config?.detectors ??
         {}) as {
         [key: string]: { device?: string };
       };
@@ -216,46 +178,18 @@ export default function DetectorsAndModelSettingsView({
   }, [t]);
 
   const onSave = useCallback(async () => {
-    if (!snapshot) return;
-
-    // Strip computed/merged fields that the backend populates in /config
-    // responses but doesn't accept back on /config/set.
-    const sanitizedDetectors = sanitizeSectionData(
-      liveDetectors ?? {},
-      detectorHiddenFields,
-    );
-    const sanitizedCustomModel = sanitizeSectionData(
-      liveCustomModel ?? {},
-      modelHiddenFields,
-    );
-
-    const detectorKeysChanged =
-      JSON.stringify(Object.keys(liveDetectors ?? {}).sort()) !==
-      JSON.stringify(Object.keys(snapshot.detectors).sort());
+    if (!config) return;
 
     setIsSaving(true);
     onSectionSavingChange?.(true);
-    let preCleared = false;
     try {
-      // Pre-clear both `detectors` and `model` together when renaming
-      if (detectorKeysChanged) {
-        try {
-          await axios.put("config/set", {
-            requires_restart: 0,
-            config_data: { detectors: null, model: null },
-          });
-          preCleared = true;
-        } catch {
-          // best-effort cleanup
-        }
-      }
-
       await axios.put("config/set", {
         requires_restart: 0,
-        config_data: {
-          detectors: sanitizedDetectors,
-          model: sanitizedCustomModel,
-        },
+        config_data: buildDetectorModelUpdate(
+          config,
+          childPending.detectors,
+          childPending.model,
+        ),
       });
 
       await globalMutate("config");
@@ -293,36 +227,14 @@ export default function DetectorsAndModelSettingsView({
         t("detectorsAndModel.toast.saveError");
       toast.error(message, { position: "top-center" });
 
-      if (preCleared) {
-        try {
-          await axios.put("config/set", {
-            requires_restart: 0,
-            config_data: {
-              detectors: sanitizeSectionData(
-                snapshot.detectors,
-                detectorHiddenFields,
-              ),
-              model: sanitizeSectionData(snapshot.model, modelHiddenFields),
-            },
-          });
-        } catch {
-          // best-effort
-        }
-      }
-
-      // Re-sync the config cache to reflect whatever state the backend
-      // landed on after the failure (and any restore attempt).
       await globalMutate("config");
     } finally {
       setIsSaving(false);
       onSectionSavingChange?.(false);
     }
   }, [
-    snapshot,
-    liveDetectors,
-    liveCustomModel,
-    detectorHiddenFields,
-    modelHiddenFields,
+    config,
+    childPending,
     globalMutate,
     onSectionSavingChange,
     addMessage,
@@ -331,15 +243,11 @@ export default function DetectorsAndModelSettingsView({
   ]);
 
   const onUndo = useCallback(() => {
-    if (snapshot) {
-      onPendingDataChange?.("detectors", undefined, null);
-      onPendingDataChange?.("model", undefined, null);
-      // Force the embedded forms to re-mount so their internal dirty/baseline
-      // state is rebuilt from the current config — clearing pending alone
-      // doesn't reset BaseSection's internal tracking.
-      setResetKey((k) => k + 1);
-    }
-  }, [snapshot, onPendingDataChange]);
+    onPendingDataChange?.("detectors", undefined, null);
+    onPendingDataChange?.("model", undefined, null);
+    // Remount the forms to rebuild their saved values.
+    setResetKey((k) => k + 1);
+  }, [onPendingDataChange]);
 
   if (!config) {
     return <ActivityIndicator />;
