@@ -1,15 +1,14 @@
 import { spawnSync } from "node:child_process";
 import { copyFileSync, readFileSync } from "node:fs";
 
-const makefile = readFileSync(new URL("../../Makefile", import.meta.url), "utf8");
-const release = makefile.match(/^VERSION\s*=\s*(\d+\.\d+\.\d+)\s*$/m)?.[1];
-if (!release) {
-  throw new Error("Expected VERSION in the root Makefile.");
+const release = readFileSync(new URL("../../VERSION", import.meta.url), "utf8").trim();
+if (!/^\d{4}\.([1-9]|1[0-2])\.[1-9]\d*$/.test(release)) {
+  throw new Error("Expected a stable calendar version in the root VERSION file.");
 }
 
 const releases = JSON.parse(readFileSync(new URL("../releases.json", import.meta.url), "utf8"));
-if (!releases[release]?.branch || !releases[release]?.image) {
-  throw new Error(`Set the Git branch and Docker image for ${release} in releases.json before taking its snapshot.`);
+if (!releases[release]?.ref || !releases[release]?.image) {
+  throw new Error(`Set the Git ref and Docker image for ${release} in releases.json before taking its snapshot.`);
 }
 
 // Keep the release schema alongside the generated API pages in the snapshot.

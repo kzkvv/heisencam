@@ -5,10 +5,10 @@ title: Installation
 
 import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/components/Release";
 
-## HeisenCam candidate
+## HeisenCam Docker image
 
-Start with the <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}/examples/demo">HeisenCam Docker example</ReleaseLink>.
-The published candidate image supports AMD64 and ARM64. The platform-specific image matrix below is the upstream Frigate reference.
+Start with the [versioned Docker example](../guides/heisencam-demo.md#run-the-full-recorder).
+The published image supports AMD64 and ARM64.
 
 
 import ShmCalculator from '@site/src/components/ShmCalculator'
@@ -219,7 +219,7 @@ On Raspberry Pi OS **Trixie**, the Hailo driver is no longer shipped with the ke
    Download the installation script:
 
    <ReleaseCodeBlock language="bash">
-     {`wget https://raw.githubusercontent.com/kzkvv/heisencam/refs/heads/{branch}/docker/hailo8l/user_installation.sh`}
+     {`wget https://raw.githubusercontent.com/kzkvv/heisencam/{ref}/docker/hailo8l/user_installation.sh`}
    </ReleaseCodeBlock>
 
    Make it executable:
@@ -408,7 +408,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-The upstream Frigate image for Rockchip uses the tag `ghcr.io/blakeblackshear/frigate:stable-rk`. To include the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
+Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -450,7 +450,7 @@ Next, you should configure [hardware object detection](../configuration/object_d
 
 #### Setup
 
-The upstream Frigate image for Synaptics uses the tag `ghcr.io/blakeblackshear/frigate:stable-synaptics`. The <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> describes how to use a matching hardware image as a base.
+Use the Synaptics image <ReleaseImage variant="synaptics" />. For candidate builds, the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> describes how to use a matching hardware image as a base.
 
 Next, you need to grant docker permissions to access your hardware:
 
@@ -588,7 +588,7 @@ If you can't use Docker Compose, you can run the container with something simila
 ].join("\n")}
 </ReleaseCodeBlock>
 
-HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin `sha-<full commit SHA>` or the image digest to repeat a deployment. Hardware-specific tags such as `stable-tensorrt`, `stable-rocm` and `stable-rk` belong to the upstream Frigate image repository. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> to build HeisenCam against a matching upstream hardware image.
+HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin the release image tag or its digest to repeat a deployment. Calendar releases publish hardware-specific variants with suffixes such as `-tensorrt`, `-rocm` and `-rk`. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink> to build HeisenCam against a matching upstream hardware image.
 
 ## Home Assistant App
 
@@ -728,7 +728,7 @@ Because of above limitations, the installation has to be done from command line.
 
 **Installation**
 
-Run the following commands to install the HeisenCam candidate:
+Run these commands to install HeisenCam.
 
 <ReleaseCodeBlock language="shell">
 {[
@@ -795,7 +795,7 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
   "services:",
   "  frigate:",
   "    container_name: frigate",
-  "    image: {image}",
+  "    image: {image-standard-arm64}",
   "    restart: unless-stopped",
   "    shm_size: \"512mb\" # update for your cameras based on calculation above",
   "    volumes:",

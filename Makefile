@@ -1,8 +1,8 @@
 default_target: local
 
 COMMIT_HASH := $(shell git log -1 --pretty=format:"%h"|tail -1)
-VERSION = 0.18.3
-IMAGE_REPO ?= ghcr.io/blakeblackshear/frigate
+VERSION := $(shell cat VERSION)
+IMAGE_REPO ?= ghcr.io/kzkvv/heisencam
 GITHUB_REF_NAME ?= $(shell git rev-parse --abbrev-ref HEAD)
 BOARDS= #Initialized empty
 
@@ -27,12 +27,12 @@ debug: version
 		--tag frigate:latest \
 		--load
 
-amd64:
+amd64: version
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/amd64
 
-arm64:
+arm64: version
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/arm64
@@ -42,7 +42,7 @@ build: version amd64 arm64
 		--tag $(IMAGE_REPO):$(VERSION)-$(COMMIT_HASH) \
 		--platform linux/arm64/v8,linux/amd64
 
-push: push-boards
+push: version push-boards
 	docker buildx build --target=frigate --file docker/main/Dockerfile . \
 		--tag $(IMAGE_REPO):${GITHUB_REF_NAME}-$(COMMIT_HASH) \
 		--platform linux/arm64/v8,linux/amd64 \
@@ -58,4 +58,4 @@ run_tests: local
 	docker run --rm --workdir=/opt/frigate --entrypoint= frigate:latest \
 		python3 -u -m mypy --config-file frigate/mypy.ini frigate
 
-.PHONY: run_tests
+.PHONY: run_tests version

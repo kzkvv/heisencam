@@ -4,6 +4,7 @@ import type {
   VolumeMapping,
 } from "../config/types";
 import { hardwareMap } from "../config";
+import { resolveHardwareImage } from "@site/src/components/Release/image";
 
 // ---------------------------------------------------------------------------
 // Input type
@@ -52,7 +53,15 @@ function buildImage(device: DeviceConfig, releaseImage: string): string[] {
   if (tag === "stable") {
     return [`    image: ${releaseImage}`];
   }
-  return [`    image: ghcr.io/blakeblackshear/frigate:${tag} # Upstream hardware-specific image`];
+  const upstreamImage = `ghcr.io/blakeblackshear/frigate:${tag}`;
+  if (tag.startsWith("stable-")) {
+    const image = resolveHardwareImage(releaseImage, tag.slice("stable-".length));
+    if (image !== upstreamImage) {
+      // The default multi-architecture release already includes the Raspberry Pi build.
+      return [`    image: ${device.id === "raspberry-pi" ? releaseImage : image}`];
+    }
+  }
+  return [`    image: ${upstreamImage} # Upstream hardware-specific image`];
 }
 
 function buildDevices(

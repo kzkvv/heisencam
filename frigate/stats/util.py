@@ -3,6 +3,7 @@
 import asyncio
 import logging
 import os
+import re
 import shutil
 import time
 from json import JSONDecodeError
@@ -40,23 +41,71 @@ logger = logging.getLogger(__name__)
 HWACCEL_ERROR_COOLDOWN_SECONDS = 3600
 
 
+def _stable_release_version(release: Any) -> str | None:
+    if (
+        not isinstance(release, dict)
+        or release.get("draft")
+        or release.get("prerelease")
+    ):
+        return None
+    tag = release.get("tag_name")
+    if isinstance(tag, str) and re.fullmatch(
+        r"v[0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*", tag
+    ):
+        return tag[1:]
+    return None
+
+
+def _release_images_ready(release: dict[str, Any], version: str) -> bool:
+    marker = f"heisencam-images-ready-{version}.txt"
+    return any(
+        asset.get("name") == marker and asset.get("state") == "uploaded"
+        for asset in release.get("assets", [])
+    )
+
+
 def get_latest_version(config: FrigateConfig) -> str:
     if not config.telemetry.version_check:
         return "disabled"
 
+    releases_url = "https://api.github.com/repos/kzkvv/heisencam/releases"
+    best_version = "unknown"
+    best_key: tuple[int, ...] = ()
     try:
-        request = requests.get(
-            "https://api.github.com/repos/blakeblackshear/frigate/releases/latest",
-            timeout=10,
-        )
-        response = request.json()
-    except (RequestException, JSONDecodeError):
-        return "unknown"
+        latest = requests.get(f"{releases_url}/latest", timeout=10)
+        if not latest.ok and latest.status_code != 404:
+            return "unknown"
+        selected = latest.json() if latest.ok else {}
+        selected_version = _stable_release_version(selected)
+        if selected_version and _release_images_ready(selected, selected_version):
+            return selected_version
 
-    if request.ok and response and "tag_name" in response:
-        return str(response.get("tag_name").replace("v", ""))
-    else:
-        return "unknown"
+        ceiling = (
+            tuple(map(int, selected_version.split("."))) if selected_version else None
+        )
+        url = f"{releases_url}?per_page=100"
+        while url:
+            request = requests.get(url, timeout=10)
+            if not request.ok:
+                break
+            releases = request.json()
+            if not isinstance(releases, list):
+                break
+            for release in releases:
+                version = _stable_release_version(release)
+                if version is None:
+                    continue
+                key = tuple(map(int, version.split(".")))
+                if (
+                    key > best_key
+                    and (ceiling is None or key <= ceiling)
+                    and _release_images_ready(release, version)
+                ):
+                    best_version, best_key = version, key
+            url = request.links.get("next", {}).get("url")
+    except (RequestException, JSONDecodeError):
+        return best_version
+    return best_version
 
 
 def stats_init(

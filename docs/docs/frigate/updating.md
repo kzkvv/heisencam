@@ -7,7 +7,7 @@ import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/component
 
 # Updating HeisenCam
 
-The <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}">candidate branch</ReleaseLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
+The <ReleaseLink href="https://github.com/kzkvv/heisencam/tree/{branch}">source for this release</ReleaseLink> is based on upstream Frigate 0.18.3. Each verified build publishes images for AMD64 and ARM64. The [upstream release notes](https://github.com/blakeblackshear/frigate/releases/tag/v0.18.3) describe the underlying Frigate changes.
 
 ## Before you begin
 
@@ -26,11 +26,11 @@ Run these commands from the example Compose directory to use <ReleaseImage />.
 ].join("\n")}
 </ReleaseCodeBlock>
 
-Check the camera wall, open a recent recording and inspect detector activity in System. To pin a build, replace the image in the export command with `ghcr.io/kzkvv/heisencam:sha-<full commit SHA>` before running Compose. A custom deployment can use that image reference directly in the service's `image` setting.
+Check the camera wall, open a recent recording and inspect detector activity in System. Substitute an image digest to pin the exact build. A custom deployment can use the digest reference directly in the service's `image` setting.
 
 ## Home Assistant
 
-The [Frigate integration](../integrations/home-assistant.md) can connect to a HeisenCam server. Home Assistant's app store installs the upstream Frigate app and has its own update cycle. The Docker commands above update a separate HeisenCam server.
+The [Frigate integration](../integrations/home-assistant.md) can connect to a HeisenCam server. Home Assistant's app store installs the upstream Frigate app and has its own update cycle. The Docker commands above update a separate HeisenCam server. The integration's release notes link points to upstream Frigate. Find calendar release notes on the [HeisenCam releases page](https://github.com/kzkvv/heisencam/releases).
 
 ## Rolling back
 

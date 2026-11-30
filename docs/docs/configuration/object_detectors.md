@@ -3,6 +3,8 @@ id: object_detectors
 title: Object Detectors
 ---
 
+import { ReleaseImage } from "@site/src/components/Release";
+
 import CommunityBadge from '@site/src/components/CommunityBadge';
 import ConfigTabs from '@site/src/components/ConfigTabs';
 import TabItem from '@theme/TabItem';
@@ -314,7 +316,7 @@ Intel NPUs cannot be used under Home Assistant OS, which does not include the NP
 
 ## Apple Silicon detector
 
-The NPU in Apple Silicon can't be accessed from within a container, so the [Apple Silicon detector client](https://github.com/frigate-nvr/apple-silicon-detector) must first be setup. It is recommended to use the HeisenCam docker image with `-standard-arm64` suffix, for example `ghcr.io/blakeblackshear/frigate:stable-standard-arm64`.
+The NPU in Apple Silicon can't be accessed from within a container, so the [Apple Silicon detector client](https://github.com/frigate-nvr/apple-silicon-detector) must first be setup. It is recommended to use the HeisenCam docker image with `-standard-arm64` suffix, for example <ReleaseImage variant="standard-arm64" />.
 
 ### Setup {#setup-apple-silicon}
 
@@ -333,7 +335,7 @@ Note that the labelmap uses a subset of the complete COCO label set that has onl
 
 ### Setup {#setup-rocm}
 
-Support for AMD GPUs is provided using the [ONNX detector](#onnx). In order to utilize the AMD GPU for object detection use a frigate docker image with `-rocm` suffix, for example `ghcr.io/blakeblackshear/frigate:stable-rocm`.
+Support for AMD GPUs is provided using the [ONNX detector](#onnx). In order to utilize the AMD GPU for object detection use a frigate docker image with `-rocm` suffix, for example <ReleaseImage variant="rocm" />.
 
 ### Docker settings for GPU access
 
@@ -597,7 +599,7 @@ For detailed instructions on compiling models, refer to the [MemryX Compiler](ht
 
 ## NVidia TensorRT Detector
 
-Nvidia Jetson devices may be used for object detection using the TensorRT libraries. Due to the size of the additional libraries, this detector is only provided in images with the `-tensorrt-jp6` tag suffix, e.g. `ghcr.io/blakeblackshear/frigate:stable-tensorrt-jp6`. This detector is designed to work with Yolo models for object detection.
+Nvidia Jetson devices may be used for object detection using the TensorRT libraries. Due to the size of the additional libraries, this detector is only provided in images with the `-tensorrt-jp6` tag suffix, e.g. <ReleaseImage variant="tensorrt-jp6" />. This detector is designed to work with Yolo models for object detection.
 
 ### Generate Models
 

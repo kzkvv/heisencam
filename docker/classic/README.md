@@ -5,7 +5,7 @@ the frontend from this checkout. Set the build argument `FRIGATE_BASE` to a
 different upstream hardware image at the same Frigate version when appropriate.
 
 ```sh
-docker build -f docker/classic/Dockerfile -t heisencam:0.18.3 .
+docker build -f docker/classic/Dockerfile -t heisencam:$(cat VERSION) .
 ```
 
 Use Frigate's normal container mounts and configuration. For a development
@@ -16,7 +16,7 @@ authenticated port `8971` for deployments accessible from other machines.
 docker run -d --restart unless-stopped --name heisencam \
   --shm-size 1024m -p 127.0.0.1:8972:5000 \
   -v "$PWD/config:/config" -v "$PWD/models:/models:ro" \
-  -v "$PWD/media:/media/frigate" heisencam:0.18.3
+  -v "$PWD/media:/media/frigate" heisencam:$(cat VERSION)
 ```
 
 ## Measure detection quality on local recordings
@@ -39,7 +39,7 @@ the detector and its model as usual. Use a runnable backend on the Docker host.
 
 ```sh
 docker run --rm --network none --entrypoint python3 \
-  -v "$PWD/replay:/replay" -v "$PWD/models:/models:ro" heisencam:0.18.3 \
+  -v "$PWD/replay:/replay" -v "$PWD/models:/models:ro" heisencam:$(cat VERSION) \
   -u /opt/frigate/tools/quality_replay.py \
   --config /replay/config.yml --manifest /replay/manifest.json \
   --output /replay/results.json --idle-scan 2 --trace
@@ -122,7 +122,7 @@ With a matching local Classic image:
 ```sh
 docker run --rm --network none --entrypoint python3 \
   -v "$PWD/frigate/test/test_performance.py:/opt/frigate/frigate/test/test_performance.py:ro" \
-  heisencam:0.18.3-release \
+  heisencam:$(cat VERSION) \
   -m unittest frigate.test.test_performance frigate.test.test_detection_evidence
 ```
 

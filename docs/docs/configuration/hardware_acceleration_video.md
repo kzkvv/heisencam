@@ -200,30 +200,34 @@ Additional configuration is needed for the Docker container to be able to access
 
 #### Docker Compose - Nvidia GPU
 
-```yaml {5-12}
-services:
-  frigate:
-    ...
-    image: ghcr.io/blakeblackshear/frigate:stable-tensorrt
-    deploy:    # <------------- Add this section
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              device_ids: ['0'] # this is only needed when using multiple GPUs
-              count: 1 # number of GPUs
-              capabilities: [gpu]
-```
+<ReleaseCodeBlock language="yaml" metastring="{5-12}">
+{[
+  "services:",
+  "  frigate:",
+  "    ...",
+  "    image: {image-tensorrt}",
+  "    deploy:    # <------------- Add this section",
+  "      resources:",
+  "        reservations:",
+  "          devices:",
+  "            - driver: nvidia",
+  "              device_ids: ['0'] # this is only needed when using multiple GPUs",
+  "              count: 1 # number of GPUs",
+  "              capabilities: [gpu]",
+].join("\n")}
+</ReleaseCodeBlock>
 
 #### Docker Run CLI - Nvidia GPU
 
-```bash {4}
-docker run -d \
-  --name frigate \
-  ...
-  --gpus=all \
-  ghcr.io/blakeblackshear/frigate:stable-tensorrt
-```
+<ReleaseCodeBlock language="bash" metastring="{4}">
+{[
+  "docker run -d \\",
+  "  --name frigate \\",
+  "  ...",
+  "  --gpus=all \\",
+  "  {image-tensorrt}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### Setup Decoder
 
@@ -356,28 +360,32 @@ Or map in all the `/dev/video*` devices.
 
 ## NVIDIA Jetson
 
-A separate set of docker images is available for Jetson devices. They come with an `ffmpeg` build with codecs that use the Jetson's dedicated media engine. If your Jetson host is running Jetpack 6.0+ use the `stable-tensorrt-jp6` tagged image. Note that the Orin Nano has no video encoder, so frigate will use software encoding on this platform, but the image will still allow hardware decoding and tensorrt object detection.
+A separate set of docker images is available for Jetson devices. They come with an `ffmpeg` build with codecs that use the Jetson's dedicated media engine. If your Jetson host is running Jetpack 6.0+ use the Jetson image shown below. Note that the Orin Nano has no video encoder, so frigate will use software encoding on this platform, but the image will still allow hardware decoding and tensorrt object detection.
 
 You will need to use the image with the nvidia container runtime:
 
 ### Docker Run CLI - Jetson
 
-```bash {3}
-docker run -d \
-  ...
-  --runtime nvidia
-  ghcr.io/blakeblackshear/frigate:stable-tensorrt-jp6
-```
+<ReleaseCodeBlock language="bash" metastring="{3}">
+{[
+  "docker run -d \\",
+  "  ...",
+  "  --runtime nvidia",
+  "  {image-tensorrt-jp6}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### Docker Compose - Jetson
 
-```yaml {5}
-services:
-  frigate:
-    ...
-    image: ghcr.io/blakeblackshear/frigate:stable-tensorrt-jp6
-    runtime: nvidia   # Add this
-```
+<ReleaseCodeBlock language="yaml" metastring="{5}">
+{[
+  "services:",
+  "  frigate:",
+  "    ...",
+  "    image: {image-tensorrt-jp6}",
+  "    runtime: nvidia   # Add this",
+].join("\n")}
+</ReleaseCodeBlock>
 
 :::note
 
