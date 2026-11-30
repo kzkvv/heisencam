@@ -129,7 +129,7 @@ test.describe("Detectors and model Settings @high", () => {
     await frigateApp.goto("/settings?page=systemDetectorsAndModel");
 
     await expect(
-      page.getByRole("button", { name: "Remove detector" }),
+      page.getByRole("button", { name: "Remove", exact: true }),
     ).toBeDisabled();
     await expect(
       page.getByRole("textbox", { name: "Custom object detector model path" }),

@@ -248,11 +248,11 @@ export default function SearchView({
   // detail
 
   const [selectedId, setSelectedId] = useState<string>();
-  const [expandedId, setExpandedId] = useState<string | undefined>(() =>
+  const linkedDemoEvent =
     demoBuild && classic
-      ? (new URLSearchParams(window.location.search).get("event") ?? undefined)
-      : undefined,
-  );
+      ? (new URLSearchParams(location.search).get("event") ?? undefined)
+      : undefined;
+  const [expandedId, setExpandedId] = useState<string>();
   const [classicTab, setClassicTab, classicTabLoaded] =
     useUserPersistence<ClassicEventTab>("classicEventTab", "clip");
   const revealEvent = useCallback((panel: HTMLDivElement | null) => {
@@ -333,10 +333,11 @@ export default function SearchView({
 
   useEffect(() => {
     setSelectedObjects([]);
-    setExpandedId(undefined);
+    setExpandedId(linkedDemoEvent);
+    if (linkedDemoEvent) setClassicTab("clip");
     // unselect items when search term or filter changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, searchFilter]);
+  }, [searchTerm, searchFilter, linkedDemoEvent]);
 
   // confidence score
 
