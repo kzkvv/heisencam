@@ -6,9 +6,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
-import { LuExternalLink, LuFilter } from "react-icons/lu";
+import { LuExternalLink } from "react-icons/lu";
 import { toast } from "sonner";
 import axios from "axios";
 import useSWR from "swr";
@@ -22,60 +22,20 @@ import ActivityIndicator from "@/components/indicators/activity-indicator";
 import Heading from "@/components/ui/heading";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectTrigger,
-} from "@/components/ui/select";
 import type { FrigateConfig } from "@/types/frigateConfig";
 import type {
   SectionStatus,
   SettingsPageProps,
 } from "@/views/settings/SingleSectionPage";
 import type { ConfigSectionData } from "@/types/configForm";
-import {
-  SettingsGroupCard,
-  SplitCardRow,
-} from "@/components/card/SettingsGroupCard";
+import { SettingsGroupCard } from "@/components/card/SettingsGroupCard";
 import { ConfigSectionTemplate } from "@/components/config-form/sections";
-import { ConfigMessageBanner } from "@/components/config-form/ConfigMessageBanner";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   buildHiddenFieldContext,
   getSectionConfig,
   resolveHiddenFieldEntries,
   sanitizeSectionData,
 } from "@/utils/configUtil";
-
-type ModelTab = "plus" | "custom";
-
-type PageState = {
-  detectors: ConfigSectionData;
-  modelTab: ModelTab;
-  plusModelId: string | undefined;
-  customModel: ConfigSectionData;
-};
-
-type FrigatePlusModel = {
-  id: string;
-  type: string;
-  name: string;
-  isBaseModel: boolean;
-  supportedDetectors: string[];
-  trainDate: string;
-  baseModel: string;
-  width: number;
-  height: number;
-};
 
 const TYPE_MODEL_DEFAULTS: Record<string, ConfigSectionData> = {
   cpu: {
@@ -114,47 +74,6 @@ const STATUS_BAR_KEY = "detectors_and_model";
 
 const EMPTY_PENDING: Record<string, ConfigSectionData> = {};
 
-const deriveInitialState = (config: FrigateConfig): PageState => {
-  const plusModelId = config.model?.plus?.id;
-  const modelPath = config.model?.path;
-  const plusEnabled = Boolean(config.plus?.enabled);
-
-  // The reliable signal that a Plus model is currently active is the
-  // `model.plus.id` metadata
-  let modelTab: ModelTab;
-  if (plusModelId) {
-    modelTab = "plus";
-  } else if (typeof modelPath === "string" && modelPath.length > 0) {
-    modelTab = "custom";
-  } else if (plusEnabled) {
-    modelTab = "plus";
-  } else {
-    modelTab = "custom";
-  }
-  // Fallback: if Plus is not enabled, prefer Custom regardless of saved state
-  if (!plusEnabled && modelTab === "plus") {
-    modelTab = "custom";
-  }
-
-  const { plus: _plus, ...modelWithoutPlus } = (config.model ?? {}) as Record<
-    string,
-    unknown
-  >;
-  // If a Plus model is active, the resolved `model.path` is auto-derived from
-  // `plus.id` — drop it so the Custom tab starts clean and doesn't silently
-  // re-save the same Plus model when the user thinks they switched modes.
-  if (plusModelId) {
-    delete modelWithoutPlus.path;
-  }
-
-  return {
-    detectors: (config.detectors ?? {}) as ConfigSectionData,
-    modelTab,
-    plusModelId: plusModelId ?? undefined,
-    customModel: modelWithoutPlus as ConfigSectionData,
-  };
-};
-
 export default function DetectorsAndModelSettingsView({
   setUnsavedChanges,
   pendingDataBySection,
@@ -170,11 +89,14 @@ export default function DetectorsAndModelSettingsView({
   const { addMessage, removeMessage } = useContext(StatusBarMessagesContext)!;
 
   // track the saved config
-  const snapshot = useMemo<PageState | null>(
-    () => (config ? deriveInitialState(config) : null),
+  const snapshot = useMemo(
+    () =>
+      config && {
+        detectors: config.detectors as ConfigSectionData,
+        model: config.model as ConfigSectionData,
+      },
     [config],
   );
-  const [state, setState] = useState<PageState | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [resetKey, setResetKey] = useState(0);
   const [restartDialogOpen, setRestartDialogOpen] = useState(false);
@@ -190,37 +112,6 @@ export default function DetectorsAndModelSettingsView({
     isOverridden: false,
     hasValidationErrors: false,
   });
-
-  const [showBaseModels, setShowBaseModels] = useState(true);
-  const [showFineTunedModels, setShowFineTunedModels] = useState(true);
-
-  const plusEnabled = Boolean(config?.plus?.enabled);
-
-  const { data: availableModels = {}, isLoading: isLoadingModels } = useSWR<
-    Record<string, FrigatePlusModel>
-  >(plusEnabled ? "/plus/models" : null, {
-    fallbackData: {},
-    fetcher: async (url) => {
-      const res = await axios.get(url, { withCredentials: true });
-      return res.data.reduce(
-        (obj: Record<string, FrigatePlusModel>, model: FrigatePlusModel) => {
-          obj[model.id] = model;
-          return obj;
-        },
-        {},
-      );
-    },
-  });
-
-  const filteredModelEntries = useMemo(
-    () =>
-      Object.entries(availableModels || {}).filter(([, model]) =>
-        model.isBaseModel ? showBaseModels : showFineTunedModels,
-      ),
-    [availableModels, showBaseModels, showFineTunedModels],
-  );
-
-  const isFilterActive = !showBaseModels || !showFineTunedModels;
 
   const detectorHiddenFields = useMemo(
     () =>
@@ -244,7 +135,7 @@ export default function DetectorsAndModelSettingsView({
     [childPending, snapshot],
   );
   const liveCustomModel = useMemo(
-    () => childPending["model"] ?? snapshot?.customModel,
+    () => childPending["model"] ?? snapshot?.model,
     [childPending, snapshot],
   );
 
@@ -269,7 +160,7 @@ export default function DetectorsAndModelSettingsView({
 
     if (newType === "openvino") {
       const detectorsCurrent = (childPending.detectors ??
-        state?.detectors ??
+        snapshot?.detectors ??
         {}) as {
         [key: string]: { device?: string };
       };
@@ -287,26 +178,6 @@ export default function DetectorsAndModelSettingsView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentDetectorType]);
 
-  const isModelCompatible = useCallback(
-    (model: FrigatePlusModel) =>
-      currentDetectorType
-        ? model.supportedDetectors.includes(currentDetectorType)
-        : true,
-    [currentDetectorType],
-  );
-
-  const selectedPlusModel = state?.plusModelId
-    ? availableModels?.[state.plusModelId]
-    : undefined;
-
-  const plusMismatch =
-    state?.modelTab === "plus" &&
-    selectedPlusModel !== undefined &&
-    currentDetectorType !== undefined &&
-    !isModelCompatible(selectedPlusModel);
-
-  const plusModelMissing = state?.modelTab === "plus" && !state?.plusModelId;
-
   const handleDetectorStatusChange = useCallback(
     (status: SectionStatus) => {
       setDetectorStatus(status);
@@ -315,113 +186,15 @@ export default function DetectorsAndModelSettingsView({
     [onSectionStatusChange],
   );
 
-  // BaseSection drives `modelStatus` only when the Custom tab is mounted
   const handleModelStatusChange = useCallback(
-    (status: SectionStatus) => setModelStatus(status),
-    [],
-  );
-
-  // report the *combined* model-section status to the parent
-  useEffect(() => {
-    if (!state || !snapshot) return;
-    const tabChanged = state.modelTab !== snapshot.modelTab;
-    const plusIdChanged =
-      state.modelTab === "plus" && state.plusModelId !== snapshot.plusModelId;
-    const pageLevelDirty = tabChanged || plusIdChanged;
-    onSectionStatusChange?.("model", "global", {
-      hasChanges: modelStatus.hasChanges || pageLevelDirty,
-      isOverridden: modelStatus.isOverridden,
-      overrideSource: modelStatus.overrideSource,
-      hasValidationErrors: modelStatus.hasValidationErrors,
-    });
-  }, [state, snapshot, modelStatus, onSectionStatusChange]);
-
-  // Tab toggle and Plus-model selection are page-local UI, but Save All and the
-  // sidebar dot live on `pendingDataBySection["model"]` and section status from
-  // the parent. These handlers mirror Plus-tab changes into both so a Plus-only
-  // edit (no custom-form typing) is still dirty and survives navigation.
-  const handleModelTabChange = useCallback(
-    (newTab: ModelTab) => {
-      setState((prev) => (prev ? { ...prev, modelTab: newTab } : prev));
-      if (!snapshot) return;
-
-      if (newTab === "plus") {
-        if (state?.plusModelId) {
-          onPendingDataChange?.("model", undefined, {
-            path: `plus://${state.plusModelId}`,
-          } as ConfigSectionData);
-        } else {
-          // No Plus model selected — clear any stale pending so the save
-          // action is correctly disabled until the user picks one.
-          onPendingDataChange?.("model", undefined, null);
-        }
-      } else {
-        // Switching to Custom: if pending["model"] still holds a plus path
-        // from a previous Plus selection, swap it for the snapshot's custom
-        // model so Save All writes the correct payload. Don't overwrite
-        // genuine custom-form edits the user typed earlier.
-        const currentPath = (
-          pendingDataBySection?.["model"] as { path?: string } | undefined
-        )?.path;
-        if (
-          typeof currentPath === "string" &&
-          currentPath.startsWith("plus://")
-        ) {
-          onPendingDataChange?.(
-            "model",
-            undefined,
-            snapshot.customModel as ConfigSectionData,
-          );
-        }
-      }
+    (status: SectionStatus) => {
+      setModelStatus(status);
+      onSectionStatusChange?.("model", "global", status);
     },
-    [state?.plusModelId, snapshot, pendingDataBySection, onPendingDataChange],
+    [onSectionStatusChange],
   );
 
-  const handlePlusModelIdChange = useCallback(
-    (newId: string) => {
-      setState((prev) => (prev ? { ...prev, plusModelId: newId } : prev));
-      onPendingDataChange?.("model", undefined, {
-        path: `plus://${newId}`,
-      } as ConfigSectionData);
-    },
-    [onPendingDataChange],
-  );
-
-  useEffect(() => {
-    if (!config || state !== null) return;
-    const initial = deriveInitialState(config);
-
-    // Restore Plus-tab UI state from any prior pending edits the user made
-    // before navigating away. `pendingDataBySection["model"]` is the source of
-    // truth for Save All; infer modelTab/plusModelId from it so the UI lines up.
-    const pendingModel = pendingDataBySection?.["model"] as
-      | { path?: string }
-      | undefined;
-    const pendingPath = pendingModel?.path;
-    if (typeof pendingPath === "string" && pendingPath.startsWith("plus://")) {
-      setState({
-        ...initial,
-        modelTab: "plus",
-        plusModelId: pendingPath.slice("plus://".length) || undefined,
-      });
-    } else if (pendingModel && initial.modelTab === "plus") {
-      // There's a pending custom-model edit while the saved tab was Plus —
-      // means the user already switched to Custom before navigating away.
-      setState({ ...initial, modelTab: "custom" });
-    } else {
-      setState(initial);
-    }
-  }, [config, state, pendingDataBySection]);
-
-  const isDirty = useMemo(() => {
-    if (!state || !snapshot) return false;
-    if (state.modelTab !== snapshot.modelTab) return true;
-    if (state.plusModelId !== snapshot.plusModelId) return true;
-    if ("detectors" in childPending) return true;
-    if ("model" in childPending) return true;
-    return false;
-  }, [state, snapshot, childPending]);
+  const isDirty = "detectors" in childPending || "model" in childPending;
 
   useEffect(() => {
     if (isDirty) {
@@ -443,9 +216,7 @@ export default function DetectorsAndModelSettingsView({
   }, [t]);
 
   const onSave = useCallback(async () => {
-    if (!state || !snapshot) return;
-
-    const tabChanged = state.modelTab !== snapshot.modelTab;
+    if (!snapshot) return;
 
     // Strip computed/merged fields that the backend populates in /config
     // responses but doesn't accept back on /config/set.
@@ -458,11 +229,6 @@ export default function DetectorsAndModelSettingsView({
       modelHiddenFields,
     );
 
-    const modelPayload =
-      state.modelTab === "plus"
-        ? { path: `plus://${state.plusModelId}` }
-        : sanitizedCustomModel;
-
     const detectorKeysChanged =
       JSON.stringify(Object.keys(liveDetectors ?? {}).sort()) !==
       JSON.stringify(Object.keys(snapshot.detectors).sort());
@@ -472,7 +238,7 @@ export default function DetectorsAndModelSettingsView({
     let preCleared = false;
     try {
       // Pre-clear both `detectors` and `model` together when renaming
-      if (tabChanged || detectorKeysChanged) {
+      if (detectorKeysChanged) {
         try {
           await axios.put("config/set", {
             requires_restart: 0,
@@ -488,16 +254,15 @@ export default function DetectorsAndModelSettingsView({
         requires_restart: 0,
         config_data: {
           detectors: sanitizedDetectors,
-          model: modelPayload,
+          model: sanitizedCustomModel,
         },
       });
 
       await globalMutate("config");
       await globalMutate("config/raw_paths");
 
-      // `snapshot` is derived from `config` via useMemo, so the awaited mutate
-      // above has already refreshed it. Just clear the pending entries — that
-      // resets isDirty since state should now match snapshot.
+      // Clearing the pending entries resets the dirty indicator after the
+      // config refresh.
       onPendingDataChange?.("detectors", undefined, null);
       onPendingDataChange?.("model", undefined, null);
       setResetKey((k) => k + 1);
@@ -529,10 +294,6 @@ export default function DetectorsAndModelSettingsView({
       toast.error(message, { position: "top-center" });
 
       if (preCleared) {
-        const restoreModel =
-          snapshot.modelTab === "plus" && snapshot.plusModelId
-            ? { path: `plus://${snapshot.plusModelId}` }
-            : sanitizeSectionData(snapshot.customModel, modelHiddenFields);
         try {
           await axios.put("config/set", {
             requires_restart: 0,
@@ -541,7 +302,7 @@ export default function DetectorsAndModelSettingsView({
                 snapshot.detectors,
                 detectorHiddenFields,
               ),
-              model: restoreModel,
+              model: sanitizeSectionData(snapshot.model, modelHiddenFields),
             },
           });
         } catch {
@@ -557,7 +318,6 @@ export default function DetectorsAndModelSettingsView({
       onSectionSavingChange?.(false);
     }
   }, [
-    state,
     snapshot,
     liveDetectors,
     liveCustomModel,
@@ -572,7 +332,6 @@ export default function DetectorsAndModelSettingsView({
 
   const onUndo = useCallback(() => {
     if (snapshot) {
-      setState(snapshot);
       onPendingDataChange?.("detectors", undefined, null);
       onPendingDataChange?.("model", undefined, null);
       // Force the embedded forms to re-mount so their internal dirty/baseline
@@ -582,7 +341,7 @@ export default function DetectorsAndModelSettingsView({
     }
   }, [snapshot, onPendingDataChange]);
 
-  if (!config || !state) {
+  if (!config) {
     return <ActivityIndicator />;
   }
 
@@ -591,9 +350,7 @@ export default function DetectorsAndModelSettingsView({
     isSaving ||
     isSavingAll ||
     detectorStatus.hasValidationErrors ||
-    (state.modelTab === "custom" && modelStatus.hasValidationErrors) ||
-    plusMismatch ||
-    plusModelMissing;
+    modelStatus.hasValidationErrors;
 
   return (
     <div className="flex size-full flex-col md:pr-2">
@@ -639,229 +396,18 @@ export default function DetectorsAndModelSettingsView({
               onStatusChange={handleDetectorStatusChange}
             />
           </SettingsGroupCard>
-          {plusMismatch && selectedPlusModel && (
-            <ConfigMessageBanner
-              messages={[
-                {
-                  key: "plus-mismatch",
-                  messageKey: "detectorsAndModel.mismatch.warning",
-                  severity: "warning",
-                  condition: () => true,
-                  values: {
-                    model: selectedPlusModel.name,
-                    required: selectedPlusModel.supportedDetectors.join(", "),
-                  },
-                },
-              ]}
-            />
-          )}
           <SettingsGroupCard title={t("detectorsAndModel.cardTitles.model")}>
-            {plusEnabled ? (
-              <Tabs
-                value={state.modelTab}
-                onValueChange={(value) =>
-                  handleModelTabChange(value as ModelTab)
-                }
-              >
-                <TabsList className="mb-4">
-                  <TabsTrigger value="plus">
-                    {t("detectorsAndModel.tabs.plus")}
-                  </TabsTrigger>
-                  <TabsTrigger value="custom">
-                    {t("detectorsAndModel.tabs.custom")}
-                  </TabsTrigger>
-                </TabsList>
-
-                <TabsContent value="plus">
-                  <SplitCardRow
-                    label={t("frigatePlus.modelInfo.availableModels")}
-                    description={
-                      <Trans ns="views/settings">
-                        frigatePlus.modelInfo.modelSelect
-                      </Trans>
-                    }
-                    content={
-                      <div className="flex w-full items-center gap-2">
-                        <Select
-                          value={state.plusModelId}
-                          onValueChange={handlePlusModelIdChange}
-                        >
-                          <SelectTrigger className="w-full">
-                            {state.plusModelId &&
-                            availableModels?.[state.plusModelId]
-                              ? new Date(
-                                  availableModels[state.plusModelId].trainDate,
-                                ).toLocaleString() +
-                                " " +
-                                availableModels[state.plusModelId].baseModel +
-                                " (" +
-                                (availableModels[state.plusModelId].isBaseModel
-                                  ? t(
-                                      "frigatePlus.modelInfo.plusModelType.baseModel",
-                                    )
-                                  : t(
-                                      "frigatePlus.modelInfo.plusModelType.userModel",
-                                    )) +
-                                ") " +
-                                availableModels[state.plusModelId].name +
-                                " (" +
-                                availableModels[state.plusModelId].width +
-                                "x" +
-                                availableModels[state.plusModelId].height +
-                                ")"
-                              : isLoadingModels
-                                ? t(
-                                    "frigatePlus.modelInfo.loadingAvailableModels",
-                                  )
-                                : t(
-                                    "detectorsAndModel.plusModel.noModelSelected",
-                                  )}
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectGroup>
-                              {filteredModelEntries.length === 0 ? (
-                                <div className="px-4 py-3 text-center text-sm text-muted-foreground">
-                                  {t("frigatePlus.modelInfo.noModelsAvailable")}
-                                </div>
-                              ) : (
-                                filteredModelEntries.map(([id, model]) => (
-                                  <SelectItem
-                                    key={id}
-                                    className="cursor-pointer"
-                                    value={id}
-                                    disabled={!isModelCompatible(model)}
-                                  >
-                                    {new Date(model.trainDate).toLocaleString()}{" "}
-                                    <div>
-                                      {model.baseModel} {" ("}
-                                      {model.isBaseModel
-                                        ? t(
-                                            "frigatePlus.modelInfo.plusModelType.baseModel",
-                                          )
-                                        : t(
-                                            "frigatePlus.modelInfo.plusModelType.userModel",
-                                          )}
-                                      {")"}
-                                    </div>
-                                    <div>
-                                      {model.name} (
-                                      {model.width + "x" + model.height})
-                                    </div>
-                                    <div>
-                                      {t(
-                                        "frigatePlus.modelInfo.supportedDetectors",
-                                      )}
-                                      : {model.supportedDetectors.join(", ")}
-                                    </div>
-                                    {!isModelCompatible(model) && (
-                                      <div className="text-xs text-danger">
-                                        {t(
-                                          "detectorsAndModel.plusModel.requiresDetector",
-                                          {
-                                            detector:
-                                              model.supportedDetectors.join(
-                                                ", ",
-                                              ),
-                                          },
-                                        )}
-                                      </div>
-                                    )}
-                                    <div className="text-xs text-muted-foreground">
-                                      {id}
-                                    </div>
-                                  </SelectItem>
-                                ))
-                              )}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                        <Popover>
-                          <PopoverTrigger asChild>
-                            <button
-                              type="button"
-                              className="focus:outline-none"
-                              aria-label={t(
-                                "frigatePlus.modelInfo.filter.ariaLabel",
-                              )}
-                            >
-                              <LuFilter
-                                className={cn(
-                                  "size-4",
-                                  isFilterActive
-                                    ? "text-selected"
-                                    : "text-secondary-foreground",
-                                )}
-                              />
-                            </button>
-                          </PopoverTrigger>
-                          <PopoverContent align="end" className="w-56">
-                            <div className="space-y-3">
-                              <div className="text-sm text-primary-variant">
-                                {t("frigatePlus.modelInfo.filter.ariaLabel")}
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <Label
-                                  htmlFor="filterBaseModels"
-                                  className="cursor-pointer text-primary"
-                                >
-                                  {t("frigatePlus.modelInfo.filter.baseModels")}
-                                </Label>
-                                <Switch
-                                  id="filterBaseModels"
-                                  checked={showBaseModels}
-                                  onCheckedChange={setShowBaseModels}
-                                />
-                              </div>
-                              <div className="flex items-center justify-between">
-                                <Label
-                                  htmlFor="filterFineTunedModels"
-                                  className="cursor-pointer text-primary"
-                                >
-                                  {t(
-                                    "frigatePlus.modelInfo.filter.fineTunedModels",
-                                  )}
-                                </Label>
-                                <Switch
-                                  id="filterFineTunedModels"
-                                  checked={showFineTunedModels}
-                                  onCheckedChange={setShowFineTunedModels}
-                                />
-                              </div>
-                            </div>
-                          </PopoverContent>
-                        </Popover>
-                      </div>
-                    }
-                  />
-                </TabsContent>
-
-                <TabsContent value="custom">
-                  <ConfigSectionTemplate
-                    key={`model-${resetKey}`}
-                    sectionKey="model"
-                    level="global"
-                    showOverrideIndicator={false}
-                    showTitle={false}
-                    embedded
-                    pendingDataBySection={childPending}
-                    onPendingDataChange={onPendingDataChange}
-                    onStatusChange={handleModelStatusChange}
-                  />
-                </TabsContent>
-              </Tabs>
-            ) : (
-              <ConfigSectionTemplate
-                key={`model-${resetKey}`}
-                sectionKey="model"
-                level="global"
-                showOverrideIndicator={false}
-                showTitle={false}
-                embedded
-                pendingDataBySection={childPending}
-                onPendingDataChange={onPendingDataChange}
-                onStatusChange={handleModelStatusChange}
-              />
-            )}
+            <ConfigSectionTemplate
+              key={`model-${resetKey}`}
+              sectionKey="model"
+              level="global"
+              showOverrideIndicator={false}
+              showTitle={false}
+              embedded
+              pendingDataBySection={childPending}
+              onPendingDataChange={onPendingDataChange}
+              onStatusChange={handleModelStatusChange}
+            />
           </SettingsGroupCard>
         </div>
       </div>

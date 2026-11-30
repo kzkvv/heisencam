@@ -1,5 +1,3 @@
-import json
-import os
 import unittest
 from unittest.mock import patch
 
@@ -8,7 +6,6 @@ from pydantic import ValidationError
 from ruamel.yaml.constructor import DuplicateKeyError
 
 from frigate.config import BirdseyeModeEnum, FrigateConfig
-from frigate.const import MODEL_CACHE_DIR
 from frigate.detectors import DetectorTypeEnum
 from frigate.util.builtin import deep_merge
 from frigate.util.config import resolve_ffmpeg_path
@@ -33,35 +30,6 @@ class TestConfig(unittest.TestCase):
                 }
             },
         }
-
-        self.plus_model_info = {
-            "id": "e63b7345cc83a84ed79dedfc99c16616",
-            "name": "SSDLite Mobiledet",
-            "description": "Fine tuned model",
-            "trainDate": "2023-04-28T23:22:01.262Z",
-            "type": "ssd",
-            "supportedDetectors": ["cpu", "edgetpu"],
-            "width": 320,
-            "height": 320,
-            "inputShape": "nhwc",
-            "pixelFormat": "rgb",
-            "labelMap": {
-                "0": "amazon",
-                "1": "car",
-                "2": "cat",
-                "3": "deer",
-                "4": "dog",
-                "5": "face",
-                "6": "fedex",
-                "7": "license_plate",
-                "8": "package",
-                "9": "person",
-                "10": "ups",
-            },
-        }
-
-        if not os.path.exists(MODEL_CACHE_DIR) and not os.path.islink(MODEL_CACHE_DIR):
-            os.makedirs(MODEL_CACHE_DIR)
 
     def test_config_class(self):
         frigate_config = FrigateConfig(**self.minimal)
@@ -1031,37 +999,16 @@ class TestConfig(unittest.TestCase):
         frigate_config = FrigateConfig(**config)
         assert frigate_config.model.merged_labelmap[0] == "person"
 
-    def test_plus_labelmap(self):
-        with open(os.path.join(MODEL_CACHE_DIR, "test"), "w") as f:
-            json.dump(self.plus_model_info, f)
-        with open(os.path.join(MODEL_CACHE_DIR, "test.json"), "w") as f:
-            json.dump(self.plus_model_info, f)
-
-        config = {
-            "mqtt": {"host": "mqtt"},
-            "detectors": {"cpu": {"type": "cpu"}},
-            "model": {"path": "plus://test"},
-            "cameras": {
-                "back": {
-                    "ffmpeg": {
-                        "inputs": [
-                            {
-                                "path": "rtsp://10.0.0.1:554/video",
-                                "roles": ["detect"],
-                            },
-                        ]
-                    },
-                    "detect": {
-                        "height": 1080,
-                        "width": 1920,
-                        "fps": 5,
-                    },
-                }
-            },
-        }
-
-        frigate_config = FrigateConfig(**config)
-        assert frigate_config.model.merged_labelmap[0] == "amazon"
+    def test_hosted_model_rejected_for_global_and_detector_paths(self):
+        for config in (
+            {"model": {"path": "plus://test"}},
+            {"detectors": {"cpu": {"type": "cpu", "model_path": "plus://test"}}},
+        ):
+            with self.subTest(config=config):
+                with self.assertRaisesRegex(
+                    ValidationError, "Use a local model file path"
+                ):
+                    FrigateConfig(**{**self.minimal, **config})
 
     def test_fails_on_invalid_role(self):
         config = {

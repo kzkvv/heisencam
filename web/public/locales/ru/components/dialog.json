@@ -10,38 +10,6 @@
     "description": "Это перезагрузки перезагрузит HeisenCam."
   },
   "explore": {
-    "plus": {
-      "submitToPlus": {
-        "label": "Отправить в Frigate+",
-        "desc": "Объекты в местах, которых вы хотите избежать, не являются ложными срабатываниями. Отправка их как ложных срабатываний запутает модель."
-      },
-      "review": {
-        "true": {
-          "label": "Подтвердите метку для Frigate Plus",
-          "true_one": "Это {{label}}",
-          "true_few": "Это {{label}}",
-          "true_many": "Это {{label}}"
-        },
-        "false": {
-          "label": "Не подтверждать эту метку для Frigate Plus",
-          "false_one": "Это не {{label}}",
-          "false_few": "Это не {{label}}",
-          "false_many": "Это не {{label}}"
-        },
-        "state": {
-          "submitted": "Отправлено"
-        },
-        "question": {
-          "ask_an": "Это объект — <code>{{label}}</code> ?",
-          "label": "Подтвердить эту метку для Frigate Plus",
-          "ask_a": "Это объект — <code>{{label}}</code>?",
-          "ask_full": "Это объект — <code>{{untranslatedLabel}}</code> ({{translatedLabel}})?"
-        },
-        "toast": {
-          "error": "Не удалось подключиться к Frigate+. Пожалуйста, проверьте настройки сети и попробуйте еще раз."
-        }
-      }
-    },
     "video": {
       "viewInHistory": "Посмотреть в истории"
     }

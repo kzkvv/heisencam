@@ -525,16 +525,6 @@ export interface FrigateConfig {
     colormap: { [key: string]: [number, number, number] };
     attributes_map: { [key: string]: string[] };
     all_attributes: string[];
-    plus?: {
-      name: string;
-      id: string;
-      trainDate: string;
-      baseModel: string;
-      isBaseModel: boolean;
-      supportedDetectors: string[];
-      width: number;
-      height: number;
-    } | null;
   };
 
   motion: Record<string, unknown> | null;
@@ -573,10 +563,6 @@ export interface FrigateConfig {
     };
     mask: string[];
     track: string[];
-  };
-
-  plus: {
-    enabled: boolean;
   };
 
   proxy: {

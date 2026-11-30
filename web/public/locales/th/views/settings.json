@@ -104,7 +104,6 @@
     "classification": "การตั้งค่าการจำแนกประเภท - HeisenCam",
     "masksAndZones": "ตัวแก้ไขแมสและโซน - HeisenCam",
     "general": "การตั้งค่าทั่วไป - HeisenCam",
-    "frigatePlus": "การตั้งค่า Frigate+ - HeisenCam",
     "notifications": "การตั้งค่าการแจ้งเตือน - HeisenCam",
     "cameraManagement": "จัดการกล้อง - HeisenCam",
     "enrichments": "การตั้งค่าของเพิ่มเติม - HeisenCam",
@@ -114,7 +113,6 @@
   },
   "menu": {
     "notifications": "การแจ้งเตือน",
-    "frigateplus": "Frigate+",
     "cameras": "ตั้งค่ากล้อง",
     "users": "ผู้ใช้",
     "classification": "การจําแนกประเภท",
@@ -220,18 +218,6 @@
     },
     "objectMasks": {
       "point_other": "{{count}} จุด"
-    }
-  },
-  "frigatePlus": {
-    "title": "การตั้งค่า Frigate+",
-    "modelInfo": {
-      "cameras": "กล้อง"
-    },
-    "toast": {
-      "error": "ผิดพลาดในการบันทึกการกำหนดค่า: {{errorMessage}}"
-    },
-    "snapshotConfig": {
-      "documentation": "อ่านเอกสาร"
     }
   },
   "debug": {

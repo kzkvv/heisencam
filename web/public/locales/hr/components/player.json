@@ -1,9 +1,5 @@
 {
   "noRecordingsFoundForThisTime": "Nisu pronađene snimke za ovo vrijeme",
-  "submitFrigatePlus": {
-    "title": "Pošalji ovaj kadar u Frigate+?",
-    "submit": "Pošalji"
-  },
   "cameraDisabled": "Kamera je onemogućena",
   "stats": {
     "streamType": {
@@ -39,13 +35,5 @@
   "streamOffline": {
     "title": "Emitiranje nije dostupno",
     "desc": "Slike nisu primljene sa {{cameraName}} <code>detect</code> stream-a, provjeri logove"
-  },
-  "toast": {
-    "success": {
-      "submittedFrigatePlus": "Kadar je uspješno poslan u Frigate+"
-    },
-    "error": {
-      "submitFrigatePlusFailed": "Neuspješno slanje kadra u Frigate+"
-    }
   }
 }

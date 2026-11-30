@@ -2,7 +2,6 @@
 
 import asyncio
 import copy
-import json
 import logging
 import os
 import platform
@@ -11,7 +10,6 @@ import urllib
 from datetime import datetime, timedelta
 from functools import lru_cache, reduce
 from io import StringIO
-from pathlib import Path as FilePath
 from typing import Any
 
 import aiofiles
@@ -446,26 +444,9 @@ def config(request: Request):
             "webrtc": {"candidates": webrtc.get("candidates") or []},
         }
 
-    config["plus"] = {"enabled": request.app.frigate_config.plus_api.is_active()}
     config["model"]["colormap"] = config_obj.model.colormap
     config["model"]["all_attributes"] = config_obj.model.all_attributes
     config["model"]["non_logo_attributes"] = config_obj.model.non_logo_attributes
-
-    # Add model plus data if plus is enabled
-    if config["plus"]["enabled"]:
-        model_path = config.get("model", {}).get("path")
-        if model_path:
-            model_json_path = FilePath(model_path).with_suffix(".json")
-            try:
-                with open(model_json_path) as f:
-                    model_plus_data = json.load(f)
-                config["model"]["plus"] = model_plus_data
-            except FileNotFoundError:
-                config["model"]["plus"] = None
-            except json.JSONDecodeError:
-                config["model"]["plus"] = None
-        else:
-            config["model"]["plus"] = None
 
     # use merged labelamp
     for detector_config in config["detectors"].values():
@@ -1563,48 +1544,6 @@ def get_sub_labels(
 def get_audio_labels():
     labels = load_labels("/audio-labelmap.txt", prefill=521)
     return JSONResponse(content=labels)
-
-
-@router.get("/plus/models", dependencies=[Depends(allow_any_authenticated())])
-def plusModels(request: Request, filterByCurrentModelDetector: bool = False):
-    if not request.app.frigate_config.plus_api.is_active():
-        return JSONResponse(
-            content=({"success": False, "message": "Frigate+ is not enabled"}),
-            status_code=400,
-        )
-
-    models: dict[Any, Any] = request.app.frigate_config.plus_api.get_models()
-
-    if not models["list"]:
-        return JSONResponse(
-            content=({"success": False, "message": "No models found"}),
-            status_code=400,
-        )
-
-    modelList = models["list"]
-
-    # current model type
-    modelType = request.app.frigate_config.model.model_type
-
-    # current detectorType for comparing to supportedDetectors
-    detectorType = list(request.app.frigate_config.detectors.values())[0].type
-
-    validModels = []
-
-    for model in sorted(
-        filter(
-            lambda m: (
-                not filterByCurrentModelDetector
-                or (detectorType in m["supportedDetectors"] and modelType in m["type"])
-            ),
-            modelList,
-        ),
-        key=(lambda m: m["trainDate"]),
-        reverse=True,
-    ):
-        validModels.append(model)
-
-    return JSONResponse(content=validModels)
 
 
 @router.get(

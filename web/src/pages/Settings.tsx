@@ -125,9 +125,6 @@ const MasksAndZonesView = lazy(
 const UsersView = lazy(() => import("@/views/settings/UsersView"));
 const RolesView = lazy(() => import("@/views/settings/RolesView"));
 const ProfilesView = lazy(() => import("@/views/settings/ProfilesView"));
-const FrigatePlusSettingsView = lazy(
-  () => import("@/views/settings/FrigatePlusSettingsView"),
-);
 const MediaSyncSettingsView = lazy(
   () => import("@/views/settings/MediaSyncSettingsView"),
 );
@@ -206,7 +203,6 @@ const allSettingsViews = [
   "users",
   "roles",
   "notifications",
-  "frigateplus",
   "mediaSync",
   "regionGrid",
 ] as const;
@@ -468,10 +464,6 @@ const settingsGroups = [
   {
     label: "notifications",
     items: [{ key: "notifications", component: NotificationsSettingsPage }],
-  },
-  {
-    label: "frigateplus",
-    items: [{ key: "frigateplus", component: FrigatePlusSettingsView }],
   },
   {
     label: "maintenance",
@@ -985,7 +977,7 @@ export default function Settings() {
             : undefined;
 
         // Pre-clear conditions: detector keys differ from saved config (rename
-        // or add/remove), OR the model save flips between Plus and Custom modes
+        // or add/remove).
         let detectorKeysChanged = false;
         if (sanitizedDetectors && typeof sanitizedDetectors === "object") {
           const pendingKeySet = Object.keys(
@@ -995,18 +987,7 @@ export default function Settings() {
           detectorKeysChanged =
             JSON.stringify(pendingKeySet) !== JSON.stringify(savedKeySet);
         }
-        let modelTabChanged = false;
-        if (sanitizedModel && typeof sanitizedModel === "object") {
-          const newPath = (sanitizedModel as { path?: string }).path;
-          const oldPath = config.model?.path;
-          const newIsPlus =
-            typeof newPath === "string" && newPath.startsWith("plus://");
-          const oldIsPlus =
-            typeof oldPath === "string" && oldPath.startsWith("plus://");
-          modelTabChanged = newIsPlus !== oldIsPlus;
-        }
-
-        if (detectorKeysChanged || modelTabChanged) {
+        if (detectorKeysChanged) {
           try {
             await axios.put("config/set", {
               requires_restart: 0,

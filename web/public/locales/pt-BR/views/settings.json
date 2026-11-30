@@ -8,7 +8,6 @@
     "motionTuner": "Ajuste de Movimento - HeisenCam",
     "object": "Debug - HeisenCam",
     "general": "Configurações da interface - HeisenCam",
-    "frigatePlus": "Frigate+ Configurações- HeisenCam",
     "notifications": "Configurações de notificação - HeisenCam",
     "cameraManagement": "Gerenciar Câmeras - HeisenCam",
     "cameraReview": "Configurações de Revisão de Câmera - HeisenCam",
@@ -24,7 +23,6 @@
     "masksAndZones": "Máscaras / Zonas",
     "users": "Usuários",
     "notifications": "Notificações",
-    "frigateplus": "Frigate+",
     "motionTuner": "Ajuste de Movimento",
     "debug": "Depurar",
     "enrichments": "Enriquecimentos",
@@ -692,50 +690,6 @@
     "unsavedChanges": "Alterações de Notificações Não Salvas",
     "active": "Notificações Ativas",
     "suspended": "Notificações suspensas {{time}}"
-  },
-  "frigatePlus": {
-    "title": "Configurações do Frigate+",
-    "apiKey": {
-      "title": "Chave de API do Frigate+",
-      "validated": "A chave de API do Frigate+ detectada e validada",
-      "notValidated": "Chave de API do Frigate+ não detectada ou não validada",
-      "desc": "A chave de API do Frigate+ habilita a integração com o serviço do Frigate+.",
-      "plusLink": "Leia mais sobre o Frigate+"
-    },
-    "modelInfo": {
-      "plusModelType": {
-        "baseModel": "Modelo Base",
-        "userModel": "Ajuste Refinado"
-      },
-      "supportedDetectors": "Detectores Suportados",
-      "cameras": "Câmeras",
-      "loading": "Carregando informações do modelo…",
-      "error": "Falha ao carregar as informações do modelo",
-      "availableModels": "Modelos Disponíveis",
-      "loadingAvailableModels": "Carregando modelos disponíveis…",
-      "title": "Informação do Modelo",
-      "modelType": "Tipo de Modelo",
-      "trainDate": "Data do Treinamento",
-      "baseModel": "Modelo Base",
-      "modelSelect": "Os seus modelos disponíveis no Frigate+ podem ser selecionados aqui. Note que apenas modelos compatíveis com a sua configuração atual de detector podem ser selecionados."
-    },
-    "snapshotConfig": {
-      "title": "Configuração de Captura de Imagem",
-      "desc": "Envios ao Frigate+ requerem tanto a captura de imagem normais quanto a captura de imagem <code>clean_copy</code> estarem habilitadas na sua configuração.",
-      "documentation": "Leia a documentação",
-      "cleanCopyWarning": "Algumas câmeras estão com os snapshots desativados",
-      "table": {
-        "camera": "Câmera",
-        "snapshots": "Capturas de Imagem",
-        "cleanCopySnapshots": "Capturas de Imagem <code>clean_copy</code>"
-      }
-    },
-    "unsavedChanges": "Alterações de configurações do Frigate+ não salvas",
-    "restart_required": "Reinicialização necessária (modelo do Frigate+ foi alterado)",
-    "toast": {
-      "success": "As configurações do Frigate+ foram salvas. Reinicie o HeisenCam para aplicar as alterações.",
-      "error": "Falha ao salvar as alterações de configuração: {{errorMessage}}"
-    }
   },
   "triggers": {
     "documentTitle": "Gatilhos",

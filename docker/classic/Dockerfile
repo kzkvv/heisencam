@@ -28,7 +28,7 @@ COPY docker/main/rootfs/usr/local/nginx/conf/nginx.conf /usr/local/nginx/conf/ng
 COPY docker/main/rootfs/usr/local/go2rtc/create_config.py /usr/local/go2rtc/create_config.py
 COPY docker/main/rootfs/etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/frigate/run
 COPY docker/main/rootfs/etc/s6-overlay/s6-rc.d/frigate/finish /etc/s6-overlay/s6-rc.d/frigate/finish
-RUN rm -rf web
+RUN rm -rf web && rm -f frigate/plus.py frigate/__pycache__/plus.*.pyc
 ENV PYTHONPATH=/opt/frigate
 COPY --from=web-build /work/dist/ web/
 HEALTHCHECK --start-period=120s --start-interval=5s --interval=15s --timeout=5s --retries=3 \

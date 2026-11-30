@@ -1,16 +1,12 @@
 import hashlib
-import json
 import logging
 import os
 from enum import Enum
-from typing import Any
 
-import requests
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.fields import PrivateAttr
 
-from frigate.const import DEFAULT_ATTRIBUTE_LABEL_MAP, MODEL_CACHE_DIR
-from frigate.plus import PlusApi
+from frigate.const import DEFAULT_ATTRIBUTE_LABEL_MAP
 from frigate.util.builtin import generate_color_palette, load_labels
 
 logger = logging.getLogger(__name__)
@@ -48,7 +44,7 @@ class ModelConfig(BaseModel):
     path: str | None = Field(
         None,
         title="Custom object detector model path",
-        description="Path to a custom detection model file (or plus://<model_id> for Frigate+ models).",
+        description="Path to a local custom detection model file.",
     )
     labelmap_path: str | None = Field(
         None,
@@ -145,70 +141,14 @@ class ModelConfig(BaseModel):
             unique_attributes - set(self.non_logo_attributes)
         )
 
-    def check_and_load_plus_model(
-        self, plus_api: PlusApi, detector: str = None
-    ) -> None:
-        if not self.path or not self.path.startswith("plus://"):
-            return
-
-        # ensure that model cache dir exists
-        os.makedirs(MODEL_CACHE_DIR, exist_ok=True)
-
-        model_id = self.path[7:]
-        self.path = os.path.join(MODEL_CACHE_DIR, model_id)
-        model_info_path = f"{self.path}.json"
-
-        # download the model if it doesn't exist
-        if not os.path.isfile(self.path):
-            download_url = plus_api.get_model_download_url(model_id)
-            r = requests.get(download_url)
-            with open(self.path, "wb") as f:
-                f.write(r.content)
-
-        # download the model info if it doesn't exist
-        if not os.path.isfile(model_info_path):
-            model_info = plus_api.get_model_info(model_id)
-            with open(model_info_path, "w") as f:
-                json.dump(model_info, f)
-        else:
-            with open(model_info_path) as f:
-                model_info: dict[str, Any] = json.load(f)
-
-        if detector and detector not in model_info["supportedDetectors"]:
-            raise ValueError(f"Model does not support detector type of {detector}")
-
-        self.width = model_info["width"]
-        self.height = model_info["height"]
-        self.input_tensor = InputTensorEnum(model_info["inputShape"])
-        self.input_pixel_format = PixelFormatEnum(model_info["pixelFormat"])
-        self.model_type = ModelTypeEnum(model_info["type"])
-
-        if model_info.get("inputDataType"):
-            self.input_dtype = InputDTypeEnum(model_info["inputDataType"])
-
-        # RKNN always uses NHWC
-        if detector == "rknn":
-            self.input_tensor = InputTensorEnum.nhwc
-
-        # generate list of attribute labels
-        self.attributes_map = {
-            **model_info.get("attributes", DEFAULT_ATTRIBUTE_LABEL_MAP),
-            **self.attributes_map,
-        }
-        unique_attributes = set()
-
-        for attributes in self.attributes_map.values():
-            unique_attributes.update(attributes)
-
-        self._all_attributes = list(unique_attributes)
-        self._all_attribute_logos = list(
-            unique_attributes - set(["face", "license_plate"])
-        )
-
-        self._merged_labelmap = {
-            **{int(key): val for key, val in model_info["labelMap"].items()},
-            **self.labelmap,
-        }
+    @field_validator("path")
+    @classmethod
+    def reject_legacy_hosted_model(cls, path: str | None) -> str | None:
+        if path is not None and path.startswith("plus://"):
+            raise ValueError(
+                "Hosted model IDs are unsupported. Use a local model file path."
+            )
+        return path
 
     def compute_model_hash(self) -> None:
         if not self.path or not os.path.exists(self.path):

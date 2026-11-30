@@ -10,38 +10,6 @@
     "description": "HeisenCam s'arrêtera momentanément pour redémarrer."
   },
   "explore": {
-    "plus": {
-      "submitToPlus": {
-        "label": "Soumettre à Frigate+",
-        "desc": "Les objets situés dans des zones à ignorer ne doivent pas être signalés comme de faux positifs, car cela nuirait à la précision du modèle."
-      },
-      "review": {
-        "true": {
-          "label": "Confirmez cette étiquette pour Frigate Plus",
-          "true_one": "C'est un {{label}}",
-          "true_many": "Ce sont des {{label}}",
-          "true_other": "Ce sont des {{label}}"
-        },
-        "false": {
-          "false_one": "Ceci n'est pas un {{label}}",
-          "false_many": "Ceux-ci ne sont pas des {{label}}",
-          "false_other": "Ceux-ci ne sont pas des {{label}}",
-          "label": "Ne pas confirmer cette étiquette pour Frigate Plus"
-        },
-        "state": {
-          "submitted": "Soumis"
-        },
-        "question": {
-          "label": "Confirmez cette étiquette pour Frigate+.",
-          "ask_an": "Cet objet est-il un(e) <code>{{label}}</code> ?",
-          "ask_a": "Cet objet est-il un(e) <code>{{label}}</code> ?",
-          "ask_full": "Cet objet est-il un(e) <code>{{translatedLabel}}</code>  ?"
-        },
-        "toast": {
-          "error": "Impossible d'envoyer à Frigate+. Merci de vérifier votre réseau puis de réessayer."
-        }
-      }
-    },
     "video": {
       "viewInHistory": "Afficher dans la chronologie"
     }

@@ -89,7 +89,6 @@ def require_admin_by_default():
         "/nvinfo",
         "/labels",
         "/sub_labels",
-        "/plus/models",
         "/recognized_license_plates",
         "/classification/attributes",
         "/timeline",

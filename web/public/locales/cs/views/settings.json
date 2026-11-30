@@ -9,54 +9,9 @@
     "motionTuner": "Ladění detekce pohybu - HeisenCam",
     "object": "Ladění - HeisenCam",
     "general": "Nastavení rozhraní - HeisenCam",
-    "frigatePlus": "Frigate+ nastavení - HeisenCam",
     "enrichments": "Nastavení obohacení - HeisenCam",
     "cameraManagement": "Správa kamer - HeisenCam",
     "cameraReview": "Nastavení kontroly kamery - HeisenCam"
-  },
-  "frigatePlus": {
-    "toast": {
-      "error": "Chyba při ukládání změn konfigurace: {{errorMessage}}",
-      "success": "Nastavení Frigate+ byla uložena. Restartujte Frigate+ pro aplikování změn."
-    },
-    "modelInfo": {
-      "cameras": "Kamery",
-      "modelSelect": "Zde můžete vybrat dostupné modely ze služby Frigate+. Upozorňujeme, že lze zvolit pouze modely kompatibilní s aktuální konfigurací detektoru.",
-      "loadingAvailableModels": "Načítám dostupné modely…",
-      "plusModelType": {
-        "baseModel": "Základní Model",
-        "userModel": "Doladěno"
-      },
-      "loading": "Načítám informace o modelu…",
-      "error": "Chyba načítání informací o modelu",
-      "availableModels": "Dostupné Moduly",
-      "supportedDetectors": "Podporované Detektory",
-      "title": "Informace o Modelu",
-      "modelType": "Typ Modelu",
-      "trainDate": "Datum Tréninku",
-      "baseModel": "Základní Model"
-    },
-    "snapshotConfig": {
-      "documentation": "Přečtěte si dokumentaci",
-      "desc": "Odesílání do Frigate+ vyžaduje, aby byly ve vaší konfiguraci povoleny jak běžné snímky, tak snímky typu <code>clean_copy</code>.",
-      "title": "Nastavení Snímku",
-      "table": {
-        "cleanCopySnapshots": "<code>clean_copy</code> Snímky",
-        "snapshots": "Snímky",
-        "camera": "Kamera"
-      },
-      "cleanCopyWarning": "Některé kamery mají povolené snímky, ale volba <code>clean_copy</code> je zakázaná. Pro možnost odesílání snímků z těchto kamer do služby Frigate+ je nutné tuto volbu povolit v konfiguraci snímků."
-    },
-    "apiKey": {
-      "notValidated": "API klíč Frigate+ nebyl rozpoznán nebo nebyl ověřen",
-      "plusLink": "Přečtěte si více o Frigate+",
-      "validated": "API klíč Frigate+ byl rozpoznán a ověřen",
-      "desc": "API klíč Frigate+ umožňuje integraci se službou Frigate+.",
-      "title": "Frigate+ API Klíč"
-    },
-    "unsavedChanges": "Neuložené změny nastavení Frigate+",
-    "title": "Nastavení Frigate+",
-    "restart_required": "Vyžadován restart (model Frigate+ změněn)"
   },
   "classification": {
     "unsavedChanges": "Neuložené změny nastavení klasifikací",
@@ -304,7 +259,6 @@
     "debug": "Ladění",
     "users": "Uživatelé",
     "notifications": "Notifikace",
-    "frigateplus": "Frigate+",
     "enrichments": "Obohacení",
     "triggers": "Spouštěče",
     "cameraManagement": "Správa",

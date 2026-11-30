@@ -38,6 +38,8 @@ const SEARCH_FILTER_ARRAY_KEYS = [
   "zones",
 ];
 
+const RETIRED_SEARCH_FILTERS = ["is_submitted"];
+
 export default function Explore({ classic = false }: { classic?: boolean }) {
   // search field handler
 
@@ -74,7 +76,10 @@ export default function Explore({ classic = false }: { classic?: boolean }) {
   const [search, setSearch] = useState("");
 
   const [searchFilter, setSearchFilter, searchSearchParams] =
-    useApiFilterArgs<SearchFilter>(SEARCH_FILTER_ARRAY_KEYS);
+    useApiFilterArgs<SearchFilter>(
+      SEARCH_FILTER_ARRAY_KEYS,
+      RETIRED_SEARCH_FILTERS,
+    );
 
   const searchTerm = useMemo(
     () => searchSearchParams?.["query"] || "",
@@ -139,7 +144,6 @@ export default function Explore({ classic = false }: { classic?: boolean }) {
           min_speed: searchSearchParams["min_speed"],
           max_speed: searchSearchParams["max_speed"],
           has_snapshot: searchSearchParams["has_snapshot"],
-          is_submitted: searchSearchParams["is_submitted"],
           has_clip: searchSearchParams["has_clip"],
           event_id: searchSearchParams["event_id"],
           sort: searchSearchParams["sort"],
@@ -176,7 +180,6 @@ export default function Explore({ classic = false }: { classic?: boolean }) {
         min_speed: searchSearchParams["min_speed"],
         max_speed: searchSearchParams["max_speed"],
         has_snapshot: searchSearchParams["has_snapshot"],
-        is_submitted: searchSearchParams["is_submitted"],
         has_clip: searchSearchParams["has_clip"],
         event_id: searchSearchParams["event_id"],
         sort: searchSearchParams["sort"],

@@ -12,7 +12,6 @@
     "appearance": "Appearance - HeisenCam",
     "globalConfig": "Global Configuration - HeisenCam",
     "cameraConfig": "Camera Configuration - HeisenCam",
-    "frigatePlus": "Frigate+ Settings - HeisenCam",
     "detectorsAndModel": "Detectors and model - HeisenCam",
     "notifications": "Notification Settings - HeisenCam",
     "maintenance": "Maintenance - HeisenCam",
@@ -123,7 +122,6 @@
     "notifications": "Notifications",
     "triggers": "Triggers",
     "debug": "Debug",
-    "frigateplus": "Frigate+",
     "maintenance": "Maintenance",
     "mediaSync": "Media sync",
     "regionGrid": "Region grid"
@@ -1219,81 +1217,12 @@
       }
     }
   },
-  "frigatePlus": {
-    "title": "Frigate+ Settings",
-    "description": "Frigate+ is an external subscription service that provides access to additional features and capabilities for your HeisenCam instance, including the ability to use custom object detection models trained on your own data. You can manage your Frigate+ model settings here.",
-    "cardTitles": {
-      "api": "API",
-      "currentModel": "Current Model",
-      "otherModels": "Other Models",
-      "configuration": "Configuration"
-    },
-    "apiKey": {
-      "title": "Frigate+ API Key",
-      "validated": "Frigate+ API key is detected and validated",
-      "notValidated": "Frigate+ API key is not detected or not validated",
-      "desc": "The Frigate+ API key enables integration with the Frigate+ service.",
-      "plusLink": "Read more about Frigate+"
-    },
-    "snapshotConfig": {
-      "title": "Snapshot Configuration",
-      "desc": "Submitting to Frigate+ requires snapshots to be enabled in your config.",
-      "cleanCopyWarning": "Some cameras have snapshots disabled",
-      "table": {
-        "camera": "Camera",
-        "snapshots": "Snapshots"
-      }
-    },
-    "modelInfo": {
-      "title": "Model Information",
-      "modelType": "Model Type",
-      "trainDate": "Train Date",
-      "baseModel": "Base Model",
-      "plusModelType": {
-        "baseModel": "Base Model",
-        "userModel": "Fine-Tuned"
-      },
-      "supportedDetectors": "Supported Detectors",
-      "cameras": "Cameras",
-      "loading": "Loading model information…",
-      "error": "Failed to load model information",
-      "noModelLoaded": "No Frigate+ model is currently loaded.",
-      "availableModels": "Available Frigate+ models",
-      "loadingAvailableModels": "Loading available models…",
-      "selectModel": "Select a model",
-      "noModelsAvailable": "No models available",
-      "filter": {
-        "ariaLabel": "Filter models by type",
-        "baseModels": "Base Models",
-        "fineTunedModels": "Fine-tuned Models"
-      },
-      "modelSelect": "Your available models on Frigate+ can be selected here. Note that only models compatible with your current detector configuration can be selected."
-    },
-    "changeInDetectorsAndModel": "Change model",
-    "unsavedChanges": "Unsaved Frigate+ settings changes",
-    "restart_required": "Restart required (Frigate+ model changed)",
-    "toast": {
-      "success": "Frigate+ settings have been saved. Restart HeisenCam to apply changes.",
-      "error": "Failed to save config changes: {{errorMessage}}"
-    }
-  },
   "detectorsAndModel": {
     "title": "Detectors and model",
     "description": "Configure the detector backend that runs object detection and the model it uses. Changes are saved together so the detector and model stay in sync.",
     "cardTitles": {
       "detector": "Detector Hardware",
       "model": "Detection Model"
-    },
-    "tabs": {
-      "plus": "Frigate+",
-      "custom": "Custom Model"
-    },
-    "mismatch": {
-      "warning": "The current Frigate+ model \"{{model}}\" requires the {{required}} detector. Pick a compatible model below or switch to Custom Model before saving."
-    },
-    "plusModel": {
-      "requiresDetector": "Requires: {{detector}}",
-      "noModelSelected": "Select a Frigate+ model"
     },
     "toast": {
       "saveSuccess": "Detectors and model settings saved. Restart HeisenCam to apply changes.",

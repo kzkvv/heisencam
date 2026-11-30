@@ -12,7 +12,6 @@ from pydantic import (
     ConfigDict,
     Field,
     TypeAdapter,
-    ValidationInfo,
     field_validator,
     model_validator,
 )
@@ -21,7 +20,6 @@ from ruamel.yaml import YAML
 from frigate.const import DOCS_URL, REGEX_JSON
 from frigate.detectors import DetectorConfig, ModelConfig
 from frigate.detectors.detector_config import BaseDetectorConfig
-from frigate.plus import PlusApi
 from frigate.util.builtin import (
     deep_merge,
     get_ffmpeg_arg_list,
@@ -620,23 +618,8 @@ class FrigateConfig(FrigateBaseModel):
         exclude=True,
     )
 
-    _plus_api: PlusApi
-
-    @property
-    def plus_api(self) -> PlusApi:
-        return self._plus_api
-
     @model_validator(mode="after")
-    def post_validation(self, info: ValidationInfo) -> Self:
-        # Load plus api from context, if possible.
-        self._plus_api = None
-        if isinstance(info.context, dict):
-            self._plus_api = info.context.get("plus_api")
-
-        # Ensure self._plus_api is set, if no explicit value is provided.
-        if self._plus_api is None:
-            self._plus_api = PlusApi()
-
+    def post_validation(self) -> Self:
         # set notifications state
         self.notifications.enabled_in_config = self.notifications.enabled
 
@@ -754,7 +737,6 @@ class FrigateConfig(FrigateBaseModel):
                         model_config.setdefault(default_key, default_value)
 
             model = ModelConfig.model_validate(model_config)
-            model.check_and_load_plus_model(self.plus_api, detector_config.type)
             model.compute_model_hash()
             labelmap_objects = model.merged_labelmap.values()
             detector_config.model = model
@@ -1023,7 +1005,6 @@ class FrigateConfig(FrigateBaseModel):
 
         self.objects.parse_all_objects(self.cameras)
         self.model.create_colormap(sorted(self.objects.all_objects))
-        self.model.check_and_load_plus_model(self.plus_api)
 
         # Check audio transcription and audio detection requirements
         if self.audio_transcription.enabled:
@@ -1137,9 +1118,5 @@ class FrigateConfig(FrigateBaseModel):
         return cls.parse(config_yaml, is_json=False, **context)
 
     @classmethod
-    def parse_object(
-        cls, obj: Any, *, plus_api: PlusApi | None = None, install: bool = False
-    ):
-        return cls.model_validate(
-            obj, context={"plus_api": plus_api, "install": install}
-        )
+    def parse_object(cls, obj: Any, *, install: bool = False):
+        return cls.model_validate(obj, context={"install": install})

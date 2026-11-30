@@ -1,11 +1,6 @@
 {
   "noPreviewFound": "No se encontró vista previa",
   "noPreviewFoundFor": "No se encontró vista previa para {{cameraName}}",
-  "submitFrigatePlus": {
-    "submit": "Enviar",
-    "title": "¿Enviar este fotograma a Frigate+?",
-    "previewError": "No se pudo cargar la vista previa de la instantánea. Es posible que la grabación no esté disponible en este momento."
-  },
   "streamOffline": {
     "desc": "No se han recibido fotogramas en la transmisión <code>detect</code> de {{cameraName}}, revisa los registros de errores",
     "title": "Transmisión desconectada"
@@ -38,14 +33,6 @@
     },
     "decodedFrames": "Fotogramas decodificados:",
     "droppedFrameRate": "Tasa de fotogramas perdidos:"
-  },
-  "toast": {
-    "success": {
-      "submittedFrigatePlus": "Fotograma enviado correctamente a Frigate+"
-    },
-    "error": {
-      "submitFrigatePlusFailed": "Error al enviar el fotograma a Frigate+"
-    }
   },
   "livePlayerRequiredIOSVersion": "Se requiere iOS 17.1 o superior para este tipo de transmisión en vivo.",
   "noRecordingsFoundForThisTime": "No se encontraron grabaciones para este momento",

@@ -21,6 +21,8 @@ docker run --rm --network none --entrypoint python3 "$image" -m unittest \
   frigate.test.test_review_fixes frigate.test.test_person_detection_latency \
   frigate.test.http_api.test_http_event frigate.test.http_api.test_http_media \
   frigate.test.http_api.test_http_latest_frame
+docker run --rm --network none --entrypoint python3 "$image" -c \
+  'from importlib.util import find_spec; assert find_spec("frigate.plus") is None'
 docker run --rm --network none --entrypoint python3 -v "$PWD/tools:/opt/frigate/tools:ro" "$image" \
   -m unittest discover -s /opt/frigate/tools -p "test_*.py"
 docker run --rm --network none --entrypoint python3 \

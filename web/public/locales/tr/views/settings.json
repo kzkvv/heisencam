@@ -6,7 +6,6 @@
     "masksAndZones": "Maske ve Alan Düzenleyici - HeisenCam",
     "authentication": "Kimlik Doğrulama Ayarları - HeisenCam",
     "motionTuner": "Hareket Algılama Ayarları - HeisenCam",
-    "frigatePlus": "Frigate+ Ayarları - HeisenCam",
     "object": "Hata Ayıklama - HeisenCam",
     "general": "Kullanıcı Arayüzü Ayarları – HeisenCam",
     "notifications": "Bildirim Ayarları - HeisenCam",
@@ -17,7 +16,6 @@
   "menu": {
     "masksAndZones": "Maskeler / Alanlar",
     "users": "Kullanıcılar",
-    "frigateplus": "Frigate+",
     "ui": "Arayüz",
     "notifications": "Bildirimler",
     "motionTuner": "Hareket Algılama",
@@ -658,51 +656,6 @@
     "active": "Bildirimler Aktif",
     "unsavedChanges": "Kaydedilmemiş bildirim ayar değişiklikleri",
     "unsavedRegistrations": "Kaydedilmemiş bildirim ayar değişiklikleri"
-  },
-  "frigatePlus": {
-    "title": "Frigate+ Ayarları",
-    "apiKey": {
-      "title": "Frigate+ API Anahtarı",
-      "validated": "Frigate+ API anahtarınız doğrulandı",
-      "plusLink": "Frigate+ hakkında daha fazla bilgi edinin",
-      "notValidated": "Frigate+ API anahtarı bulunamadı veya doğrulanamadı",
-      "desc": "Frigate+ API anahtarı, Frigate+ hizmetiyle entegrasyonu sağlar."
-    },
-    "snapshotConfig": {
-      "title": "Fotoğraf Yapılandırması",
-      "documentation": "Dökümantasyonu oku",
-      "table": {
-        "camera": "Kamera",
-        "snapshots": "Fotoğraflar",
-        "cleanCopySnapshots": "<code>clean_copy</code> Fotoğraflar"
-      },
-      "desc": "Frigate+'a göndermek için yapılandırmanızda hem fotoğrafların hem de <code>clean_copy</code> fotoğraflarının etkinleştirilmesi gerekir.",
-      "cleanCopyWarning": "Bazı kameralarda fotoğraflar etkin ancak temiz kopya özelliği devre dışı. Bu kameralardan Frigate+'a görüntü gönderebilmek için fotoğraf(snapshots) yapılandırmanızda <code>clean_copy</code>'yi etkinleştirmeniz gerekiyor."
-    },
-    "modelInfo": {
-      "error": "Model bilgileri yüklenemedi",
-      "loadingAvailableModels": "Kullanılabilir modeller yükleniyor…",
-      "loading": "Model bilgileri yükleniyor…",
-      "modelType": "Model Türü",
-      "dimensions": "Boyutlar",
-      "availableModels": "Kullanılabilir Modeller",
-      "modelSelect": "Frigate+'daki kullanılabilir modelleriniz buradan seçilebilir. Yalnızca mevcut algılayıcı yapılandırmanızla uyumlu modellerin seçilebileceğini unutmayın.",
-      "baseModel": "Temel Model",
-      "title": "Model Bilgileri",
-      "trainDate": "Eğitim Tarihi",
-      "supportedDetectors": "Desteklenen Algılayıcılar",
-      "cameras": "Kameralar",
-      "plusModelType": {
-        "userModel": "İnce Ayarlı",
-        "baseModel": "Baz Model"
-      }
-    },
-    "toast": {
-      "success": "Frigate+ ayarları kaydedildi. Değişiklikleri uygulamak için HeisenCam'i yeniden başlatın.",
-      "error": "Yapılandırma değişiklikleri kaydedilemedi: {{errorMessage}}"
-    },
-    "restart_required": "Yeniden Başlatma Gerekli (Frigate+ modeli değiştirildi)",
-    "unsavedChanges": "Kaydedilmemiş Frigate+ ayar değişiklikleri"
   },
   "enrichments": {
     "birdClassification": {
