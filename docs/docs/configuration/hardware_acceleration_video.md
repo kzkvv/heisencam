@@ -198,35 +198,39 @@ If your distribution does not offer NVIDIA driver packages, you can [download th
 
 Additional configuration is needed for the Docker container to be able to access the NVIDIA GPU. The supported method for this is to install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html#docker) and specify the GPU to Docker. How you do this depends on how Docker is being run:
 
-Build the [NVIDIA variant for HeisenCam](../frigate/installation.md#docker) before starting the container. The local examples below use the custom images built for these devices.
+Use the NVIDIA image shown below. To use the candidate build, follow the [hardware build instructions](../frigate/installation.md#docker) and tag the result `heisencam:local-tensorrt`.
 
 #### Docker Compose - Nvidia GPU
 
-```yaml {5-12}
-services:
-  frigate:
-    ...
-    image: heisencam:local-tensorrt
-    deploy:    # <------------- Add this section
-      resources:
-        reservations:
-          devices:
-            - driver: nvidia
-              count: 1 # number of GPUs
-              capabilities: [gpu]
-```
+<ReleaseCodeBlock language="yaml" metastring="{5-12}">
+{[
+  "services:",
+  "  frigate:",
+  "    ...",
+  "    image: {image-tensorrt}",
+  "    deploy:    # <------------- Add this section",
+  "      resources:",
+  "        reservations:",
+  "          devices:",
+  "            - driver: nvidia",
+  "              count: 1 # number of GPUs",
+  "              capabilities: [gpu]",
+].join("\n")}
+</ReleaseCodeBlock>
 
 To select a specific GPU on a multi-GPU host, replace `count: 1` with `device_ids: ["0"]`. Use `nvidia-smi` to find the device ID.
 
 #### Docker Run CLI - Nvidia GPU
 
-```bash {4}
-docker run -d \
-  --name frigate \
-  ...
-  --gpus=all \
-  heisencam:local-tensorrt
-```
+<ReleaseCodeBlock language="bash" metastring="{4}">
+{[
+  "docker run -d \\",
+  "  --name frigate \\",
+  "  ...",
+  "  --gpus=all \\",
+  "  {image-tensorrt}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### Setup Decoder
 
@@ -359,28 +363,32 @@ Or map in all the `/dev/video*` devices.
 
 ## NVIDIA Jetson
 
-A separate set of docker images is available for Jetson devices. They come with an `ffmpeg` build with codecs that use the Jetson's dedicated media engine. For JetPack 6.0+, build HeisenCam against a matching JetPack 6 base and tag the output `heisencam:local-tensorrt-jp6`. Note that the Orin Nano has no video encoder, so frigate will use software encoding on this platform, but the image will still allow hardware decoding and tensorrt object detection.
+Jetson images include FFmpeg codecs for the dedicated media engine. For JetPack 6.0 or later, use the image below or tag your candidate build `heisencam:local-tensorrt-jp6`. The Orin Nano uses software encoding and supports hardware decoding and TensorRT object detection.
 
 You will need to use the image with the nvidia container runtime:
 
 ### Docker Run CLI - Jetson
 
-```bash {3}
-docker run -d \
-  ...
-  --runtime nvidia \
-  heisencam:local-tensorrt-jp6
-```
+<ReleaseCodeBlock language="bash" metastring="{3}">
+{[
+  "docker run -d \\",
+  "  ...",
+  "  --runtime nvidia",
+  "  {image-tensorrt-jp6}",
+].join("\n")}
+</ReleaseCodeBlock>
 
 ### Docker Compose - Jetson
 
-```yaml {5}
-services:
-  frigate:
-    ...
-    image: heisencam:local-tensorrt-jp6
-    runtime: nvidia   # Add this
-```
+<ReleaseCodeBlock language="yaml" metastring="{5}">
+{[
+  "services:",
+  "  frigate:",
+  "    ...",
+  "    image: {image-tensorrt-jp6}",
+  "    runtime: nvidia   # Add this",
+].join("\n")}
+</ReleaseCodeBlock>
 
 :::note
 

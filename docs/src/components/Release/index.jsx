@@ -3,25 +3,31 @@ import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
 import { useDocsVersion } from "@docusaurus/plugin-content-docs/client";
 import CodeBlock from "@theme/CodeBlock";
+import { resolveHardwareImage } from "./image";
 
 export function useReleaseMetadata() {
   const { version } = useDocsVersion();
   const { siteConfig } = useDocusaurusContext();
   const release = siteConfig.customFields.releases[version];
 
-  if (!release?.branch || !release.image) {
+  if (!release?.ref || !release.image) {
     throw new Error(`Missing release metadata for documentation version ${version}.`);
   }
   return release;
 }
 
 export function useReleaseTemplate() {
-  const { branch, image } = useReleaseMetadata();
+  const { ref, image } = useReleaseMetadata();
+  const sourceName = ref.replace(/^refs\/(heads|tags)\//, "");
   return (template) =>
     template
-      .replaceAll("{branch}", branch)
-      .replaceAll("{encodedBranch}", encodeURIComponent(branch))
-      .replaceAll("{image}", image);
+      .replaceAll("{ref}", ref)
+      .replaceAll("{branch}", sourceName)
+      .replaceAll("{encodedBranch}", encodeURIComponent(sourceName))
+      .replaceAll("{image}", image)
+      .replaceAll(/\{image-([a-z0-9-]+)\}/g, (_, variant) =>
+        resolveHardwareImage(image, variant)
+      );
 }
 
 export function ReleaseLink({ href, children }) {
@@ -38,7 +44,7 @@ export function ReleaseCodeBlock({ language, metastring, children }) {
   );
 }
 
-export function ReleaseImage() {
+export function ReleaseImage({ variant }) {
   const { image } = useReleaseMetadata();
-  return <code>{image}</code>;
+  return <code>{variant ? resolveHardwareImage(image, variant) : image}</code>;
 }

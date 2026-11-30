@@ -98,6 +98,9 @@ jobs:
       contents: read
       packages: write
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
       - name: Publish and verify the candidate manifest
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -109,6 +112,7 @@ jobs:
             jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort == ["amd64", "arm64"]'
           docker pull "$IMAGE:sha-$GITHUB_SHA"
           test "$(docker inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA"
-          docker run --rm --network none --entrypoint python3 "$IMAGE:sha-$GITHUB_SHA" \
-            -c 'from frigate.version import VERSION; assert VERSION.startswith("0.18.3"), VERSION'
-          docker buildx imagetools create -t "$IMAGE:candidate-0.18.3" "$IMAGE:sha-$GITHUB_SHA"
+          docker run --rm --network none --entrypoint python3 \
+            -e EXPECTED_VERSION="$(cat VERSION)-${GITHUB_SHA:0:7}" "$IMAGE:sha-$GITHUB_SHA" \
+            -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
+          docker buildx imagetools create -t "$IMAGE:candidate" "$IMAGE:sha-$GITHUB_SHA"

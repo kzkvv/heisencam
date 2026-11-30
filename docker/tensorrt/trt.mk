@@ -21,7 +21,7 @@ local-trt-jp6: version
 		--set tensorrt.tags=frigate:latest-tensorrt-jp6 \
 		--load
 
-build-trt:
+build-trt: version
 	$(X86_DGPU_ARGS) docker buildx bake --file=docker/tensorrt/trt.hcl tensorrt \
 		--set tensorrt.tags=$(IMAGE_REPO):${GITHUB_REF_NAME}-$(COMMIT_HASH)-tensorrt
 	$(JETPACK5_ARGS) docker buildx bake --file=docker/tensorrt/trt.hcl tensorrt \

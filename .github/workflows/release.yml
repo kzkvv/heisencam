@@ -1,0 +1,91 @@
+name: On release
+
+on:
+  workflow_dispatch:
+  release:
+    types: [published]
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - id: lowercaseRepo
+        uses: ASzc/change-string-case-action@v6
+        with:
+          string: ${{ github.repository }}
+      - name: Log in to the Container registry
+        uses: docker/login-action@184bdaa0721073962dff0199f1fb9940f07167d1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Create tag variables
+        env:
+          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LOWERCASE_REPO: ${{ steps.lowercaseRepo.outputs.lowercase }}
+        run: |
+          calver='^v[0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*(([ab]|rc)(0|[1-9][0-9]*))?$'
+          if [[ "$GITHUB_REF_TYPE" != tag || ! "$TAG" =~ $calver ]]; then
+            echo "Expected a HeisenCam release tag such as v2026.11.1 or v2026.11.1b1"
+            exit 1
+          fi
+
+          tag_prerelease=false
+          if [[ -n "${BASH_REMATCH[2]}" ]]; then
+            tag_prerelease=true
+          fi
+          version="${TAG#v}"
+          if [[ "$version" != "$(cat VERSION)" ]]; then
+            echo "Release tag $TAG must match the full version in VERSION"
+            exit 1
+          fi
+          release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG")"
+          if ! jq -e --argjson prerelease "$tag_prerelease" \
+            '.draft == false and .prerelease == $prerelease' <<< "$release" >/dev/null; then
+            echo "Publish the GitHub release with a prerelease flag matching its tag"
+            exit 1
+          fi
+          ready_asset="heisencam-images-ready-$version.txt"
+          images_ready="$(jq -r --arg asset "$ready_asset" \
+            '.assets | any(.name == $asset and .state == "uploaded")' <<< "$release")"
+          echo "READY_ASSET=$ready_asset" >> "$GITHUB_ENV"
+          echo "IMAGES_READY=$images_ready" >> "$GITHUB_ENV"
+          echo "TAG_PRERELEASE=$tag_prerelease" >> "$GITHUB_ENV"
+          echo "BASE=ghcr.io/$LOWERCASE_REPO" >> "$GITHUB_ENV"
+          echo "BUILD_TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+          echo "CLEAN_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Tag and push release images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VERSION_TAG=${BASE}:${CLEAN_VERSION}
+          STABLE_TAG=${BASE}:stable
+          PULL_TAG=${BASE}:${BUILD_TAG}
+          docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${VERSION_TAG}
+          for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
+            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${VERSION_TAG}-${variant}
+          done
+
+          # stable tag
+          if [[ "$TAG_PRERELEASE" == false ]]; then
+            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${STABLE_TAG}
+            for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
+              docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${STABLE_TAG}-${variant}
+            done
+            if [[ "$IMAGES_READY" == false ]]; then
+              marker="$RUNNER_TEMP/$READY_ASSET"
+              printf '%s\n' "$CLEAN_VERSION" > "$marker"
+              gh release upload "$GITHUB_REF_NAME" "$marker" --repo "$GITHUB_REPOSITORY" --clobber
+            fi
+          fi

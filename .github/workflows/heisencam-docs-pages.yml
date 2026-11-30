@@ -64,7 +64,7 @@ jobs:
       - name: Check the public API schemas
         run: node --test scripts/public-api.test.mjs
         working-directory: docs
-      - name: Verify the release branch and Docker image
+      - name: Verify the release ref and Docker image
         if: github.event_name != 'pull_request'
         run: node scripts/verify-release.mjs
         working-directory: docs

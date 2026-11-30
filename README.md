@@ -18,6 +18,14 @@ docker compose up -d
 
 Open [the local dashboard](http://127.0.0.1:8972). The demo replays six public traffic-camera samples from California and Calgary and stores its recordings and database in dedicated Docker volumes. AMD64 and ARM64 images are published to `ghcr.io/kzkvv/heisencam`. To pin an image, use `sha-<full commit SHA>` or the image digest.
 
+## Versioning
+
+HeisenCam uses calendar versions in the form `YYYY.M.N`. The month is unpadded, and the release counter starts at `1` each month. For example, `2026.11.1` and `2026.11.2` are the first two releases of November 2026. The release notes describe API changes and any migration steps.
+
+Set the next release number in [VERSION](VERSION) and wait for CI to build the merged commit on `dev`. Then use a matching Git tag such as `v2026.11.1` for the GitHub release. The release workflow publishes the corresponding image as `ghcr.io/kzkvv/heisencam:2026.11.1` and updates `stable` for stable releases. The update check advertises a release after its images have been published.
+
+For a prerelease, put the full version in `VERSION` with an `aN`, `bN`, or `rcN` suffix, such as `2026.11.1b1`. Build that commit on `dev`, then publish its matching Git tag `v2026.11.1b1` as a GitHub prerelease. Build a commit with `2026.11.1` in `VERSION` for the final release.
+
 ## What changes
 
 - **Review footage** from a classic camera grid and play a tracked object's clip inline. Existing camera groups can be hidden per user.

@@ -4,6 +4,10 @@ import type {
   VolumeMapping,
 } from "../config/types";
 import { hardwareMap } from "../config";
+import {
+  hasReleaseHardwareImages,
+  resolveHardwareImage,
+} from "@site/src/components/Release/image";
 
 // ---------------------------------------------------------------------------
 // Input type
@@ -12,6 +16,7 @@ import { hardwareMap } from "../config";
 export interface GeneratorInput {
   device: DeviceConfig;
   releaseImage: string;
+  releaseRef: string;
   selectedHardware: string[];
   enabledPorts: string[];
   configPath: string;
@@ -45,17 +50,28 @@ function volumeLine(vm: VolumeMapping): string {
 // YAML builder — each section returns an array of lines
 // ---------------------------------------------------------------------------
 
-function buildImage(device: DeviceConfig, releaseImage: string): string[] {
-  const tag = device.imageTagSuffix
-    ? `${device.imageTag}${device.imageTagSuffix}`
-    : device.imageTag;
-  if (tag === "stable") {
+function hardwareVariant(device: DeviceConfig): string {
+  return `${device.imageTag}${device.imageTagSuffix ?? ""}`
+    .replace(/^stable-?/, "");
+}
+
+export function needsLocalHardwareImage(device: DeviceConfig, image: string): boolean {
+  return hardwareVariant(device) !== "" && !hasReleaseHardwareImages(image);
+}
+
+function buildImage(device: DeviceConfig, releaseImage: string, releaseRef: string): string[] {
+  const variant = hardwareVariant(device);
+  if (!variant || (device.id === "raspberry-pi" && hasReleaseHardwareImages(releaseImage))) {
     return [`    image: ${releaseImage}`];
   }
+  const image = resolveHardwareImage(releaseImage, variant);
+  if (!needsLocalHardwareImage(device, releaseImage)) {
+    return [`    image: ${image}`];
+  }
   return [
-    `    image: heisencam:${tag}`,
+    `    image: ${image}`,
     "    build:",
-    "      context: https://github.com/kzkvv/heisencam.git#dev",
+    `      context: https://github.com/kzkvv/heisencam.git#${releaseRef}`,
     "      dockerfile: docker/classic/Dockerfile",
     "      args:",
     '        FRIGATE_BASE: "${HEISENCAM_HARDWARE_BASE:?Set the matching 0.18.3 hardware base image}"',
@@ -245,7 +261,7 @@ export function generateDockerCompose(input: GeneratorInput): string {
     "    privileged: true # This may not be necessary for all setups",
     "    restart: unless-stopped",
     "    stop_grace_period: 30s # Allow enough time to shut down the various services",
-    ...buildImage(device, input.releaseImage),
+    ...buildImage(device, input.releaseImage, input.releaseRef),
     `    shm_size: "${input.shmSize || "512mb"}" # Update for your cameras based on SHM calculation`,
     ...buildRuntime(device),
     ...buildDeploy(device, input),

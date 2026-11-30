@@ -23,6 +23,8 @@ LABEL org.opencontainers.image.title="HeisenCam" \
 WORKDIR /opt/frigate
 COPY LICENSE TRADEMARK.md ./
 COPY frigate/ frigate/
+RUN --mount=type=bind,source=VERSION,target=/tmp/heisencam-version \
+    printf 'VERSION = "%s-%.7s"\n' "$(cat /tmp/heisencam-version)" "$HEISENCAM_REVISION" > frigate/version.py
 COPY tools/quality_replay.py tools/
 COPY docker/main/rootfs/usr/local/nginx/conf/nginx.conf /usr/local/nginx/conf/nginx.conf
 COPY docker/main/rootfs/usr/local/go2rtc/create_config.py /usr/local/go2rtc/create_config.py
