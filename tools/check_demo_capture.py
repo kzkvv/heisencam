@@ -1,5 +1,7 @@
 """Check that the six-camera Docker sample captures and publishes recordings."""
 
+from __future__ import annotations
+
 import argparse
 import json
 import subprocess
