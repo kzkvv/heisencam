@@ -31,9 +31,11 @@ docker run --rm --network none --entrypoint python3 -v "$PWD/tools:/opt/frigate/
 docker run --rm --network none --entrypoint python3 \
   -v "$PWD/generate_api_auth_spec.py:/opt/frigate/generate_api_auth_spec.py:ro" \
   -v "$PWD/docs/static:/opt/frigate/docs/static:ro" "$image" /opt/frigate/generate_api_auth_spec.py --check
+# Use the bundled decoder that reproduces the baseline frame hashes.
 docker run --rm --network none --entrypoint python3 -v "$PWD/examples/demo:/sample:ro" \
   "$image" -m tools.quality_replay --config /sample/config.yml \
   --manifest /sample/replay/manifest.json --root /sample --idle-scan 2 \
+  --ffmpeg /usr/lib/ffmpeg/5.0/bin/ffmpeg \
   --baseline /sample/replay/baseline-cpu.json --output /tmp/replay.json
 
 cleanup() {

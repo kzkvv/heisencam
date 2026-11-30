@@ -46,7 +46,8 @@ docker run --rm --network none --entrypoint python3 \
   -v "$PWD/examples/demo:/sample:ro" -v "$PWD/replay-results:/results" \
   ghcr.io/kzkvv/heisencam:candidate -m tools.quality_replay \
   --config /sample/config.yml --manifest /sample/replay/manifest.json \
-  --root /sample --idle-scan 2 --output /results/public.json
+  --root /sample --idle-scan 2 --ffmpeg /usr/lib/ffmpeg/5.0/bin/ffmpeg \
+  --baseline /sample/replay/baseline-cpu.json --output /results/public.json
 ```
 
 The [CPU baseline](replay/baseline-cpu.json) uses the detection code from `dev` at `c61eeb7c`. It confirmed all four positives and neither synthetic negative, with 747 detector calls. Candidate CI checks the same clips for confirmation regressions and allows a 10% increase in detector calls. The provider list describes the initialized runtime. An ONNX provider list can include a fallback provider.

@@ -136,7 +136,7 @@ def decoded_frames(case, root, settings, ffmpeg):
             str(root / part["file"]),
             "-an",
             "-vf",
-            f"fps={fps},scale={width}:{height}",
+            f"fps={fps},scale={width}:{height}:flags=bicubic+bitexact",
             "-pix_fmt",
             "yuv420p",
             "-threads",
@@ -489,7 +489,7 @@ def main():
     }
     cv2.setNumThreads(1)
     root = args.root or args.manifest.parent
-    ffmpeg = args.ffmpeg or os.path.join(config.ffmpeg.ffmpeg_path, "bin", "ffmpeg")
+    ffmpeg = args.ffmpeg or config.ffmpeg.ffmpeg_path
 
     results = []
     args.output.parent.mkdir(parents=True, exist_ok=True)
