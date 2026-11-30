@@ -715,10 +715,7 @@ export default function GeneralSettings({
                 <span>{t("menu.documentation.title")}</span>
               </MenuItem>
             </a>
-            <a
-              href="https://github.com/kzkvv/heisencam"
-              target="_blank"
-            >
+            <a href="https://github.com/kzkvv/heisencam" target="_blank">
               <MenuItem
                 className={
                   isDesktop ? "cursor-pointer" : "flex items-center p-2 text-sm"

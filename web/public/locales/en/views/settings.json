@@ -1557,7 +1557,8 @@
       "noSchema": "No detector schemas are available.",
       "none": "No detector instances configured.",
       "add": "Add detector",
-      "addCustomKey": "Add custom key"
+      "addCustomKey": "Add custom key",
+      "remove": "Remove detector"
     },
     "record": {
       "title": "Recording Settings"
