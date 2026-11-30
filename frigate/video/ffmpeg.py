@@ -470,10 +470,12 @@ class CameraWatchdog(threading.Thread):
                         else now_utc - timedelta(seconds=1)
                     )
 
-                    latest_valid_dt = (
-                        datetime.fromtimestamp(self.latest_valid_segment_time, tz=UTC)
-                        if self.latest_valid_segment_time > 0
-                        else now_utc - timedelta(seconds=1)
+                    latest_valid_dt = datetime.fromtimestamp(
+                        max(
+                            self.latest_valid_segment_time,
+                            self.record_process_started_at,
+                        ),
+                        tz=UTC,
                     )
 
                     latest_invalid_dt = (

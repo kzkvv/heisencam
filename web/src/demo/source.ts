@@ -133,6 +133,17 @@ export async function installDemoSource() {
   if (legacyCamera && cameras.includes(legacyCamera)) {
     history.replaceState(history.state, "", `#${legacyCamera}`);
   }
+  const legacyEventId = location.hash.match(/^#event\/(.+)$/)?.[1];
+  if (location.hash === "#events" || legacyEventId) {
+    const target = new URL("events/", baseUrl);
+    const event = catalog.events.find((entry) => entry.id === legacyEventId);
+    if (event) {
+      target.searchParams.set("event", event.id);
+      target.searchParams.set("cameras", event.camera);
+      target.searchParams.set("labels", event.label);
+    }
+    history.replaceState(history.state, "", target);
+  }
   const config = makeConfig(catalog.cameras);
   const start = Math.floor(Date.now() / 1000) - 90;
   const events: SearchResult[] = catalog.events.map(

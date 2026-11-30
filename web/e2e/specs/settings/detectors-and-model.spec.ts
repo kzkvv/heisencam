@@ -5,6 +5,30 @@
  */
 
 import { test, expect } from "../../fixtures/frigate-test";
+import { readFileSync } from "node:fs";
+
+const baseSchema = JSON.parse(
+  readFileSync(
+    new URL("../../fixtures/mock-data/config-schema.json", import.meta.url),
+    "utf8",
+  ),
+);
+const detectorSchema = baseSchema.$defs.BaseDetectorConfig;
+const configSchema = {
+  ...baseSchema,
+  properties: {
+    ...baseSchema.properties,
+    detectors: {
+      ...baseSchema.properties.detectors,
+      additionalProperties: {
+        oneOf: ["cpu", "openvino"].map((type) => ({
+          ...detectorSchema,
+          properties: { ...detectorSchema.properties, type: { const: type } },
+        })),
+      },
+    },
+  },
+};
 
 test.describe("Detectors and model Settings @high", () => {
   test("page renders with detector and model cards", async ({ frigateApp }) => {
@@ -35,6 +59,7 @@ test.describe("Detectors and model Settings @high", () => {
     const { page } = frigateApp;
     await frigateApp.installDefaults({
       config: { detectors: { cpu: { model_path: "/models/custom.tflite" } } },
+      configSchema,
     });
     await frigateApp.goto("/settings?page=systemDetectorsAndModel");
 
@@ -54,20 +79,24 @@ test.describe("Detectors and model Settings @high", () => {
     });
   });
 
-  test("renaming a detector carries its model path to the new ID", async ({
+  test("renaming detectors keeps each detector's model path", async ({
     frigateApp,
   }) => {
     const { page } = frigateApp;
     await frigateApp.installDefaults({
-      config: { detectors: { cpu: { model_path: "/models/custom.tflite" } } },
+      config: {
+        detectors: {
+          cpu: { model_path: "/models/custom.tflite" },
+          backup: { type: "cpu", model_path: null },
+        },
+      },
+      configSchema,
     });
     await frigateApp.goto("/settings?page=systemDetectorsAndModel");
 
-    await page
-      .getByRole("textbox")
-      .filter({ visible: true })
-      .first()
-      .fill("renamed");
+    await page.locator('input[value="cpu"]').fill("renamed");
+    await page.keyboard.press("Tab");
+    await page.locator('input[value="backup"]').fill("cpu");
     await page.keyboard.press("Tab");
     const request = page.waitForRequest(
       (candidate) =>
@@ -78,10 +107,32 @@ test.describe("Detectors and model Settings @high", () => {
     expect((await request).postDataJSON()).toMatchObject({
       config_data: {
         detectors: {
-          cpu: null,
+          backup: null,
+          cpu: { model_path: null },
           renamed: { model_path: "/models/custom.tflite" },
         },
       },
     });
+  });
+
+  test("the last OpenVINO detector cannot be removed", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    await frigateApp.installDefaults({
+      config: {
+        detectors: { cpu: { type: "openvino", device: "CPU" } },
+        model: { path: "/openvino-model/ssdlite_mobilenet_v2.xml" },
+      },
+      configSchema,
+    });
+    await frigateApp.goto("/settings?page=systemDetectorsAndModel");
+
+    await expect(
+      page.getByRole("button", { name: "Remove detector" }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("textbox", { name: "Custom object detector model path" }),
+    ).toHaveValue("/openvino-model/ssdlite_mobilenet_v2.xml");
   });
 });

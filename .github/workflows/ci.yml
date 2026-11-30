@@ -43,6 +43,7 @@ jobs:
           push: true
           platforms: linux/amd64
           target: frigate
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           tags: ${{ steps.setup.outputs.image-name }}-amd64
           cache-from: type=registry,ref=${{ steps.setup.outputs.cache-name }}-amd64
           cache-to: type=registry,ref=${{ steps.setup.outputs.cache-name }}-amd64,mode=max
@@ -67,6 +68,7 @@ jobs:
           push: true
           platforms: linux/arm64
           target: frigate
+          labels: org.opencontainers.image.revision=${{ github.sha }}
           tags: |
             ${{ steps.setup.outputs.image-name }}-standard-arm64
           cache-from: type=registry,ref=${{ steps.setup.outputs.cache-name }}-arm64
@@ -78,6 +80,7 @@ jobs:
           targets: rpi
           files: docker/rpi/rpi.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             rpi.tags=${{ steps.setup.outputs.image-name }}-rpi
             *.cache-from=type=registry,ref=${{ steps.setup.outputs.cache-name }}-arm64
             *.cache-to=type=registry,ref=${{ steps.setup.outputs.cache-name }}-arm64,mode=max
@@ -107,6 +110,7 @@ jobs:
           targets: tensorrt
           files: docker/tensorrt/trt.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             tensorrt.tags=${{ steps.setup.outputs.image-name }}-tensorrt-jp6
             *.cache-from=type=registry,ref=${{ steps.setup.outputs.cache-name }}-jp6
             *.cache-to=type=registry,ref=${{ steps.setup.outputs.cache-name }}-jp6,mode=max
@@ -135,6 +139,7 @@ jobs:
           targets: tensorrt
           files: docker/tensorrt/trt.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             tensorrt.tags=${{ steps.setup.outputs.image-name }}-tensorrt
             *.cache-from=type=registry,ref=${{ steps.setup.outputs.cache-name }}-tensorrt
             *.cache-to=type=registry,ref=${{ steps.setup.outputs.cache-name }}-tensorrt,mode=max
@@ -148,6 +153,7 @@ jobs:
           targets: rocm
           files: docker/rocm/rocm.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             rocm.tags=${{ steps.setup.outputs.image-name }}-rocm
             *.cache-to=type=registry,ref=${{ steps.setup.outputs.cache-name }}-rocm,mode=max
             *.cache-from=type=registry,ref=${{ steps.setup.outputs.cache-name }}-rocm
@@ -174,6 +180,7 @@ jobs:
           targets: rk
           files: docker/rockchip/rk.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             rk.tags=${{ steps.setup.outputs.image-name }}-rk
             *.cache-from=type=gha
   synaptics_build:
@@ -199,6 +206,7 @@ jobs:
           targets: synaptics
           files: docker/synaptics/synaptics.hcl
           set: |
+            *.labels.org.opencontainers.image.revision=${{ github.sha }}
             synaptics.tags=${{ steps.setup.outputs.image-name }}-synaptics
             *.cache-from=type=gha
   # The majority of users running arm64 are rpi users, so the rpi

@@ -379,6 +379,8 @@ export function buildDetectorModelUpdate(
             detector[field] = null;
           }
         }
+      } else if (detector.model_path == null && saved?.model_path) {
+        detector.model_path = null;
       } else if (
         detector.model_path === saved?.model_path ||
         detector.model_path == null
@@ -391,12 +393,13 @@ export function buildDetectorModelUpdate(
     const removed = Object.keys(savedDetectors).filter(
       (name) => !Object.prototype.hasOwnProperty.call(detectors, name),
     );
-    payload.detectors = Object.keys(detectors).length
-      ? {
-          ...Object.fromEntries(removed.map((name) => [name, null])),
-          ...detectors,
-        }
-      : null;
+    if (!Object.keys(detectors).length) {
+      throw new Error("Select at least one detector before saving.");
+    }
+    payload.detectors = {
+      ...Object.fromEntries(removed.map((name) => [name, null])),
+      ...detectors,
+    };
   }
 
   if (pendingModel !== undefined) {

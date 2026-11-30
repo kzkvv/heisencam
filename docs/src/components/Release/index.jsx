@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "@docusaurus/Link";
 import useDocusaurusContext from "@docusaurus/useDocusaurusContext";
-import { useDocsVersion } from "@docusaurus/plugin-content-docs/client";
+import { useActiveDocContext, useDocsVersion } from "@docusaurus/plugin-content-docs/client";
 import CodeBlock from "@theme/CodeBlock";
 import { resolveHardwareImage } from "./image";
 
@@ -36,9 +36,10 @@ export function ReleaseLink({ href, children }) {
 }
 
 export function ApiReferenceLink({ children }) {
-  const { path } = useDocsVersion();
+  const { activeVersion } = useActiveDocContext();
+  const path = (activeVersion?.path ?? "").replace(/\/$/, "");
   return (
-    <Link to={`${path.replace(/\/$/, "")}/integrations/api/frigate-http-api/`}>
+    <Link to={`${path}/integrations/api/frigate-http-api/`}>
       {children}
     </Link>
   );

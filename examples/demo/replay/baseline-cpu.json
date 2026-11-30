@@ -23,10 +23,15 @@
     "track_peak": 0.765625,
     "confirmed": true,
     "first_confirmed": 2.5,
-    "elapsed_seconds": 5.14,
+    "elapsed_seconds": 6.044,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,
@@ -58,10 +63,15 @@
     "track_peak": 0.76953125,
     "confirmed": true,
     "first_confirmed": 4.5,
-    "elapsed_seconds": 4.547,
+    "elapsed_seconds": 5.05,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,
@@ -93,10 +103,15 @@
     "track_peak": 0.71484375,
     "confirmed": true,
     "first_confirmed": 2.5,
-    "elapsed_seconds": 2.08,
+    "elapsed_seconds": 2.814,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,
@@ -128,10 +143,15 @@
     "track_peak": 0.720703125,
     "confirmed": true,
     "first_confirmed": 5.0,
-    "elapsed_seconds": 4.191,
+    "elapsed_seconds": 5.247,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,
@@ -163,10 +183,15 @@
     "track_peak": null,
     "confirmed": false,
     "first_confirmed": null,
-    "elapsed_seconds": 0.777,
+    "elapsed_seconds": 0.971,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,
@@ -198,10 +223,15 @@
     "track_peak": null,
     "confirmed": false,
     "first_confirmed": null,
-    "elapsed_seconds": 0.899,
+    "elapsed_seconds": 0.89,
     "profile": {
       "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
       "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
       "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
       "grid_sha256": null,
       "idle_scan": 2,

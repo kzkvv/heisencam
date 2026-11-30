@@ -6,6 +6,7 @@ import { useUserPersistence } from "@/hooks/use-user-persistence";
 import type { SearchTab } from "@/components/overlay/detail/SearchDetailDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import { demoBuild } from "@/env";
 import { FrigateConfig } from "@/types/frigateConfig";
 import { SearchFilter, SearchResult, SearchSource } from "@/types/search";
 import {
@@ -247,7 +248,11 @@ export default function SearchView({
   // detail
 
   const [selectedId, setSelectedId] = useState<string>();
-  const [expandedId, setExpandedId] = useState<string>();
+  const [expandedId, setExpandedId] = useState<string | undefined>(() =>
+    demoBuild && classic
+      ? (new URLSearchParams(window.location.search).get("event") ?? undefined)
+      : undefined,
+  );
   const [classicTab, setClassicTab, classicTabLoaded] =
     useUserPersistence<ClassicEventTab>("classicEventTab", "clip");
   const revealEvent = useCallback((panel: HTMLDivElement | null) => {

@@ -87,8 +87,8 @@ class TestReviewFixes(unittest.TestCase):
         CameraWatchdog._update_record_health(state, True, 1010.0)
         publish.assert_called_once_with("online", 1010.0)
 
-        CameraWatchdog._update_record_health(state, True, 1121.0)
-        publish.assert_called_with("offline", 1121.0)
+        CameraWatchdog._update_record_health(state, True, 1122.0)
+        publish.assert_called_with("offline", 1122.0)
 
         CameraWatchdog._update_record_health(state, False, 1011.0)
         publish.assert_called_with("offline", 1011.0)

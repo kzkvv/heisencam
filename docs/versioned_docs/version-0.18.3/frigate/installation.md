@@ -801,7 +801,7 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
   "    volumes:",
   "      - /etc/localtime:/etc/localtime:ro",
   "      - /path/to/your/config:/config",
-  "      - /path/to/your/recordings:/recordings",
+  "      - /path/to/your/recordings:/media/frigate",
   "    ports:",
   "      - \"8971:8971\"",
   "      # If exposing on macOS map to a different host port like 5001 or any other port with no conflicts",
@@ -812,6 +812,6 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
   "      # It allows frigate access to the NPU on Apple Silicon via Apple Silicon Detector",
   "      - \"host.docker.internal:host-gateway\" # Required to talk to the NPU detector",
   "    environment:",
-  "      - FRIGATE_RTSP_PASSWORD: \"password\"",
+  "      FRIGATE_RTSP_PASSWORD: \"password\"",
 ].join("\n")}
 </ReleaseCodeBlock>

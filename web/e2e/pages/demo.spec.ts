@@ -79,3 +79,24 @@ test("documentation provides local search and the HTTP reference", async ({
     page.getByRole("heading", { name: "HeisenCam HTTP API" }),
   ).toBeVisible();
 });
+
+test("legacy demo bookmarks open the intended view", async ({ page }) => {
+  await page.goto("demo/#camera/fortieth_street");
+  await expect(page).toHaveURL(/\/demo\/#fortieth_street$/);
+  await expect(page.locator("video")).toBeVisible();
+  await page.goto("demo/?legacy=events#events");
+  await expect(page).toHaveURL(/\/demo\/events\/$/);
+  await expect(
+    page.getByRole("button", { name: "Play", exact: true }).first(),
+  ).toBeVisible();
+  await page.goto("demo/#event/twelfth_avenue-person");
+  await expect(page).toHaveURL(/\/events\/\?event=twelfth_avenue-person/);
+  await expect
+    .poll(() => page.locator("video").evaluate((video) => video.currentTime))
+    .toBeGreaterThan(0.5);
+  await page.goto("demo/#sources");
+  await expect(page).toHaveURL(/\/demo\/sources\/$/);
+  await expect(
+    page.getByText("Caltrans", { exact: false }).first(),
+  ).toBeVisible();
+});

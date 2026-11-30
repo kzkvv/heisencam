@@ -4,7 +4,7 @@ import unittest
 from subprocess import CompletedProcess
 from unittest.mock import patch
 
-from check_demo_capture import decodes_video
+from check_demo_capture import decode_frame
 from quality_replay import PROFILE_FIELDS, check_baseline
 
 
@@ -12,9 +12,11 @@ class TestReviewChecks(unittest.TestCase):
     @patch("check_demo_capture.subprocess.run")
     def test_playback_requires_a_decoded_frame(self, run):
         run.return_value = CompletedProcess([], 1, b"<html>Not a video</html>")
-        self.assertFalse(decodes_video("demo", "/ffmpeg", "/vod/test/index.m3u8"))
+        self.assertIsNone(decode_frame("demo", "/ffmpeg", "/vod/test/index.m3u8"))
         run.return_value = CompletedProcess([], 0, bytes(256))
-        self.assertTrue(decodes_video("demo", "/ffmpeg", "/vod/test/index.m3u8"))
+        self.assertEqual(
+            decode_frame("demo", "/ffmpeg", "/vod/test/index.m3u8"), bytes(256)
+        )
 
     def test_baseline_rejects_provider_change_by_default(self):
         profile = dict.fromkeys(PROFILE_FIELDS)
