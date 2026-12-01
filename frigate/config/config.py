@@ -12,16 +12,14 @@ from pydantic import (
     ConfigDict,
     Field,
     TypeAdapter,
-    ValidationInfo,
     field_validator,
     model_validator,
 )
 from ruamel.yaml import YAML
 
-from frigate.const import REGEX_JSON
+from frigate.const import DOCS_URL, REGEX_JSON
 from frigate.detectors import DetectorConfig, ModelConfig
 from frigate.detectors.detector_config import BaseDetectorConfig
-from frigate.plus import PlusApi
 from frigate.util.builtin import (
     deep_merge,
     get_ffmpeg_arg_list,
@@ -430,14 +428,14 @@ class FrigateConfig(FrigateBaseModel):
     safe_mode: bool = Field(
         default=False,
         title="Safe mode",
-        description="When enabled, start Frigate in safe mode with reduced features for troubleshooting.",
+        description="When enabled, start HeisenCam in safe mode with reduced features for troubleshooting.",
     )
 
     # Fields that install global state should be defined first, so that their validators run first.
     environment_vars: EnvVars = Field(
         default_factory=dict,
         title="Environment variables",
-        description="Key/value pairs of environment variables to set for the Frigate process in Home Assistant OS. Non-HAOS users must use Docker environment variable configuration instead.",
+        description="Key/value pairs of environment variables to set for the HeisenCam process in Home Assistant OS. Non-HAOS users must use Docker environment variable configuration instead.",
     )
     logger: LoggerConfig = Field(
         default_factory=LoggerConfig,
@@ -455,7 +453,7 @@ class FrigateConfig(FrigateBaseModel):
     database: DatabaseConfig = Field(
         default_factory=DatabaseConfig,
         title="Database",
-        description="Settings for the SQLite database used by Frigate to store tracked object and recording metadata.",
+        description="Settings for the SQLite database used by HeisenCam to store tracked object and recording metadata.",
     )
     go2rtc: RestreamConfig = Field(
         default_factory=RestreamConfig,
@@ -474,12 +472,12 @@ class FrigateConfig(FrigateBaseModel):
     networking: NetworkingConfig = Field(
         default_factory=NetworkingConfig,
         title="Networking",
-        description="Network-related settings such as IPv6 enablement for Frigate endpoints.",
+        description="Network-related settings such as IPv6 enablement for HeisenCam endpoints.",
     )
     proxy: ProxyConfig = Field(
         default_factory=ProxyConfig,
         title="Proxy",
-        description="Settings for integrating Frigate behind a reverse proxy that passes authenticated user headers.",
+        description="Settings for integrating HeisenCam behind a reverse proxy that passes authenticated user headers.",
     )
     telemetry: TelemetryConfig = Field(
         default_factory=TelemetryConfig,
@@ -489,7 +487,7 @@ class FrigateConfig(FrigateBaseModel):
     tls: TlsConfig = Field(
         default_factory=TlsConfig,
         title="TLS",
-        description="TLS settings for Frigate's web endpoints (port 8971).",
+        description="TLS settings for HeisenCam's web endpoints (port 8971).",
     )
     ui: UIConfig = Field(
         default_factory=UIConfig,
@@ -620,23 +618,8 @@ class FrigateConfig(FrigateBaseModel):
         exclude=True,
     )
 
-    _plus_api: PlusApi
-
-    @property
-    def plus_api(self) -> PlusApi:
-        return self._plus_api
-
     @model_validator(mode="after")
-    def post_validation(self, info: ValidationInfo) -> Self:
-        # Load plus api from context, if possible.
-        self._plus_api = None
-        if isinstance(info.context, dict):
-            self._plus_api = info.context.get("plus_api")
-
-        # Ensure self._plus_api is set, if no explicit value is provided.
-        if self._plus_api is None:
-            self._plus_api = PlusApi()
-
+    def post_validation(self) -> Self:
         # set notifications state
         self.notifications.enabled_in_config = self.notifications.enabled
 
@@ -754,7 +737,6 @@ class FrigateConfig(FrigateBaseModel):
                         model_config.setdefault(default_key, default_value)
 
             model = ModelConfig.model_validate(model_config)
-            model.check_and_load_plus_model(self.plus_api, detector_config.type)
             model.compute_model_hash()
             labelmap_objects = model.merged_labelmap.values()
             detector_config.model = model
@@ -1023,7 +1005,6 @@ class FrigateConfig(FrigateBaseModel):
 
         self.objects.parse_all_objects(self.cameras)
         self.model.create_colormap(sorted(self.objects.all_objects))
-        self.model.check_and_load_plus_model(self.plus_api)
 
         # Check audio transcription and audio detection requirements
         if self.audio_transcription.enabled:
@@ -1085,7 +1066,7 @@ class FrigateConfig(FrigateBaseModel):
             if new_config and f.tell() == 0:
                 f.write(DEFAULT_CONFIG)
                 logger.info(
-                    "Created default config file, see the getting started docs for configuration: https://docs.frigate.video/guides/getting_started"
+                    f"Created default config file, see the getting started docs for configuration: {DOCS_URL}/guides/getting_started"
                 )
 
             f.seek(0)
@@ -1137,9 +1118,5 @@ class FrigateConfig(FrigateBaseModel):
         return cls.parse(config_yaml, is_json=False, **context)
 
     @classmethod
-    def parse_object(
-        cls, obj: Any, *, plus_api: PlusApi | None = None, install: bool = False
-    ):
-        return cls.model_validate(
-            obj, context={"plus_api": plus_api, "install": install}
-        )
+    def parse_object(cls, obj: Any, *, install: bool = False):
+        return cls.model_validate(obj, context={"install": install})

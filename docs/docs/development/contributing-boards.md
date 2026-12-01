@@ -5,9 +5,9 @@ title: Community Supported Boards
 
 ## About Community Supported Boards
 
-There are many SBCs (small board computers) that have a passionate community behind them, Jetson Nano for example. These SBCs often have dedicated hardware that can greatly accelerate Frigate's AI and video workloads, but this hardware requires very specific frameworks for interfacing with it.
+There are many SBCs (small board computers) that have a passionate community behind them, Jetson Nano for example. These SBCs often have dedicated hardware that can greatly accelerate HeisenCam's AI and video workloads, but this hardware requires very specific frameworks for interfacing with it.
 
-This means it would be very difficult for Frigate's maintainers to support these different boards especially given the relatively low userbase.
+This means it would be very difficult for HeisenCam's maintainers to support these different boards especially given the relatively low userbase.
 
 The community support boards framework allows a user in the community to be the codeowner to add support for an SBC or other detector by providing the code, maintenance, and user support.
 
@@ -69,21 +69,7 @@ COPY --from=rootfs / /
 
 ### CI/CD
 
-The images for each board will be built for each Frigate release, this is done in the `.github/workflows/ci.yml` file. The board build workflow will need to be added here.
-
-```yml
-- name: Build and push board build
-  uses: docker/bake-action@v3
-  with:
-    push: true
-    targets: board # this is the target in the board.hcl file
-    files: docker/board/board.hcl # this should be updated with the actual board type
-    # the tags should be updated with the actual board types as well
-    # the community board builds should never push to cache, but it can pull from cache
-    set: |
-      board.tags=ghcr.io/${{ steps.lowercaseRepo.outputs.lowercase }}:${{ github.ref_name }}-${{ env.SHORT_SHA }}-board
-      *.cache-from=type=gha
-```
+The [candidate workflow](https://github.com/kzkvv/heisencam/blob/dev/.github/workflows/heisencam-candidate.yml) verifies and publishes the standard AMD64 and ARM64 images. Build community board variants locally with the Makefile target above, then test decoding and detection on the target hardware before submitting a contribution.
 
 ### Code Owner File
 

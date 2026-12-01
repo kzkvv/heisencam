@@ -6,7 +6,6 @@
     "masksAndZones": "Masken- und Zoneneditor – HeisenCam",
     "object": "Debug - HeisenCam",
     "general": "Benutzeroberflächen-Einstellungen - HeisenCam",
-    "frigatePlus": "Frigate+ Einstellungen – HeisenCam",
     "classification": "Klassifizierungseinstellungen – HeisenCam",
     "motionTuner": "Bewegungserkennungs-Optimierer – HeisenCam",
     "notifications": "Benachrichtigungseinstellungen",
@@ -26,7 +25,6 @@
     "masksAndZones": "Maskierungen / Zonen",
     "motionTuner": "Bewegungserkennungs-Optimierer",
     "debug": "Debug",
-    "frigateplus": "Frigate+",
     "users": "Benutzer",
     "notifications": "Benachrichtigungen",
     "enrichments": "Erkennungsfunktionen",
@@ -770,66 +768,6 @@
     "suspended": "Benachrichtigungen für {{time}} pausiert",
     "unsavedChanges": "Nicht gespeicherte Änderungen an den Benachrichtigungen",
     "unsavedRegistrations": "Nicht gespeicherte Benachrichtigungsanmeldungen"
-  },
-  "frigatePlus": {
-    "title": "Frigate+ Einstellungen",
-    "apiKey": {
-      "title": "Frigate+ API Key",
-      "desc": "Der Frigate+ API Key aktiviert die Integration des Frigate+ Dienstes.",
-      "validated": "Frigate+ API Key erkannt und validiert",
-      "notValidated": "Frigate+ API Key nicht erkannt und validiert",
-      "plusLink": "Lese mehr zu Frigate+"
-    },
-    "snapshotConfig": {
-      "desc": "Für die Übermittlung an Frigate+ müssen Snapshots in Ihrer Konfiguration aktiviert sein.",
-      "cleanCopyWarning": "Bei einigen Kameras ist die Schnappschussfunktion deaktiviert",
-      "documentation": "die Dokumentation lesen",
-      "table": {
-        "camera": "Kamera",
-        "snapshots": "Snapshots",
-        "cleanCopySnapshots": "<code>clean_copy</code> Snapshots"
-      },
-      "title": "Snapshot Einstellungen"
-    },
-    "modelInfo": {
-      "modelType": "Model Typ",
-      "trainDate": "Trainings Datum",
-      "supportedDetectors": "Unterstützte Detektoren",
-      "modelSelect": "Die verfügbaren Modelle auf Frigate+ können hier ausgewählt werden. Beachte, dass nur Modelle kompatibel mit deiner aktuellen Detektorkonfiguration zur Auswahl stehen.",
-      "plusModelType": {
-        "baseModel": "Basis Model",
-        "userModel": "Feinabgestimmt"
-      },
-      "cameras": "Kameras",
-      "loading": "Lade Model Informationen…",
-      "error": "Model Informationen laden fehlgeschlagen",
-      "availableModels": "Verfügbare Frigate+ Modelle",
-      "loadingAvailableModels": "Lade verfügbare Modelle…",
-      "baseModel": "Basis Model",
-      "title": "Model Informationen",
-      "noModelLoaded": "Derzeit ist kein „Frigate+“-Modell geladen.",
-      "selectModel": "Wählen Sie ein Modell aus",
-      "noModelsAvailable": "Keine Modelle verfügbar",
-      "filter": {
-        "ariaLabel": "Modelle nach Typ filtern",
-        "baseModels": "Basismodelle",
-        "fineTunedModels": "Optimierte Modelle"
-      }
-    },
-    "toast": {
-      "error": "Speichern der Konfigurationsänderungen fehlgeschlagen: {{errorMessage}}",
-      "success": "Frigate+ Einstellungen wurden gespeichert. Starte HeisenCam neu um Änderungen anzuwenden."
-    },
-    "restart_required": "Neustart erforderlich (Frigate+ Model geändert)",
-    "unsavedChanges": "Nicht gespeicherte Änderungen an den Frigate+-Einstellungen",
-    "description": "Frigate+ ist ein Abonnementdienst, der Ihnen Zugriff auf zusätzliche Funktionen und Möglichkeiten für Ihre HeisenCam-Instanz bietet, darunter die Möglichkeit, benutzerdefinierte Objekterkennungsmodelle zu verwenden, die auf Ihren eigenen Daten trainiert wurden. Hier können Sie Ihre Frigate+-Modelleinstellungen verwalten.",
-    "cardTitles": {
-      "api": "API",
-      "currentModel": "Aktuelles Modell",
-      "otherModels": "Anderes Modell",
-      "configuration": "Konfiguration"
-    },
-    "changeInDetectorsAndModel": "Modell wechseln"
   },
   "enrichments": {
     "birdClassification": {
@@ -1630,13 +1568,6 @@
     "br": "Unten rechts"
   },
   "detectionModel": {
-    "plusActive": {
-      "title": "Verwaltung von Frigate+-Modellen",
-      "label": "Aktuelle Modellquelle",
-      "description": "Auf diesem Rechner läuft ein Frigate+-Modell. Wählen Sie Ihr Modell in den Frigate+-Einstellungen aus oder ändern Sie es.",
-      "goToFrigatePlus": "Zu den Frigate+-Einstellungen gehen",
-      "showModelForm": "Ein Modell manuell konfigurieren"
-    }
   },
   "maintenance": {
     "title": "Wartung",
@@ -2223,17 +2154,6 @@
     "cardTitles": {
       "detector": "Detektor-Hardware",
       "model": "Erkennungsmodell"
-    },
-    "tabs": {
-      "plus": "Frigate+",
-      "custom": "Benutzerdefiniertes Modell"
-    },
-    "mismatch": {
-      "warning": "Das aktuelle Frigate+-Modell „{{model}}“ erfordert den {{required}}-Detektor. Wählen Sie unten ein kompatibles Modell aus oder wechseln Sie vor dem Speichern zu „Benutzerdefiniertes Modell“."
-    },
-    "plusModel": {
-      "requiresDetector": "Voraussetzung: {{detector}}",
-      "noModelSelected": "Wählen Sie ein Modell der Frigate+ aus"
     },
     "toast": {
       "saveSuccess": "Detektoren und Modelleinstellungen wurden gespeichert. Starten Sie HeisenCam neu, um die Änderungen zu übernehmen.",

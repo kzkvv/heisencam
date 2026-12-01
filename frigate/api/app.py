@@ -2,7 +2,6 @@
 
 import asyncio
 import copy
-import json
 import logging
 import os
 import platform
@@ -11,7 +10,6 @@ import urllib
 from datetime import datetime, timedelta
 from functools import lru_cache, reduce
 from io import StringIO
-from pathlib import Path as FilePath
 from typing import Any
 
 import aiofiles
@@ -27,7 +25,7 @@ from fastapi.responses import (
 from filelock import FileLock, Timeout
 from markupsafe import escape
 from peewee import SQL, fn, operator
-from pydantic import ValidationError
+from pydantic import TypeAdapter, ValidationError
 
 from frigate.api.auth import (
     allow_any_authenticated,
@@ -46,7 +44,15 @@ from frigate.api.defs.request.app_body import (
     MediaSyncBody,
 )
 from frigate.api.defs.tags import Tags
-from frigate.config import FrigateConfig, GenAIConfig, GenAIProviderEnum
+from frigate.config import (
+    CameraConfig,
+    DetectConfig,
+    FrigateConfig,
+    GenAIConfig,
+    GenAIProviderEnum,
+    MotionConfig,
+    RecordConfig,
+)
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
     CameraConfigUpdateTopic,
@@ -54,6 +60,7 @@ from frigate.config.camera.updater import (
 from frigate.const import (
     CAMERA_CONTROLS_LOCKED,
     CAMERA_CONTROLS_LOCKED_MESSAGE,
+    DOCS_URL,
     LOCKED_CAMERA_SECTIONS,
     REDACTED_CREDENTIAL_SENTINEL,
 )
@@ -112,7 +119,68 @@ _PROBE_OUTER_TIMEOUT_SECONDS = 15
     "/", response_class=PlainTextResponse, dependencies=[Depends(allow_public())]
 )
 def is_healthy():
-    return "Frigate is running. Alive and healthy!"
+    return "HeisenCam is running. Alive and healthy!"
+
+
+@router.get(
+    "/ready",
+    dependencies=[Depends(allow_public())],
+    responses={503: {"description": "Capture workers are unavailable"}},
+)
+def readiness(request: Request) -> JSONResponse:
+    """Report recorder readiness. Use the internal listener on port 5000 for
+    unauthenticated probes. The external listener on port 8971 requires authentication.
+    """
+    config = request.app.frigate_config
+    headers = {"Cache-Control": "no-store"}
+    get_workers = request.app.state.capture_workers
+    workers = get_workers() if not config.safe_mode and get_workers else ()
+    try:
+        ready = bool(workers) and all(worker.is_alive() for worker in workers)
+    except ValueError:
+        ready = False  # The watchdog closed a worker during the check.
+    if not ready:
+        return JSONResponse(
+            {"ready": False, "reason": "capture_unavailable"},
+            status_code=503,
+            headers=headers,
+        )
+    return JSONResponse({"ready": True}, headers=headers)
+
+
+@router.get("/ready/cameras", dependencies=[Depends(allow_any_authenticated())])
+def camera_readiness(
+    request: Request,
+    allowed_cameras: list[str] = Depends(get_allowed_cameras_for_filter),
+) -> JSONResponse:
+    """Report frame freshness and recording stream health for visible cameras."""
+    config = request.app.frigate_config
+    processor = request.app.detected_frames_processor
+    dispatcher = request.app.dispatcher
+    now = datetime.now().timestamp()
+    cameras = {}
+    for name in allowed_cameras:
+        camera = config.cameras.get(name)
+        if camera is None:
+            continue
+        retry = camera.ffmpeg.retry_interval or 10
+        last_frame = processor.get_current_frame_time(name) if camera.enabled else 0
+        capture = "disabled"
+        if camera.enabled:
+            capture = (
+                "online"
+                if last_frame and now - last_frame <= max(30, retry)
+                else "offline"
+            )
+        recording = "disabled"
+        if camera.enabled and camera.record.enabled:
+            recording = dispatcher.recording_stream_status(name, max(30, 3 * retry))
+        cameras[name] = {
+            "capture": capture,
+            "last_frame_time": last_frame or None,
+            "recording": recording,
+        }
+    return JSONResponse({"cameras": cameras}, headers={"Cache-Control": "no-store"})
 
 
 @lru_cache(maxsize=1)
@@ -383,26 +451,9 @@ def config(request: Request):
             "webrtc": {"candidates": webrtc.get("candidates") or []},
         }
 
-    config["plus"] = {"enabled": request.app.frigate_config.plus_api.is_active()}
     config["model"]["colormap"] = config_obj.model.colormap
     config["model"]["all_attributes"] = config_obj.model.all_attributes
     config["model"]["non_logo_attributes"] = config_obj.model.non_logo_attributes
-
-    # Add model plus data if plus is enabled
-    if config["plus"]["enabled"]:
-        model_path = config.get("model", {}).get("path")
-        if model_path:
-            model_json_path = FilePath(model_path).with_suffix(".json")
-            try:
-                with open(model_json_path) as f:
-                    model_plus_data = json.load(f)
-                config["model"]["plus"] = model_plus_data
-            except FileNotFoundError:
-                config["model"]["plus"] = None
-            except json.JSONDecodeError:
-                config["model"]["plus"] = None
-        else:
-            config["model"]["plus"] = None
 
     # use merged labelamp
     for detector_config in config["detectors"].values():
@@ -598,32 +649,74 @@ def _restricted_go2rtc_response(
     )
 
 
-def _protected_camera_settings(raw_config: str) -> tuple:
-    """Return file-backed enablement values relevant to the camera controls lock."""
+_LOCKED_CAMERA_CONFIGS = {
+    "detect": DetectConfig,
+    "motion": MotionConfig,
+    "record": RecordConfig,
+}
 
-    def enabled_fields(section):
-        return (
-            section.get("enabled"),
-            *(
-                (section.get(key) or {}).get("enabled")
-                for key in sorted(LOCKED_CAMERA_SECTIONS)
-            ),
+
+def _protected_camera_settings(raw_config: str) -> dict[str, tuple[bool, ...]]:
+    """Resolve saved enablement flags without opening streams or models."""
+    if not raw_config.strip():
+        return {}
+    raw = ruamel.yaml.YAML(typ="safe").load(raw_config)
+    if not isinstance(raw, dict) or not isinstance(raw.get("cameras"), dict):
+        raise ValueError("Invalid camera configuration")
+    validate_bool = TypeAdapter(bool).validate_python
+
+    def flags(data: dict, key: str, default: bool) -> bool:
+        section = data.get(key, {})
+        if not isinstance(section, dict):
+            raise ValueError(f"Invalid configuration section: {key}")
+        return validate_bool(section.get("enabled", default))
+
+    names = sorted(LOCKED_CAMERA_SECTIONS)
+    defaults = {
+        key: flags(
+            raw, key, _LOCKED_CAMERA_CONFIGS[key].model_fields["enabled"].default
+        )
+        for key in names
+    }
+    result = {}
+    for name, camera in raw["cameras"].items():
+        if not isinstance(camera, dict):
+            raise ValueError("Invalid camera configuration")
+        enabled = validate_bool(
+            camera.get("enabled", CameraConfig.model_fields["enabled"].default)
+        )
+        result[name] = (enabled, *(flags(camera, key, defaults[key]) for key in names))
+    return result
+
+
+def _camera_controls_conflict(
+    old_config: str, new_config: FrigateConfig
+) -> JSONResponse | None:
+    if not CAMERA_CONTROLS_LOCKED:
+        return None
+    try:
+        old = _protected_camera_settings(old_config)
+    except (ValidationError, ValueError, ruamel.yaml.YAMLError):
+        # A safe-mode recovery cannot establish the previous effective states.
+        return JSONResponse(
+            {
+                "success": False,
+                "message": "Recover the locked configuration from its file.",
+            },
+            status_code=409,
         )
 
-    raw = ruamel.yaml.YAML(typ="safe").load(raw_config) or {}
-    return (
-        enabled_fields(raw),
-        {
-            name: enabled_fields(camera)
-            for name, camera in (raw.get("cameras") or {}).items()
-        },
-    )
+    def effective_flags(camera: CameraConfig) -> tuple[bool, ...]:
+        return (
+            camera.enabled,
+            *(getattr(camera, key).enabled for key in sorted(LOCKED_CAMERA_SECTIONS)),
+        )
 
-
-def _camera_controls_conflict(old_config: str, new_config: str) -> JSONResponse | None:
-    if CAMERA_CONTROLS_LOCKED and _protected_camera_settings(
-        old_config
-    ) != _protected_camera_settings(new_config):
+    if any(
+        name not in new_config.cameras
+        or settings != effective_flags(new_config.cameras[name])
+        for name, settings in old.items()
+    ):
         return JSONResponse(
             status_code=403,
             content={"success": False, "message": CAMERA_CONTROLS_LOCKED_MESSAGE},
@@ -649,7 +742,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
         yaml_config.preserve_quotes = True
         full_config = yaml_config.load(StringIO(new_config))
 
-        FrigateConfig.parse_yaml(new_config)
+        config = FrigateConfig.parse_object(full_config)
 
     except ValidationError as e:
         error_message = []
@@ -689,7 +782,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
             content=(
                 {
                     "success": False,
-                    "message": "Your configuration is invalid.\nSee the official documentation at docs.frigate.video.\n\n"
+                    "message": f"Your configuration is invalid.\nSee the documentation at {DOCS_URL}.\n\n"
                     + "\n".join(error_message),
                 }
             ),
@@ -701,7 +794,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
             content=(
                 {
                     "success": False,
-                    "message": f"\nYour configuration is invalid.\nSee the official documentation at docs.frigate.video.\n\n{escape(str(traceback.format_exc()))}",
+                    "message": f"\nYour configuration is invalid.\nSee the documentation at {DOCS_URL}.\n\n{escape(str(traceback.format_exc()))}",
                 }
             ),
             status_code=400,
@@ -716,7 +809,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
         old_raw_config = ""
 
     restricted_response = _camera_controls_conflict(
-        old_raw_config, new_config
+        old_raw_config, config
     ) or _restricted_go2rtc_response(old_raw_config, new_config)
     if restricted_response is not None:
         return restricted_response
@@ -731,7 +824,7 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
             content=(
                 {
                     "success": False,
-                    "message": "Could not write config file, be sure that Frigate has write permission on the config file.",
+                    "message": "Could not write config file, be sure that HeisenCam has write permission on the config file.",
                 }
             ),
             status_code=400,
@@ -741,12 +834,12 @@ def config_save(save_option: str, body: Any = Body(media_type="text/plain")):
         try:
             restart_frigate()
         except Exception as e:
-            logging.error(f"Error restarting Frigate: {e}")
+            logging.error(f"Error restarting HeisenCam: {e}")
             return JSONResponse(
                 content=(
                     {
                         "success": True,
-                        "message": "Config successfully saved, unable to restart Frigate",
+                        "message": "Config successfully saved, unable to restart HeisenCam",
                     }
                 ),
                 status_code=200,
@@ -1047,7 +1140,7 @@ def config_set(request: Request, body: AppConfigSetBody):
                         status_code=400,
                     )
                 restricted_response = _camera_controls_conflict(
-                    old_raw_config, new_raw_config
+                    old_raw_config, config
                 ) or _restricted_go2rtc_response(old_raw_config, new_raw_config)
                 if restricted_response is not None:
                     with open(config_file, "w") as f:
@@ -1266,12 +1359,12 @@ def restart():
     try:
         restart_frigate()
     except Exception as e:
-        logging.error(f"Error restarting Frigate: {e}")
+        logging.error(f"Error restarting HeisenCam: {e}")
         return JSONResponse(
             content=(
                 {
                     "success": False,
-                    "message": "Unable to restart Frigate.",
+                    "message": "Unable to restart HeisenCam.",
                 }
             ),
             status_code=500,
@@ -1458,48 +1551,6 @@ def get_sub_labels(
 def get_audio_labels():
     labels = load_labels("/audio-labelmap.txt", prefill=521)
     return JSONResponse(content=labels)
-
-
-@router.get("/plus/models", dependencies=[Depends(allow_any_authenticated())])
-def plusModels(request: Request, filterByCurrentModelDetector: bool = False):
-    if not request.app.frigate_config.plus_api.is_active():
-        return JSONResponse(
-            content=({"success": False, "message": "Frigate+ is not enabled"}),
-            status_code=400,
-        )
-
-    models: dict[Any, Any] = request.app.frigate_config.plus_api.get_models()
-
-    if not models["list"]:
-        return JSONResponse(
-            content=({"success": False, "message": "No models found"}),
-            status_code=400,
-        )
-
-    modelList = models["list"]
-
-    # current model type
-    modelType = request.app.frigate_config.model.model_type
-
-    # current detectorType for comparing to supportedDetectors
-    detectorType = list(request.app.frigate_config.detectors.values())[0].type
-
-    validModels = []
-
-    for model in sorted(
-        filter(
-            lambda m: (
-                not filterByCurrentModelDetector
-                or (detectorType in m["supportedDetectors"] and modelType in m["type"])
-            ),
-            modelList,
-        ),
-        key=(lambda m: m["trainDate"]),
-        reverse=True,
-    ):
-        validModels.append(model)
-
-    return JSONResponse(content=validModels)
 
 
 @router.get(

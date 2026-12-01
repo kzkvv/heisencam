@@ -6,6 +6,7 @@ import { useUserPersistence } from "@/hooks/use-user-persistence";
 import type { SearchTab } from "@/components/overlay/detail/SearchDetailDialog";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import { demoBuild } from "@/env";
 import { FrigateConfig } from "@/types/frigateConfig";
 import { SearchFilter, SearchResult, SearchSource } from "@/types/search";
 import {
@@ -231,18 +232,14 @@ export default function SearchView({
       recognized_license_plate: allRecognizedLicensePlates,
       has_clip: ["yes", "no"],
       has_snapshot: ["yes", "no"],
-      ...(config?.plus?.enabled &&
-        searchFilter?.has_snapshot && { is_submitted: ["yes", "no"] }),
     }),
     [
-      config,
       is24Hour,
       allLabels,
       allZones,
       allSubLabels,
       allAttributes,
       allRecognizedLicensePlates,
-      searchFilter,
       allowedCameras,
       hasCustomClassificationModels,
     ],
@@ -251,6 +248,10 @@ export default function SearchView({
   // detail
 
   const [selectedId, setSelectedId] = useState<string>();
+  const linkedDemoEvent =
+    demoBuild && classic
+      ? (new URLSearchParams(location.search).get("event") ?? undefined)
+      : undefined;
   const [expandedId, setExpandedId] = useState<string>();
   const [classicTab, setClassicTab, classicTabLoaded] =
     useUserPersistence<ClassicEventTab>("classicEventTab", "clip");
@@ -332,10 +333,11 @@ export default function SearchView({
 
   useEffect(() => {
     setSelectedObjects([]);
-    setExpandedId(undefined);
+    setExpandedId(linkedDemoEvent);
+    if (linkedDemoEvent) setClassicTab("clip");
     // unselect items when search term or filter changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, searchFilter]);
+  }, [searchTerm, searchFilter, linkedDemoEvent]);
 
   // confidence score
 

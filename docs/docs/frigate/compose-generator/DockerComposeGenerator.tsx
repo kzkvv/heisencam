@@ -10,6 +10,7 @@ import NvidiaGpuConfig from "./components/NvidiaGpuConfig";
 import OtherOptions from "./components/OtherOptions";
 import GeneratedOutput from "./components/GeneratedOutput";
 import { useConfigGenerator } from "./hooks/useConfigGenerator";
+import { needsLocalHardwareImage } from "./generator";
 import styles from "./styles.module.css";
 
 /**
@@ -36,7 +37,7 @@ function renderHelpText(text: string, versionPrefix: string): React.ReactNode {
 }
 
 export default function DockerComposeGenerator() {
-  const { image } = useReleaseMetadata();
+  const { image, ref } = useReleaseMetadata();
   const { activeVersion } = useActiveDocContext(undefined);
   const versionPrefix = (activeVersion?.path ?? "").replace(/\/$/, "");
   const {
@@ -50,12 +51,20 @@ export default function DockerComposeGenerator() {
     handleShmSizeChange, handleConfigPathChange, handleMediaPathChange,
     handleNvidiaGpuCountChange, handleNvidiaGpuDeviceIdChange,
     setRtspPassword, setTimezone, isHardwareDisabled,
-  } = useConfigGenerator(image);
+  } = useConfigGenerator(image, ref);
 
   return (
     <div className={styles.generator}>
       <div className={styles.card}>
         <DeviceSelector selectedId={deviceId} onSelect={selectDevice} />
+
+        {needsLocalHardwareImage(device, image) && (
+          <Admonition type="info" title="Hardware-specific build">
+            This option builds HeisenCam from a compatible base image. Set
+            <code>HEISENCAM_HARDWARE_BASE</code> to the matching 0.18.3 hardware
+            variant, preferably pinned by digest, before running Compose.
+          </Admonition>
+        )}
 
         {device.helpText && (
           <Admonition type={device.helpType || "info"}>

@@ -8,7 +8,6 @@
     "object": "Test og feilsøk - HeisenCam",
     "general": "Innstillinger for brukergrensesnitt - HeisenCam",
     "classification": "Klassifiseringsinnstillinger - HeisenCam",
-    "frigatePlus": "Frigate+ innstillinger - HeisenCam",
     "notifications": "Innstillinger for meldingsvarsler - HeisenCam",
     "enrichments": "Innstillinger for utvidelser - HeisenCam",
     "cameraManagement": "Administrer kameraer - HeisenCam",
@@ -26,7 +25,6 @@
     "motionTuner": "Finjustering av bevegelse",
     "debug": "Test og feilsøk",
     "users": "Brukere",
-    "frigateplus": "Frigate+",
     "ui": "Brukergrensesnitt",
     "notifications": "Meldingsvarsler",
     "enrichments": "Utvidelser",
@@ -769,67 +767,6 @@
     "active": "Meldingsvarsler aktivert",
     "unsavedChanges": "Ulagrede endringer for meldingsvarsler",
     "unsavedRegistrations": "Ulagrede registreringer for meldingsvarsler"
-  },
-  "frigatePlus": {
-    "apiKey": {
-      "notValidated": "Frigate+ API-nøkkel er ikke detektert eller validert",
-      "title": "Frigate+ API-nøkkel",
-      "validated": "Frigate+ API-nøkkel er detektert og validert",
-      "desc": "Frigate+ API-nøkkelen muliggjør integrasjon med Frigate+ tjenesten.",
-      "plusLink": "Les mer om Frigate+"
-    },
-    "modelInfo": {
-      "trainDate": "Treningsdato",
-      "baseModel": "Basismodell",
-      "loading": "Laster modellinformasjon…",
-      "error": "Kunne ikke laste modellinformasjon",
-      "loadingAvailableModels": "Laster tilgjengelige modeller…",
-      "title": "Modellinformasjon",
-      "modelType": "Modelltype",
-      "supportedDetectors": "Støttede detektorer",
-      "dimensions": "Dimensjoner",
-      "cameras": "Kameraer",
-      "availableModels": "Tilgjengelige Frigate+ modeller",
-      "modelSelect": "Dine tilgjengelige modeller på Frigate+ kan velges her. Merk at bare modeller som er kompatible med din nåværende detektorkonfigurasjon kan velges.",
-      "plusModelType": {
-        "userModel": "Finjustert",
-        "baseModel": "Basismodell"
-      },
-      "noModelLoaded": "Ingen Frigate+-modell er lastet inn for øyeblikket.",
-      "selectModel": "Velg en modell",
-      "noModelsAvailable": "Ingen modeller tilgjengelig",
-      "filter": {
-        "ariaLabel": "Filtrer modeller etter type",
-        "baseModels": "Basismodeller",
-        "fineTunedModels": "Finjusterte modeller"
-      }
-    },
-    "title": "Frigate+ Innstillinger",
-    "snapshotConfig": {
-      "title": "Konfigurasjon av stillbilde",
-      "desc": "Innsending til Frigate+ krever at både stillbilder og <code>clean_copy</code>-stillbilder er aktivert i konfigurasjonen din.",
-      "documentation": "Se dokumentasjonen",
-      "table": {
-        "camera": "Kamera",
-        "snapshots": "Stillbilder",
-        "cleanCopySnapshots": "<code>clean_copy</code>-stillbilder"
-      },
-      "cleanCopyWarning": "Noen kameraer har stillbilder deaktivert"
-    },
-    "toast": {
-      "success": "Frigate+ innstillingene er lagret. Start HeisenCam på nytt for å aktivere endringene.",
-      "error": "Kunne ikke lagre konfigurasjonsendringer: {{errorMessage}}"
-    },
-    "restart_required": "Omstart påkrevd (Frigate+ modell endret)",
-    "unsavedChanges": "Ulagrede endringer for Frigate+ innstillinger",
-    "cardTitles": {
-      "otherModels": "Andre modeller",
-      "api": "API",
-      "currentModel": "Gjeldende modell",
-      "configuration": "Konfigurasjon"
-    },
-    "description": "Frigate+ er en abonnementstjeneste som gir tilgang til tilleggsfunksjoner og kapasiteter for HeisenCam-instansen din, inkludert muligheten til å bruke egendefinerte objektdeteksjonsmodeller trent på dine egne data. Du kan administrere innstillingene for Frigate+-modellen din her.",
-    "changeInDetectorsAndModel": "Endre modell"
   },
   "enrichments": {
     "title": "Innstillinger for utvidelser",
@@ -1855,13 +1792,6 @@
     "overriddenBaseConfigNoDeltas": "{{profile}}-profilen overstyrer denne seksjonen, men ingen feltverdier er forskjellige fra basiskonfigurasjonen."
   },
   "detectionModel": {
-    "plusActive": {
-      "title": "Administrasjon av Frigate+-modell",
-      "description": "Denne instansen kjører en Frigate+-modell. Velg eller endre modell i Frigate+-innstillingene.",
-      "goToFrigatePlus": "Gå til Frigate+-innstillinger",
-      "label": "Kilde for gjeldende modell",
-      "showModelForm": "Konfigurer en modell manuelt"
-    }
   },
   "go2rtcStreams": {
     "description": "Administrer go2rtc-strømkonfigurasjoner for viderestrømming av kamera-strømmer. Hver strøm har ett navn og én eller flere kilde-URL-er.",
@@ -2237,17 +2167,6 @@
     "cardTitles": {
       "detector": "Detektor-maskinvare",
       "model": "Deteksjonsmodell"
-    },
-    "tabs": {
-      "plus": "Frigate+",
-      "custom": "Egendefinert modell"
-    },
-    "mismatch": {
-      "warning": "Den gjeldende Frigate+-modellen \"{{model}}\" krever {{required}}-detektoren. Velg en kompatibel modell nedenfor eller bytt til Egendefinert modell før du lagrer."
-    },
-    "plusModel": {
-      "requiresDetector": "Krever: {{detector}}",
-      "noModelSelected": "Velg en Frigate+ modell"
     },
     "toast": {
       "saveSuccess": "Innstillinger for detektorer og modell er lagret. Start HeisenCam på nytt for å aktivere endringene.",

@@ -84,6 +84,12 @@ class CameraState:
             self.lpr_min_obj_area = self.camera_config.lpr.min_area * 20
 
     def get_current_frame(self, draw_options: dict[str, Any] = {}) -> np.ndarray:
+        return self.get_current_frame_with_time(draw_options)[0]
+
+    def get_current_frame_with_time(
+        self, draw_options: dict[str, Any]
+    ) -> tuple[np.ndarray, float]:
+        """Snapshot pixels and timestamp together before drawing overlays."""
         needs_objects = any(
             draw_options.get(key) for key in ("bounding_boxes", "zones", "paths")
         )
@@ -311,7 +317,7 @@ class CameraState:
                         2,
                     )
 
-        return frame_copy
+        return frame_copy, frame_time
 
     def finished(self, obj_id: str) -> None:
         del self.tracked_objects[obj_id]

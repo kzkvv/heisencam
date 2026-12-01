@@ -1,4 +1,4 @@
-"""Measure Frigate's tracked-object scores by replaying labelled local clips."""
+"""Measure HeisenCam's tracked-object scores by replaying labelled local clips."""
 
 import argparse
 import hashlib
@@ -20,11 +20,13 @@ from unittest.mock import patch
 import cv2
 import numpy as np
 import onnxruntime as ort
+from frigate.version import VERSION
 from ruamel.yaml import YAML
 
 from frigate.camera import PTZMetrics
 from frigate.camera.state import CameraState
 from frigate.config import FrigateConfig
+from frigate.const import BUILD_REVISION
 from frigate.detectors import detection_runners
 from frigate.motion.improved_motion import ImprovedMotionDetector
 from frigate.object_detection.base import LocalObjectDetector
@@ -37,6 +39,7 @@ OFFLINE_INPUT = "/dev/null"
 PROFILE_FIELDS = (
     "config_sha256",
     "detector",
+    "execution_provider",
     "model_hash",
     "grid_sha256",
     "idle_scan",
@@ -44,6 +47,21 @@ PROFILE_FIELDS = (
     "onnx_threads",
 )
 INPUT_FIELDS = ("camera", "label", "expected", "frames", "input")
+
+
+def execution_provider(detector: LocalObjectDetector) -> list[str] | None:
+    """Report provider order or device assignment from the running model."""
+    api = detector.detect_api
+    runner = getattr(api, "runner", None)
+    if isinstance(runner, detection_runners.ONNXModelRunner):
+        return runner.ort.get_providers()
+    if isinstance(runner, detection_runners.OpenVINOModelRunner):
+        return list(runner.compiled_model.get_property("EXECUTION_DEVICES"))
+    if api.type_key == "cpu":
+        return ["TensorFlow Lite CPU"]
+    if api.type_key == "edgetpu":
+        return ["Coral Edge TPU"]
+    return None
 
 
 def file_sha256(path):
@@ -76,7 +94,7 @@ def load_config(path, camera_names, idle_scan):
             if hasattr(camera.detect, "idle_scan_interval"):
                 camera.detect.idle_scan_interval = idle_scan
             elif idle_scan:
-                raise ValueError("This Frigate image has no idle scan setting")
+                raise ValueError("This recorder image has no idle scan setting")
     return config
 
 
@@ -118,7 +136,7 @@ def decoded_frames(case, root, settings, ffmpeg):
             str(root / part["file"]),
             "-an",
             "-vf",
-            f"fps={fps},scale={width}:{height}",
+            f"fps={fps},scale={width}:{height}:flags=bicubic+bitexact",
             "-pix_fmt",
             "yuv420p",
             "-threads",
@@ -166,7 +184,7 @@ class ReplayFrames:
         if item is None:
             raise queue.Empty
         stamp, self.frame = item
-        # Include the timestamp as well as the decoded YUV pixels given to Frigate.
+        # Include the timestamp as well as the decoded YUV pixels given to the detector.
         self.digest.update(struct.pack("!d", stamp))
         self.digest.update(self.frame)
         self.frame_name = f"replay-{stamp}"
@@ -354,6 +372,8 @@ def check_baseline(results, baseline, max_call_increase_percent, allowed_changes
             if old.get(field) != new.get(field):
                 raise SystemExit(f"Case {key} has different replay input: {field}")
         for field in PROFILE_FIELDS:
+            if field == "execution_provider" and field in allowed_changes:
+                continue
             if field not in old["profile"] or field not in new["profile"]:
                 raise SystemExit(
                     f"Case {key} has an incomplete replay profile: {field}"
@@ -458,6 +478,9 @@ def main():
     profile = {
         "config_sha256": file_sha256(args.config),
         "detector": detector_config.type,
+        "execution_provider": execution_provider(detector),
+        "backend_version": VERSION,
+        "build_revision": BUILD_REVISION,
         "model_hash": detector_config.model.model_hash,
         "grid_sha256": file_sha256(args.grid),
         "idle_scan": args.idle_scan,
@@ -466,7 +489,7 @@ def main():
     }
     cv2.setNumThreads(1)
     root = args.root or args.manifest.parent
-    ffmpeg = args.ffmpeg or os.path.join(config.ffmpeg.ffmpeg_path, "bin", "ffmpeg")
+    ffmpeg = args.ffmpeg or config.ffmpeg.ffmpeg_path
 
     results = []
     args.output.parent.mkdir(parents=True, exist_ok=True)

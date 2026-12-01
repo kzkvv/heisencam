@@ -76,18 +76,19 @@ def require_admin_by_default():
         # Public info endpoints (allow_public)
         "/",
         "/version",
+        "/ready",
         "/config/schema.json",
         # Admin endpoints that enforce require_role on the route
         "/metrics",
         "/stats/history",
         # Authenticated user endpoints (allow_any_authenticated)
         "/stats",
+        "/ready/cameras",
         "/config",
         "/vainfo",
         "/nvinfo",
         "/labels",
         "/sub_labels",
-        "/plus/models",
         "/recognized_license_plates",
         "/classification/attributes",
         "/timeline",

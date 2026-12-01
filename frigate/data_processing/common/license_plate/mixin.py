@@ -1027,7 +1027,7 @@ class LicensePlateProcessingMixin:
         self, camera: str, input: np.ndarray
     ) -> tuple[int, int, int, int] | None:
         """
-        Use a lightweight YOLOv9 model to detect license plates for users without Frigate+
+        Use a lightweight YOLOv9 model to detect license plates for models without plate detections
 
         Return the dimensions of the detected plate as [x1, y1, x2, y2].
         """
@@ -1228,7 +1228,7 @@ class LicensePlateProcessingMixin:
         if not self.config.cameras[camera].lpr.enabled:
             return
 
-        # dedicated LPR cam without frigate+
+        # dedicated LPR camera without model plate detections
         if dedicated_lpr:
             id = "dedicated-lpr"
 
@@ -1284,7 +1284,7 @@ class LicensePlateProcessingMixin:
         else:
             id = obj_data["id"]
 
-            # don't run for non car/motorcycle or non license plate (dedicated lpr with frigate+) objects
+            # don't run for non car/motorcycle or non license plate (dedicated LPR with model plate detections) objects
             if (
                 obj_data.get("label") not in self.lp_objects
                 and obj_data.get("label") != "license_plate"
@@ -1402,7 +1402,7 @@ class LicensePlateProcessingMixin:
                     license_plate[0] : license_plate[2],
                 ]
             else:
-                # don't run for object without attributes if this isn't dedicated lpr with frigate+
+                # don't run for object without attributes if this isn't dedicated LPR with model plate detections
                 if (
                     not obj_data.get("current_attributes")
                     and obj_data.get("label") != "license_plate"
@@ -1427,7 +1427,7 @@ class LicensePlateProcessingMixin:
                     if not license_plate:
                         return
 
-                # we are using dedicated lpr with frigate+
+                # we are using dedicated LPR with model plate detections
                 if obj_data.get("label") == "license_plate":
                     license_plate = obj_data  # type: ignore[assignment]
 
@@ -1673,7 +1673,7 @@ class LicensePlateProcessingMixin:
             EventMetadataTypeEnum.attribute.value,
         )
 
-        # save the best snapshot for dedicated lpr cams not using frigate+
+        # save the best snapshot for dedicated LPR cameras without model plate detections
         if (
             dedicated_lpr
             and "license_plate" not in self.config.cameras[camera].objects.track

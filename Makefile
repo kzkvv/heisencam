@@ -1,7 +1,9 @@
 default_target: local
 
-COMMIT_HASH := $(shell git log -1 --pretty=format:"%h"|tail -1)
+REVISION := $(shell git rev-parse HEAD)
+COMMIT_HASH := $(shell printf '%s' "$(REVISION)" | cut -c1-7)
 VERSION := $(shell cat VERSION)
+BUILD_CHANNEL ?= development
 IMAGE_REPO ?= ghcr.io/kzkvv/heisencam
 GITHUB_REF_NAME ?= $(shell git rev-parse --abbrev-ref HEAD)
 BOARDS= #Initialized empty
@@ -13,7 +15,7 @@ build-boards: $(BOARDS:%=build-%)
 push-boards: $(BOARDS:%=push-%)
 
 version:
-	echo 'VERSION = "$(VERSION)-$(COMMIT_HASH)"' > frigate/version.py
+	printf '%s\n' 'VERSION = "$(VERSION)-$(COMMIT_HASH)"' 'REVISION = "$(REVISION)"' 'CHANNEL = "$(BUILD_CHANNEL)"' > frigate/version.py
 	echo 'VITE_GIT_COMMIT_HASH=$(COMMIT_HASH)' > web/.env
 
 local: version

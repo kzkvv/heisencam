@@ -4,7 +4,6 @@ const detectorHiddenFields = [
   "*.model.labelmap",
   "*.model.attributes_map",
   "*.model",
-  "*.model_path",
 ];
 
 const detectors: SectionConfigOverrides = {
@@ -19,7 +18,7 @@ const detectors: SectionConfigOverrides = {
         multiInstanceTypes: ["cpu", "onnx", "openvino", "edgetpu"],
         typeOrder: ["onnx", "openvino", "edgetpu"],
         hiddenByType: {},
-        hiddenFields: detectorHiddenFields,
+        hiddenFields: [...detectorHiddenFields, "*.model_path"],
       },
     },
   },

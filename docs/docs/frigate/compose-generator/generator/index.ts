@@ -4,7 +4,10 @@ import type {
   VolumeMapping,
 } from "../config/types";
 import { hardwareMap } from "../config";
-import { resolveHardwareImage } from "@site/src/components/Release/image";
+import {
+  hasReleaseHardwareImages,
+  resolveHardwareImage,
+} from "@site/src/components/Release/image";
 
 // ---------------------------------------------------------------------------
 // Input type
@@ -13,6 +16,7 @@ import { resolveHardwareImage } from "@site/src/components/Release/image";
 export interface GeneratorInput {
   device: DeviceConfig;
   releaseImage: string;
+  releaseRef: string;
   selectedHardware: string[];
   enabledPorts: string[];
   configPath: string;
@@ -46,22 +50,32 @@ function volumeLine(vm: VolumeMapping): string {
 // YAML builder — each section returns an array of lines
 // ---------------------------------------------------------------------------
 
-function buildImage(device: DeviceConfig, releaseImage: string): string[] {
-  const tag = device.imageTagSuffix
-    ? `${device.imageTag}${device.imageTagSuffix}`
-    : device.imageTag;
-  if (tag === "stable") {
+function hardwareVariant(device: DeviceConfig): string {
+  return `${device.imageTag}${device.imageTagSuffix ?? ""}`
+    .replace(/^stable-?/, "");
+}
+
+export function needsLocalHardwareImage(device: DeviceConfig, image: string): boolean {
+  return device.id !== "raspberry-pi" && hardwareVariant(device) !== "" && !hasReleaseHardwareImages(image);
+}
+
+function buildImage(device: DeviceConfig, releaseImage: string, releaseRef: string): string[] {
+  const variant = hardwareVariant(device);
+  if (!variant || device.id === "raspberry-pi") {
     return [`    image: ${releaseImage}`];
   }
-  const upstreamImage = `ghcr.io/blakeblackshear/frigate:${tag}`;
-  if (tag.startsWith("stable-")) {
-    const image = resolveHardwareImage(releaseImage, tag.slice("stable-".length));
-    if (image !== upstreamImage) {
-      // The default multi-architecture release already includes the Raspberry Pi build.
-      return [`    image: ${device.id === "raspberry-pi" ? releaseImage : image}`];
-    }
+  const image = resolveHardwareImage(releaseImage, variant);
+  if (!needsLocalHardwareImage(device, releaseImage)) {
+    return [`    image: ${image}`];
   }
-  return [`    image: ${upstreamImage} # Upstream hardware-specific image`];
+  return [
+    `    image: ${image}`,
+    "    build:",
+    `      context: https://github.com/kzkvv/heisencam.git#${releaseRef}`,
+    "      dockerfile: docker/classic/Dockerfile",
+    "      args:",
+    '        FRIGATE_BASE: "${HEISENCAM_HARDWARE_BASE:?Set the matching 0.18.3 hardware base image}"',
+  ];
 }
 
 function buildDevices(
@@ -169,7 +183,6 @@ function buildDeploy(device: DeviceConfig, input: GeneratorInput): string[] {
         "          devices:",
         "            - driver: nvidia",
         `              device_ids: [${ids}] # GPU device IDs`,
-        `              count: ${count} # GPU count`,
         "              capabilities: [gpu]",
       ];
     }
@@ -247,7 +260,7 @@ export function generateDockerCompose(input: GeneratorInput): string {
     "    privileged: true # This may not be necessary for all setups",
     "    restart: unless-stopped",
     "    stop_grace_period: 30s # Allow enough time to shut down the various services",
-    ...buildImage(device, input.releaseImage),
+    ...buildImage(device, input.releaseImage, input.releaseRef),
     `    shm_size: "${input.shmSize || "512mb"}" # Update for your cameras based on SHM calculation`,
     ...buildRuntime(device),
     ...buildDeploy(device, input),

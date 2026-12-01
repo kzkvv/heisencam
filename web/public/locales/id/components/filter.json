@@ -49,10 +49,7 @@
   "features": {
     "label": "Fitur",
     "hasSnapshot": "Memiliki Cuplikan",
-    "hasVideoClip": "Memiliki Klip Video",
-    "submittedToFrigatePlus": {
-      "label": "Dikirim ke Frigate+"
-    }
+    "hasVideoClip": "Memiliki Klip Video"
   },
   "cameras": {
     "all": {

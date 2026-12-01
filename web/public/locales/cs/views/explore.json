@@ -189,10 +189,6 @@
       "aria": "Najít podobný sledovaný objekt",
       "label": "Najít podobné"
     },
-    "submitToPlus": {
-      "aria": "Odeslat do Frigate Plus",
-      "label": "Odeslat do Frigate+"
-    },
     "viewObjectLifecycle": {
       "label": "Zobrazit životní cyklus objektu",
       "aria": "Ukázat životní cyklus objektu"

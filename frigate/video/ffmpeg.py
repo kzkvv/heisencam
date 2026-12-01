@@ -163,6 +163,8 @@ class CameraWatchdog(threading.Thread):
         self.was_record_enabled_in_config = self.config.record.enabled_in_config
 
         self.segment_subscriber = RecordingsDataSubscriber(RecordingsDataTypeEnum.all)
+        self.detect_records = False
+        self.record_process_started_at = 0.0
         self.latest_valid_segment_time: float = 0
         self.latest_invalid_segment_time: float = 0
         self.latest_cache_segment_time: float = 0
@@ -205,10 +207,33 @@ class CameraWatchdog(threading.Thread):
             self._last_record_status = status
             self._last_record_status_update_time = now
 
+    def _update_record_health(self, running: bool, now: float) -> None:
+        """Report recording health from validated segments of the current process."""
+        if not running:
+            self._send_record_status("offline", now)
+            return
+
+        last_valid = self.latest_valid_segment_time
+        if (
+            last_valid > 0
+            and last_valid > int(self.record_process_started_at)
+            and now - last_valid <= self.record_stale_threshold
+        ):
+            self._send_record_status("online", now)
+        elif now - self.record_process_started_at >= self.record_stale_threshold:
+            self._send_record_status("offline", now)
+
+    def _start_record_health(self, now: float) -> None:
+        self.record_process_started_at = now
+        self.latest_valid_segment_time = 0
+        if self._last_record_status == "online":
+            self._send_record_status("offline", now)
+
     def _send_roles_offline(self, roles: list[CameraRoleEnum], now: float) -> None:
         """Send offline status for each role of a restarted ffmpeg process."""
         for role in roles:
             if role == CameraRoleEnum.record:
+                self._start_record_health(now)
                 self._send_record_status("offline", now)
             else:
                 self.requestor.send_data(
@@ -416,10 +441,16 @@ class CameraWatchdog(threading.Thread):
                 self._send_detect_status("online", now)
                 self.fps_overflow_count = 0
 
+            if self.detect_records and self.config.record.enabled:
+                self._update_record_health(
+                    self.ffmpeg_detect_process.poll() is None, now
+                )
+
             for p in self.ffmpeg_other_processes:
                 poll = p["process"].poll()
 
                 if self.config.record.enabled and "record" in p["roles"]:
+                    self._update_record_health(poll is None, now)
                     now_utc = datetime.now().astimezone(UTC)
 
                     # ffmpeg needs time to create a first segment after
@@ -439,10 +470,12 @@ class CameraWatchdog(threading.Thread):
                         else now_utc - timedelta(seconds=1)
                     )
 
-                    latest_valid_dt = (
-                        datetime.fromtimestamp(self.latest_valid_segment_time, tz=UTC)
-                        if self.latest_valid_segment_time > 0
-                        else now_utc - timedelta(seconds=1)
+                    latest_valid_dt = datetime.fromtimestamp(
+                        max(
+                            self.latest_valid_segment_time,
+                            self.record_process_started_at,
+                        ),
+                        tz=UTC,
                     )
 
                     latest_invalid_dt = (
@@ -499,8 +532,6 @@ class CameraWatchdog(threading.Thread):
 
                         continue
                     elif not stale:
-                        if poll is None:
-                            self._send_record_status("online", now)
                         p["latest_segment_time"] = self.latest_cache_segment_time
 
                 if poll is None:
@@ -555,11 +586,14 @@ class CameraWatchdog(threading.Thread):
         self.segment_subscriber.stop()
 
     def start_ffmpeg_detect(self):
-        ffmpeg_cmd = [
-            c["cmd"] for c in self.config.ffmpeg_cmds if "detect" in c["roles"]
-        ][0]
+        detect_input = next(
+            c for c in self.config.ffmpeg_cmds if "detect" in c["roles"]
+        )
+        self.detect_records = "record" in detect_input["roles"]
+        if self.detect_records and self.config.record.enabled:
+            self._start_record_health(datetime.now().timestamp())
         self.ffmpeg_detect_process = start_or_restart_ffmpeg(
-            ffmpeg_cmd, self.logger, self.logpipe, self.frame_size
+            detect_input["cmd"], self.logger, self.logpipe, self.frame_size
         )
         self.ffmpeg_pid.value = self.ffmpeg_detect_process.pid
         self.capture_thread = CameraCaptureRunner(
@@ -582,6 +616,8 @@ class CameraWatchdog(threading.Thread):
         for c in self.config.ffmpeg_cmds:
             if "detect" in c["roles"]:
                 continue
+            if "record" in c["roles"] and self.config.record.enabled:
+                self._start_record_health(datetime.now().timestamp())
             logpipe = LogPipe(
                 f"ffmpeg.{self.config.name}.{'_'.join(sorted(c['roles']))}"
             )

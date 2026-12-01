@@ -128,3 +128,9 @@ The metrics exposed by HeisenCam use the following Prometheus metric types:
 - **Info**: Key-value pairs for metadata (e.g., `frigate_storage_mount_type`)
 
 For more information about Prometheus metric types, see the [Prometheus documentation](https://prometheus.io/docs/concepts/metric_types/).
+
+## Recorder and camera health
+
+Use `/api/ready` for recorder readiness. Use the authenticated `/api/ready/cameras` endpoint for frame freshness and the recording watchdog status of each visible camera. A camera can be offline while the recorder and the other cameras continue working.
+
+Recording health is reported as online once the active FFmpeg process has produced a recent, validated segment. This works with shared and dedicated recording inputs.

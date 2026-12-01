@@ -1,10 +1,6 @@
 {
   "noRecordingsFoundForThisTime": "Не найдено ни одной записи",
   "noPreviewFound": "Предпросмотр не найден",
-  "submitFrigatePlus": {
-    "title": "Отправить этот кадр в Frigate+?",
-    "submit": "Отправить"
-  },
   "noPreviewFoundFor": "Не найдено предпросмотра для {{cameraName}}",
   "livePlayerRequiredIOSVersion": "iOS 17.1 или выше требуется для этого типа стрима.",
   "streamOffline": {
@@ -39,13 +35,5 @@
     },
     "decodedFrames": "Декодированные кадры:",
     "droppedFrameRate": "Частота пропущенных кадров:"
-  },
-  "toast": {
-    "error": {
-      "submitFrigatePlusFailed": "Не удалось отправить кадр в Frigate+"
-    },
-    "success": {
-      "submittedFrigatePlus": "Кадр успешно загружен в Frigate+"
-    }
   }
 }

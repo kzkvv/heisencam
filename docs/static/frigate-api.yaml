@@ -921,7 +921,7 @@ paths:
       description: |-
         **Access:** Admin role required.
 
-        Send a chat message to the configured GenAI provider with tool calling support. The LLM can call Frigate tools to answer questions about your cameras and events.
+        Send a chat message to the configured GenAI provider with tool calling support. The LLM can call HeisenCam tools to answer questions about your cameras and events.
       operationId: chat_completion_chat_completion_post
       requestBody:
         required: true
@@ -2368,6 +2368,46 @@ paths:
       security: []
       x-required-role: public
       description: '**Access:** Public — no authentication required.'
+  /ready:
+    get:
+      tags:
+        - App
+      summary: Readiness
+      description: |-
+        **Access:** Public — no authentication required.
+
+        Report recorder readiness. Use the internal listener on port 5000 for
+        unauthenticated probes. The external listener on port 8971 requires authentication.
+      operationId: readiness_ready_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+        '503':
+          description: Capture workers are unavailable
+      security: []
+      x-required-role: public
+  /ready/cameras:
+    get:
+      tags:
+        - App
+      summary: Camera Readiness
+      description: |-
+        **Access:** Any authenticated user.
+
+        Report frame freshness and recording stream health for visible cameras.
+      operationId: camera_readiness_ready_cameras_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema: {}
+      security:
+        - frigateUserAuth: []
+      x-required-role: any
   /config/schema.json:
     get:
       tags:
@@ -2965,36 +3005,6 @@ paths:
         - frigateAdminAuth: []
       x-required-role: admin
       description: '**Access:** Admin role required.'
-  /plus/models:
-    get:
-      tags:
-        - App
-      summary: Plusmodels
-      operationId: plusModels_plus_models_get
-      parameters:
-        - name: filterByCurrentModelDetector
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-            title: Filterbycurrentmodeldetector
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-        - frigateUserAuth: []
-      x-required-role: any
-      description: '**Access:** Any authenticated user.'
   /recognized_license_plates:
     get:
       tags:
@@ -4209,14 +4219,6 @@ paths:
               - type: 'null'
             default: all
             title: Recognized License Plate
-        - name: is_submitted
-          in: query
-          required: false
-          schema:
-            anyOf:
-              - type: integer
-              - type: 'null'
-            title: Is Submitted
         - name: min_length
           in: query
           required: false
@@ -4503,14 +4505,6 @@ paths:
               - type: boolean
               - type: 'null'
             title: Has Snapshot
-        - name: is_submitted
-          in: query
-          required: false
-          schema:
-            anyOf:
-              - type: boolean
-              - type: 'null'
-            title: Is Submitted
         - name: timezone
           in: query
           required: false
@@ -4758,80 +4752,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/GenericResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-        - frigateAdminAuth: []
-      x-required-role: admin
-  /events/{event_id}/plus:
-    post:
-      tags:
-        - Events
-      summary: Send event to Frigate+
-      description: |-
-        **Access:** Admin role required.
-
-        Sends an event to Frigate+.
-            Returns a success message or an error if the event is not found.
-      operationId: send_to_plus_events__event_id__plus_post
-      parameters:
-        - name: event_id
-          in: path
-          required: true
-          schema:
-            type: string
-            title: Event Id
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/SubmitPlusBody'
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventUploadPlusResponse'
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-        - frigateAdminAuth: []
-      x-required-role: admin
-  /events/{event_id}/false_positive:
-    put:
-      tags:
-        - Events
-      summary: Submit false positive to Frigate+
-      description: |-
-        **Access:** Admin role required.
-
-        Submit an event as a false positive to Frigate+.
-            This endpoint is the same as the standard Frigate+ submission endpoint,
-            but is specifically for marking an event as a false positive.
-      operationId: false_positive_events__event_id__false_positive_put
-      parameters:
-        - name: event_id
-          in: path
-          required: true
-          schema:
-            type: string
-            title: Event Id
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/EventUploadPlusResponse'
         '422':
           description: Validation Error
           content:
@@ -5396,7 +5316,7 @@ paths:
       description: |-
         **Access:** Authenticated user with access to the referenced camera.
 
-        An MJPEG stream of the camera's latest processed frame, intended for debugging only. Every frame of every open stream is color converted, annotated, resized, and JPEG encoded in Frigate's main process, which adds load to the system and can slow down Frigate's processing. It is strictly not recommended to view this stream continuously, such as on a dashboard. For live viewing, use a go2rtc restream instead. The frame rate and resolution can be raised with the fps and height parameters, for example ?fps=10&height=1080, at the cost of additional load.
+        An MJPEG stream of the camera's latest processed frame, intended for debugging only. Every frame of every open stream is color converted, annotated, resized, and JPEG encoded in the recorder's main process, which adds load to the system and can slow down HeisenCam's processing. It is strictly not recommended to view this stream continuously, such as on a dashboard. For live viewing, use a go2rtc restream instead. The frame rate and resolution can be raised with the fps and height parameters, for example ?fps=10&height=1080, at the cost of additional load.
       operationId: mjpeg_feed__camera_name__get
       parameters:
         - name: camera_name
@@ -5610,6 +5530,8 @@ paths:
           schema:
             anyOf:
               - type: integer
+                maximum: 4096
+                minimum: 1
               - type: 'null'
             title: Height
         - name: store
@@ -5688,42 +5610,6 @@ paths:
         - frigateUserAuth: []
       x-required-role: camera
       description: '**Access:** Authenticated user with access to the referenced camera.'
-  /{camera_name}/plus/{frame_time}:
-    post:
-      tags:
-        - Media
-      summary: Submit Recording Snapshot To Plus
-      operationId: 
-        submit_recording_snapshot_to_plus__camera_name__plus__frame_time__post
-      parameters:
-        - name: camera_name
-          in: path
-          required: true
-          schema:
-            type: string
-            title: Camera Name
-        - name: frame_time
-          in: path
-          required: true
-          schema:
-            type: string
-            title: Frame Time
-      responses:
-        '200':
-          description: Successful Response
-          content:
-            application/json:
-              schema: {}
-        '422':
-          description: Validation Error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/HTTPValidationError'
-      security:
-        - frigateAdminAuth: []
-      x-required-role: admin
-      description: '**Access:** Admin role required.'
   /{camera_name}/start/{start_ts}/end/{end_ts}/clip.mp4:
     get:
       tags:
@@ -7815,11 +7701,6 @@ components:
         retain_indefinitely:
           type: boolean
           title: Retain Indefinitely
-        plus_id:
-          anyOf:
-            - type: string
-            - type: 'null'
-          title: Plus Id
         model_hash:
           anyOf:
             - type: string
@@ -7852,25 +7733,11 @@ components:
         - has_clip
         - has_snapshot
         - retain_indefinitely
-        - plus_id
         - model_hash
         - detector_type
         - model_type
         - data
       title: EventResponse
-    EventUploadPlusResponse:
-      properties:
-        success:
-          type: boolean
-          title: Success
-        plus_id:
-          type: string
-          title: Plus Id
-      type: object
-      required:
-        - success
-        - plus_id
-      title: EventUploadPlusResponse
     EventsAttributesBody:
       properties:
         attributes:
@@ -8849,14 +8716,6 @@ components:
         - message
       title: StartExportResponse
       description: Response model for starting an export.
-    SubmitPlusBody:
-      properties:
-        include_annotation:
-          type: integer
-          title: Include Annotation
-          default: 1
-      type: object
-      title: SubmitPlusBody
     ToolExecuteRequest:
       properties:
         tool_name:

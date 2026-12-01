@@ -1,7 +1,7 @@
 {
   "current": {
     "ref": "refs/heads/dev",
-    "image": "ghcr.io/kzkvv/heisencam:candidate-0.18.3"
+    "image": "ghcr.io/kzkvv/heisencam:candidate"
   },
   "0.18.3": {
     "ref": "refs/heads/heisencam/0.18.3",

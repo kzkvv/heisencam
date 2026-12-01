@@ -4,19 +4,19 @@
 
 > **I saw who knocked**
 
-HeisenCam is a local network video recorder built on [Frigate 0.18.3](https://github.com/blakeblackshear/frigate/tree/v0.18.3). We bring the classic camera dashboard and single-click event playback to the current backend, alongside Review, History and Explore.
+HeisenCam is a local network video recorder with the classic camera dashboard, single-click event playback, and the Review, History and Explore views. It is based on the [upstream 0.18.3 release](https://github.com/blakeblackshear/frigate/tree/v0.18.3).
 
 Our name nods to Walter White's line in *Cornered*. Camera footage once helped our founder identify people leaving drug drops. We kept the camera's answer as our tagline. The graphite lens and its faceted blue reflection are original HeisenCam artwork. [Background on the scene at ACMI](https://www.acmi.net.au/stories-and-ideas/breaking-bad-i-am/)
 
-## Run the candidate
+## Run the Docker demo
 
 ```sh
-git clone --depth 1 --branch heisencam/0.18.3 https://github.com/kzkvv/heisencam.git
+git clone --depth 1 --branch dev https://github.com/kzkvv/heisencam.git
 cd heisencam/examples/demo
 docker compose up -d
 ```
 
-Open [the local dashboard](http://127.0.0.1:8972). The example replays six public traffic-camera samples from California and Calgary. Its recordings and database use separate Docker volumes. The candidate publishes AMD64 and ARM64 images to `ghcr.io/kzkvv/heisencam`. For repeatable deployment, use the tag `sha-<full candidate commit SHA>` or its OCI digest.
+Open [the local dashboard](http://127.0.0.1:8972). The demo replays six public traffic-camera samples from California and Calgary and stores its recordings and database in dedicated Docker volumes. AMD64 and ARM64 images are published to `ghcr.io/kzkvv/heisencam`. To pin an image, use `sha-<full commit SHA>` or the image digest.
 
 ## Versioning
 
@@ -30,11 +30,11 @@ For a prerelease, put the full version in `VERSION` with an `aN`, `bN`, or `rcN`
 
 - **Review footage** from a classic camera grid and play a tracked object's clip inline. Existing camera groups can be hidden per user.
 - **Tune confirmation** using fresh detector evidence and an optional `detect.idle_scan_interval` per camera. Replay labelled recordings and compare confirmed tracks, scores and inference calls before choosing a setting.
-- **Keep capture running** with `FRIGATE_CONFIG_ONLY_CAMERA_CONTROLS=true`. The file sets camera, motion, recording and detection enablement.
+- **Keep capture running** with `HEISENCAM_CONFIG_ONLY_CAMERA_CONTROLS=true`. The file sets camera, motion, recording and detection enablement.
 - **Load on demand** with deferred views, gzip after ingress path substitution and a bounded worker pool for dashboard snapshots.
 
-Configuration keys, `FRIGATE_*` environment variables, MQTT topics, API routes and container storage paths follow Frigate conventions. The default detector and any additional hardware dependencies depend on your configuration and chosen base image.
+Existing local configurations use the same common keys, `FRIGATE_*` environment variables, MQTT topics and storage paths. See the [upgrade guide](docs/docs/frigate/updating.md) for removed hosted-model API routes and model migration. The default detector and hardware dependencies depend on the configuration and image.
 
 [Browser demo](https://demo.heisen.cam/) · [Documentation](https://docs.heisen.cam/) · [Docker demo and camera credits](examples/demo/README.md) · [Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
 
-HeisenCam is an independent derivative. Frigate and Frigate+ are trademarks of Frigate, Inc. The upstream code and copyright notices are retained. [MIT license](LICENSE) · [Upstream trademark policy](TRADEMARK.md)
+HeisenCam is an independent fork. [MIT license and copyright notice](LICENSE) · [Upstream trademark policy](TRADEMARK.md)

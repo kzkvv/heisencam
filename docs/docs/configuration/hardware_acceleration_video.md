@@ -198,6 +198,8 @@ If your distribution does not offer NVIDIA driver packages, you can [download th
 
 Additional configuration is needed for the Docker container to be able to access the NVIDIA GPU. The supported method for this is to install the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/install-guide.html#docker) and specify the GPU to Docker. How you do this depends on how Docker is being run:
 
+Use the NVIDIA image shown below. To use the candidate build, follow the [hardware build instructions](../frigate/installation.md#docker) and tag the result `heisencam:local-tensorrt`.
+
 #### Docker Compose - Nvidia GPU
 
 <ReleaseCodeBlock language="yaml" metastring="{5-12}">
@@ -211,11 +213,12 @@ Additional configuration is needed for the Docker container to be able to access
   "        reservations:",
   "          devices:",
   "            - driver: nvidia",
-  "              device_ids: ['0'] # this is only needed when using multiple GPUs",
   "              count: 1 # number of GPUs",
   "              capabilities: [gpu]",
 ].join("\n")}
 </ReleaseCodeBlock>
+
+To select a specific GPU on a multi-GPU host, replace `count: 1` with `device_ids: ["0"]`. Use `nvidia-smi` to find the device ID.
 
 #### Docker Run CLI - Nvidia GPU
 
@@ -360,7 +363,7 @@ Or map in all the `/dev/video*` devices.
 
 ## NVIDIA Jetson
 
-A separate set of docker images is available for Jetson devices. They come with an `ffmpeg` build with codecs that use the Jetson's dedicated media engine. If your Jetson host is running Jetpack 6.0+ use the Jetson image shown below. Note that the Orin Nano has no video encoder, so frigate will use software encoding on this platform, but the image will still allow hardware decoding and tensorrt object detection.
+Jetson images include FFmpeg codecs for the dedicated media engine. For JetPack 6.0 or later, use the image below or tag your candidate build `heisencam:local-tensorrt-jp6`. The Orin Nano uses software encoding and supports hardware decoding and TensorRT object detection.
 
 You will need to use the image with the nvidia container runtime:
 

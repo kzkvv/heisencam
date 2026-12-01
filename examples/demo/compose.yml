@@ -1,10 +1,10 @@
 services:
   heisencam:
-    image: ${HEISENCAM_IMAGE:-ghcr.io/kzkvv/heisencam:candidate-0.18.3}
+    image: ${HEISENCAM_IMAGE:-ghcr.io/kzkvv/heisencam:candidate}
     restart: unless-stopped
     shm_size: 512m
     environment:
-      FRIGATE_CONFIG_ONLY_CAMERA_CONTROLS: "true"
+      HEISENCAM_CONFIG_ONLY_CAMERA_CONTROLS: "true"
     ports:
       - "127.0.0.1:${HEISENCAM_PORT:-8972}:5000"
     volumes:

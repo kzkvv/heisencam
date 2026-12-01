@@ -7,7 +7,7 @@ import type { GeneratorInput } from "../generator";
  * Main hook that holds all form state and generates the Docker Compose output.
  * Configuration is loaded synchronously from build-time generated .ts files.
  */
-export function useConfigGenerator(releaseImage: string) {
+export function useConfigGenerator(releaseImage: string, releaseRef: string) {
   const [deviceId, setDeviceId] = useState("stable");
 
   const [hardwareEnabled, setHardwareEnabled] = useState<Record<string, boolean>>(() => {
@@ -163,6 +163,7 @@ export function useConfigGenerator(releaseImage: string) {
     const input: GeneratorInput = {
       device,
       releaseImage,
+      releaseRef,
       selectedHardware: selectedHardwareIds,
       enabledPorts: enabledPortLines,
       configPath: configPath || "/path/to/your/config",
@@ -175,7 +176,7 @@ export function useConfigGenerator(releaseImage: string) {
     };
     return generateDockerCompose(input);
   }, [
-    device, releaseImage, selectedHardwareIds, enabledPortLines,
+    device, releaseImage, releaseRef, selectedHardwareIds, enabledPortLines,
     configPath, mediaPath, rtspPassword, timezone, shmSize,
     nvidiaGpuCount, nvidiaGpuDeviceId,
   ]);

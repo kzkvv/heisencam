@@ -46,6 +46,26 @@ class TestUpdateYaml(unittest.TestCase):
         data = self._load()
         assert "mask" not in data["cameras"]["cam1"]["objects"]["filters"]["car"]
 
+    def test_rename_detector_preserves_model(self):
+        for detector, explicit in (("cpu", True), ("01", True), ("cpu", False)):
+            with self.subTest(detector=detector, explicit=explicit):
+                # The default detector appears in /config even when absent from YAML.
+                self._write(
+                    "model:\n  path: /cpu_model.tflite\n"
+                    + (
+                        f"detectors:\n  '{detector}':\n    type: cpu\n"
+                        if explicit
+                        else ""
+                    )
+                )
+                update_yaml_file_bulk(
+                    self.config_path,
+                    {f"detectors.{detector}": "", "detectors.replacement.type": "cpu"},
+                )
+                data = self._load()
+                assert data["detectors"] == {"replacement": {"type": "cpu"}}
+                assert data["model"] == {"path": "/cpu_model.tflite"}
+
     def test_delete_commented_key_emptying_map(self):
         """Deleting the only key of a map whose key carries comments must not
         emit unparseable yaml (orphaned comment tokens above a flow-style {})."""

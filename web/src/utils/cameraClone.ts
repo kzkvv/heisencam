@@ -27,7 +27,7 @@ import { processCameraName } from "@/utils/cameraUtil";
 /**
  * Sections whose `filters` dict is auto-populated by the backend at parse
  * time. `attributeBump` reflects the global-level `min_score=0.7` override
- * the backend applies to attribute labels (face, license_plate, Frigate+
+ * the backend applies to attribute labels (face, license_plate and
  * couriers) — see `frigate/config/config.py`.
  */
 const FILTER_SECTION_DEFS: Record<

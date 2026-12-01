@@ -438,7 +438,6 @@ export function sanitizeOverridesForSection(
 
       const cleanedValue = { ...value } as JsonObject;
       delete cleanedValue.model;
-      delete cleanedValue.model_path;
       cleaned[key] = cleanedValue;
     });
 

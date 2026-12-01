@@ -786,7 +786,13 @@ export function DetectorHardwareField(props: FieldProps) {
                       variant="ghost"
                       size="xs"
                       onClick={() => handleRemove(key)}
-                      disabled={isDisabled}
+                      disabled={
+                        isDisabled || Object.keys(detectors).length === 1
+                      }
+                      aria-label={t("configForm.detectors.remove", {
+                        ns: "views/settings",
+                        defaultValue: "Remove detector",
+                      })}
                     >
                       <LuTrash2 className="h-4 w-4" />
                     </Button>

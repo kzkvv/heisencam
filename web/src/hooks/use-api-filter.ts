@@ -49,6 +49,7 @@ export default function useApiFilter<
 
 export function useApiFilterArgs<F extends FilterType>(
   arrayKeys: string[],
+  ignoredKeys?: readonly string[],
 ): useApiFilterReturn<F> {
   const [rawParams, setRawParams] = useSearchParams();
 
@@ -68,6 +69,7 @@ export function useApiFilterArgs<F extends FilterType>(
     const arrayKeySet = new Set(arrayKeys);
 
     rawParams.forEach((value, key) => {
+      if (ignoredKeys?.includes(key)) return;
       if (arrayKeySet.has(key)) {
         filter[key] = value.includes(",") ? value.split(",") : [value];
       } else {
@@ -94,7 +96,7 @@ export function useApiFilterArgs<F extends FilterType>(
     });
 
     return filter as F;
-  }, [rawParams, arrayKeys]);
+  }, [rawParams, arrayKeys, ignoredKeys]);
 
   const searchParams = useMemo(() => {
     if (filter == undefined || Object.keys(filter).length == 0) {

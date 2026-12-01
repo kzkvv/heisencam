@@ -15,28 +15,8 @@ const spec = yaml.load(readFileSync(sourceSpec, "utf8"));
 
 spec.servers = spec.servers?.filter(({ url }) => url !== "https://demo.frigate.video/api");
 
-const excludedPaths = [
-  "/plus/models",
-  "/events/{event_id}/plus",
-  "/events/{event_id}/false_positive",
-  "/{camera_name}/plus/{frame_time}",
-];
-for (const endpoint of excludedPaths) {
-  delete spec.paths[endpoint];
-}
-
-for (const path of ["/events", "/events/search"]) {
-  const operation = spec.paths[path].get;
-  operation.parameters = operation.parameters.filter(
-    (parameter) => parameter.name !== "is_submitted",
-  );
-}
-
-const schemas = spec.components.schemas;
-delete schemas.EventUploadPlusResponse;
-delete schemas.SubmitPlusBody;
-const eventResponse = schemas.EventResponse;
-const excludedFields = ["plus_id", "false_positive"];
+const eventResponse = spec.components.schemas.EventResponse;
+const excludedFields = ["false_positive"];
 for (const field of excludedFields) {
   delete eventResponse.properties[field];
 }

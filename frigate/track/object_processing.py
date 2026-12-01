@@ -365,17 +365,21 @@ class TrackedObjectProcessor(threading.Thread):
                 (self.config.birdseye.height * 3 // 2, self.config.birdseye.width),
             )
 
-        if camera not in self.camera_states:
-            return None
+        return self.get_current_frame_with_time(camera, draw_options)[0]
 
-        return self.camera_states[camera].get_current_frame(draw_options)
+    def get_current_frame_with_time(
+        self, camera: str, draw_options: dict[str, Any]
+    ) -> tuple[np.ndarray | None, float]:
+        """Read a camera frame and its timestamp in a single snapshot."""
+        state = self.camera_states.get(camera)
+        if state is None:
+            return None, 0.0
+        return state.get_current_frame_with_time(draw_options)
 
     def get_current_frame_time(self, camera: str) -> float:
         """Returns the latest frame time for a given camera."""
-        if camera not in self.camera_states:
-            return 0.0
-
-        return self.camera_states[camera].current_frame_time
+        state = self.camera_states.get(camera)
+        return state.current_frame_time if state is not None else 0.0
 
     def set_sub_label(
         self, event_id: str, sub_label: str | None, score: float | None

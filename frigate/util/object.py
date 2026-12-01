@@ -9,6 +9,7 @@ from typing import Any
 import cv2
 import numpy as np
 from peewee import DoesNotExist
+from scipy.optimize import linear_sum_assignment
 
 from frigate.config import DetectConfig, ModelConfig
 from frigate.const import (
@@ -586,3 +587,52 @@ def reduce_detections(
     return get_consolidated_object_detections(
         reduce_overlapping_detections(all_detections)
     )
+
+
+def reduce_with_cached_detections(frame_shape, detections, cached_ids):
+    """Consolidate live observations before restoring unmatched stationary boxes."""
+    if not cached_ids:
+        return reduce_detections(frame_shape, detections)
+    live = reduce_detections(
+        frame_shape, [item for item in detections if id(item) not in cached_ids]
+    )
+    cached = reduce_detections(
+        frame_shape, [item for item in detections if id(item) in cached_ids]
+    )
+
+    def match_score(old, current):
+        if old[0] != current[0]:
+            return 0.0
+        left, right = old[2], current[2]
+        iou = intersection_over_union(left, right)
+        if iou > LABEL_NMS_MAP.get(old[0], LABEL_NMS_DEFAULT):
+            return iou
+        common = intersection(left, right)
+        smaller, larger = sorted((area(left), area(right)))
+        if (
+            common is not None
+            and smaller > 0
+            and smaller >= 0.05 * larger
+            and area(common) / smaller
+            > LABEL_CONSOLIDATION_MAP.get(old[0], LABEL_CONSOLIDATION_DEFAULT)
+        ):
+            return iou
+        return 0.0
+
+    if not cached or not live:
+        return live + cached
+
+    scores = np.array(
+        [[match_score(old, current) for current in live] for old in cached]
+    )
+    # One extra match outweighs the sum of all possible IoU differences.
+    weights = np.where(scores > 0, scores + min(len(live), len(cached)), 0)
+    old_matches, live_matches = linear_sum_assignment(weights, maximize=True)
+    matched_cached = {
+        old
+        for old, current in zip(old_matches, live_matches)
+        if scores[old, current] > 0
+    }
+    return live + [
+        item for index, item in enumerate(cached) if index not in matched_cached
+    ]

@@ -6,11 +6,14 @@ on:
     types: [published]
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: heisencam-release
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
 
     steps:
       - uses: actions/checkout@v6
@@ -62,27 +65,68 @@ jobs:
           echo "BASE=ghcr.io/$LOWERCASE_REPO" >> "$GITHUB_ENV"
           echo "BUILD_TAG=${GITHUB_SHA::7}" >> "$GITHUB_ENV"
           echo "CLEAN_VERSION=$version" >> "$GITHUB_ENV"
+      - name: Verify the tested candidate and release images
+        run: |
+          digest_of() {
+            docker buildx imagetools inspect "$1" --format '{{.Manifest.Digest}}'
+          }
+          candidate="$BASE@$(digest_of "$BASE:sha-$GITHUB_SHA")"
+          docker buildx imagetools inspect --raw "$candidate" |
+            jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort == ["amd64", "arm64"]'
+          docker run --rm --network none --entrypoint python3 \
+            -e EXPECTED_VERSION="$CLEAN_VERSION-$BUILD_TAG" -e EXPECTED_REVISION="$GITHUB_SHA" \
+            "$candidate" -c 'import os; from frigate.const import BUILD_REVISION; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION; assert BUILD_REVISION == os.environ["EXPECTED_REVISION"], BUILD_REVISION'
+
+          sources="$RUNNER_TEMP/heisencam-release-sources"
+          printf '%s\n' "$candidate" > "$sources"
+          for suffix in -standard-arm64 -tensorrt -tensorrt-jp6 -rk -rocm -synaptics; do
+            arch=arm64
+            case "$suffix" in
+              -tensorrt|-rocm) arch=amd64 ;;
+            esac
+            source="$BASE@$(digest_of "$BASE:$BUILD_TAG$suffix")"
+            docker buildx imagetools inspect "$source" --format '{{json .Image}}' |
+              jq -e --arg arch "$arch" --arg revision "$GITHUB_SHA" '
+                [.. | objects | select(.os == "linux" and has("config"))] |
+                length == 1 and all(.[]; .architecture == $arch and
+                  .config.Labels["org.opencontainers.image.revision"] == $revision)
+              ' >/dev/null
+            printf '%s %s\n' "$source" "$suffix" >> "$sources"
+          done
+
+          if [[ "$IMAGES_READY" == true ]]; then
+            while read -r source suffix; do
+              published="$(digest_of "$BASE:$CLEAN_VERSION$suffix")"
+              if [[ "$published" != "${source##*@}" ]]; then
+                echo "Published image digest changed for $CLEAN_VERSION$suffix"
+                exit 1
+              fi
+            done < "$sources"
+          fi
       - name: Tag and push release images
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          VERSION_TAG=${BASE}:${CLEAN_VERSION}
-          STABLE_TAG=${BASE}:stable
-          PULL_TAG=${BASE}:${BUILD_TAG}
-          docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${VERSION_TAG}
-          for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
-            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${VERSION_TAG}-${variant}
-          done
+          copy_images() {
+            while read -r source suffix; do
+              docker run --rm -v "$HOME/.docker/config.json:/config.json" quay.io/skopeo/stable:latest \
+                copy --authfile /config.json --multi-arch all --preserve-digests \
+                "docker://$source" "docker://$BASE:$1$suffix"
+            done < "$RUNNER_TEMP/heisencam-release-sources"
+          }
+          if [[ "$IMAGES_READY" == false ]]; then
+            copy_images "$CLEAN_VERSION"
+          fi
 
-          # stable tag
           if [[ "$TAG_PRERELEASE" == false ]]; then
-            docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG} docker://${STABLE_TAG}
-            for variant in standard-arm64 tensorrt tensorrt-jp6 rk rocm synaptics; do
-              docker run --rm -v $HOME/.docker/config.json:/config.json quay.io/skopeo/stable:latest copy --authfile /config.json --multi-arch all docker://${PULL_TAG}-${variant} docker://${STABLE_TAG}-${variant}
-            done
-            if [[ "$IMAGES_READY" == false ]]; then
-              marker="$RUNNER_TEMP/$READY_ASSET"
-              printf '%s\n' "$CLEAN_VERSION" > "$marker"
-              gh release upload "$GITHUB_REF_NAME" "$marker" --repo "$GITHUB_REPOSITORY" --clobber
+            latest="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)"
+            if [[ "$latest" == "$GITHUB_REF_NAME" ]]; then
+              copy_images stable
             fi
+          fi
+
+          if [[ "$IMAGES_READY" == false ]]; then
+            marker="$RUNNER_TEMP/$READY_ASSET"
+            printf '%s\n' "$CLEAN_VERSION" > "$marker"
+            gh release upload "$GITHUB_REF_NAME" "$marker" --repo "$GITHUB_REPOSITORY" --clobber
           fi

@@ -1,0 +1,242 @@
+[
+  {
+    "id": "twelfth_avenue-person",
+    "expected": "tp",
+    "camera": "twelfth_avenue",
+    "label": "person",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "38c664bfc36261b55fc03047c59d1bf9b20ab57b9bbea3c884f71ebcbe96c2b7",
+      "size": [
+        800,
+        600
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 243,
+    "raw_peak": 0.76953125,
+    "track_peak": 0.765625,
+    "confirmed": true,
+    "first_confirmed": 2.5,
+    "elapsed_seconds": 6.044,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  },
+  {
+    "id": "ninth_avenue-person",
+    "expected": "tp",
+    "camera": "ninth_avenue",
+    "label": "person",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "352392f46a32bb218580a3ea61960926dba44b56be40815114279dc5f7708642",
+      "size": [
+        800,
+        600
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 196,
+    "raw_peak": 0.76953125,
+    "track_peak": 0.76953125,
+    "confirmed": true,
+    "first_confirmed": 4.5,
+    "elapsed_seconds": 5.05,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  },
+  {
+    "id": "fortieth_street-car",
+    "expected": "tp",
+    "camera": "fortieth_street",
+    "label": "car",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "c5c2ad0e4184dfd7ce48efe72d8e7d21bc4e501f2cc233329db669e8a18988f8",
+      "size": [
+        960,
+        540
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 84,
+    "raw_peak": 0.75390625,
+    "track_peak": 0.71484375,
+    "confirmed": true,
+    "first_confirmed": 2.5,
+    "elapsed_seconds": 2.814,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  },
+  {
+    "id": "pacific_coast-car",
+    "expected": "tp",
+    "camera": "pacific_coast",
+    "label": "car",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "3a11c6bf7784d025bbc1285958ba9c38e4855990ac76d102ae6e322d84fd4829",
+      "size": [
+        960,
+        540
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 166,
+    "raw_peak": 0.8046875,
+    "track_peak": 0.720703125,
+    "confirmed": true,
+    "first_confirmed": 5.0,
+    "elapsed_seconds": 5.247,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  },
+  {
+    "id": "empty-person",
+    "expected": "fp",
+    "camera": "fortieth_street",
+    "label": "person",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "b6912ae492427deddfb330eb95e5636f40d58b0000cb69644fd4fa7f8cad4101",
+      "size": [
+        960,
+        540
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 29,
+    "raw_peak": null,
+    "track_peak": null,
+    "confirmed": false,
+    "first_confirmed": null,
+    "elapsed_seconds": 0.971,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  },
+  {
+    "id": "empty-car",
+    "expected": "fp",
+    "camera": "fortieth_street",
+    "label": "car",
+    "threshold": 0.7,
+    "frames": 32,
+    "input": {
+      "decoded_sha256": "b6912ae492427deddfb330eb95e5636f40d58b0000cb69644fd4fa7f8cad4101",
+      "size": [
+        960,
+        540
+      ],
+      "fps": 2,
+      "window": null,
+      "bounds": null
+    },
+    "first": 1.0,
+    "last": 16.5,
+    "detector_calls": 29,
+    "raw_peak": null,
+    "track_peak": null,
+    "confirmed": false,
+    "first_confirmed": null,
+    "elapsed_seconds": 0.89,
+    "profile": {
+      "config_sha256": "903fb083a46d1c913307051ca530f350ff61254bfbc32711c5ba3be306b08243",
+      "detector": "cpu",
+      "execution_provider": [
+        "TensorFlow Lite CPU"
+      ],
+      "backend_version": "2026.11.1-f1928fc",
+      "build_revision": "f1928fc6cea99ec8ed92b2e2dbd38849e4577216",
+      "model_hash": "115eb60dc73b76e183b6a16b66aa3291",
+      "grid_sha256": null,
+      "idle_scan": 2,
+      "seed": 42,
+      "onnx_threads": 2
+    }
+  }
+]

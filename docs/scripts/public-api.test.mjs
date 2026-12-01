@@ -28,7 +28,7 @@ for (const [version, schema, reference] of [
     assert.deepEqual(operation.servers, spec.servers);
   });
 
-  test(`${version} API reference excludes Frigate+ submission data`, () => {
+  test(`${version} API reference excludes legacy hosted-model data`, () => {
     for (const path of [
       "/plus/models",
       "/events/{event_id}/plus",

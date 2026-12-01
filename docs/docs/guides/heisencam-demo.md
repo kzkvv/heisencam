@@ -32,4 +32,6 @@ Use the [camera setup guide](../frigate/camera_setup.md) to assign your camera's
 
 Keep a set of labeled clips with people or cars and a second set of false alerts. Run the same clips before and after changing the model or `detect.idle_scan_interval`. The replay reports confirmed objects, detector calls and per-frame scores. See the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md#measure-detection-quality-on-local-recordings">replay command and input format</ReleaseLink>.
 
+Run the [public replay fixtures](https://github.com/kzkvv/heisencam/tree/dev/examples/demo#public-detection-replay) to compare a small baseline for people and cars.
+
 The <DemoLink sources>demo sources and credits</DemoLink> identify each camera, its publisher and how the recording was prepared.

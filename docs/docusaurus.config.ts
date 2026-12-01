@@ -25,6 +25,10 @@ const config: Config = {
   themes: [
     "@docusaurus/theme-mermaid",
     "docusaurus-theme-openapi-docs",
+    [
+      "@easyops-cn/docusaurus-search-local",
+      { hashed: true, language: ["en"], indexBlog: false, docsRouteBasePath: "/" },
+    ],
   ],
   markdown: {
     mermaid: true,
@@ -126,8 +130,12 @@ const config: Config = {
               href: "https://github.com/kzkvv/heisencam",
             },
             {
-              label: "Discussions",
-              href: "https://github.com/kzkvv/heisencam/discussions",
+              label: "Report an issue",
+              href: "https://github.com/kzkvv/heisencam/issues/new/choose",
+            },
+            {
+              label: "Contribute",
+              href: "https://github.com/kzkvv/heisencam/blob/dev/CONTRIBUTING.md",
             },
           ],
         },

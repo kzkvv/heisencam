@@ -2,10 +2,6 @@
   "noRecordingsFoundForThisTime": "V tomto období nebyly nalezeny žádné záznamy",
   "noPreviewFound": "Náhled nenalezen",
   "noPreviewFoundFor": "Náhled nenalezen pro {{cameraName}}",
-  "submitFrigatePlus": {
-    "title": "Odeslat tento snímek do služby Frigate+?",
-    "submit": "Odeslat"
-  },
   "livePlayerRequiredIOSVersion": "Pro tento typ živého přenosu je vyžadován systém iOS 17.1 nebo novější.",
   "streamOffline": {
     "title": "Přenos je offline",
@@ -39,13 +35,5 @@
     },
     "decodedFrames": "Dekódované snímky:",
     "droppedFrameRate": "Frekvence ztracených snímků:"
-  },
-  "toast": {
-    "success": {
-      "submittedFrigatePlus": "Snimek byl úspěšně odeslán službě Frigate+"
-    },
-    "error": {
-      "submitFrigatePlusFailed": "Nepodařilo se odeslat snímek službě Frigate+"
-    }
   }
 }

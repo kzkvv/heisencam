@@ -25,3 +25,18 @@ Update the guides in `docs/docs/` and the API schema in `docs/static/frigate-api
 Set the full Git ref and Docker image for the release in `releases.json`. Use a tag ref such as `refs/tags/v2026.11.1` for a calendar release. The `current` entry applies to Next. The `{ref}` placeholder expands to the full Git ref, and `{branch}` expands to its short name. Use those placeholders with `ReleaseLink`, or use them with `{image}` in `ReleaseCodeBlock` examples. Use a placeholder like `{image-tensorrt}` for a hardware variant. The detector catalogue supports `{encodedBranch}` for Colab URLs. Before publishing, CI checks that the latest release's Git ref and image exist.
 
 From `docs/`, run `npm run snapshot` for a stable release. It reads the release number from the root `VERSION` file, generates the Docker Compose settings and API reference, and copies the documentation, data, API schema, and sidebar into versioned files. Commit the resulting `versions.json` and the new directories and sidebar under `versioned_docs/` and `versioned_sidebars/`.
+
+## Test the browser demo with the documentation
+
+Build the documentation, then run these commands from a Git checkout. Packaging records the source commit in the demo and docs.
+
+```sh
+npm --prefix web ci
+HEISENCAM_DEMO_BASE=/demo/ npm --prefix web run build:demo
+python3 tools/prepare_docs_pages.py docs/build --demo-preview
+cd web
+npx playwright install chrome
+npx playwright test --config e2e/playwright.pages.config.ts
+```
+
+For the published artifact, run the packaging command without `--demo-preview`. It replaces the test application with redirects to the public demo.

@@ -351,6 +351,68 @@ export function sanitizeSectionData(
   return cleaned;
 }
 
+export function buildDetectorModelUpdate(
+  config: FrigateConfig,
+  pendingDetectors?: ConfigSectionData,
+  pendingModel?: ConfigSectionData,
+): JsonObject {
+  const payload: JsonObject = {};
+  const context = buildHiddenFieldContext(config, "global");
+
+  if (pendingDetectors !== undefined) {
+    const hiddenFields = resolveHiddenFieldEntries(
+      getSectionConfig("detectors", "global").hiddenFields,
+      context,
+    );
+    const detectors = sanitizeSectionData(pendingDetectors, hiddenFields);
+    const savedDetectors: Record<
+      string,
+      { type: string; model_path?: string }
+    > = config.detectors ?? {};
+    for (const [name, detector] of Object.entries(detectors)) {
+      if (!isJsonObject(detector)) continue;
+      const saved = savedDetectors[name];
+      if (saved && saved.type !== detector.type) {
+        // Drop settings from the previous backend that the new form omits.
+        for (const field of Object.keys(saved)) {
+          if (!Object.prototype.hasOwnProperty.call(detector, field)) {
+            detector[field] = null;
+          }
+        }
+      } else if (detector.model_path == null && saved?.model_path) {
+        detector.model_path = null;
+      } else if (
+        detector.model_path === saved?.model_path ||
+        detector.model_path == null
+      ) {
+        delete detector.model_path;
+      }
+    }
+
+    // The server applies null entries as deletions in the same update.
+    const removed = Object.keys(savedDetectors).filter(
+      (name) => !Object.prototype.hasOwnProperty.call(detectors, name),
+    );
+    if (!Object.keys(detectors).length) {
+      throw new Error("Select at least one detector before saving.");
+    }
+    payload.detectors = {
+      ...Object.fromEntries(removed.map((name) => [name, null])),
+      ...detectors,
+    };
+  }
+
+  if (pendingModel !== undefined) {
+    const hiddenFields = resolveHiddenFieldEntries(
+      getSectionConfig("model", "global").hiddenFields,
+      context,
+    );
+    payload.model = sanitizeSectionData(pendingModel, hiddenFields);
+  }
+
+  return payload;
+}
+
 // ---------------------------------------------------------------------------
 // buildConfigDataForPath — convert dotted path to nested config_data payload
 // ---------------------------------------------------------------------------

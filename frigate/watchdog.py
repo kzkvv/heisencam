@@ -97,7 +97,7 @@ class FrigateWatchdog(threading.Thread):
             return
 
         try:
-            entry.process.close()
+            old_process = entry.process
             new_process = entry.factory()
             new_process.start()
 
@@ -107,6 +107,7 @@ class FrigateWatchdog(threading.Thread):
             if entry.on_restart:
                 entry.on_restart(new_process)
 
+            old_process.close()
             logger.info("Restarted %s (PID %s)", entry.name, new_process.pid)
         except Exception:
             logger.exception("Failed to restart %s", entry.name)
@@ -130,7 +131,7 @@ class FrigateWatchdog(threading.Thread):
                     detector.detect_process is not None
                     and not detector.detect_process.is_alive()
                 ):
-                    logger.info("Detection appears to have stopped. Exiting Frigate...")
+                    logger.info("Detection appears to have stopped. Exiting HeisenCam")
                     restart_frigate()
 
             for entry in self._monitored:

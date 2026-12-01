@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import re
+from collections.abc import Callable
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -76,6 +77,7 @@ def create_fastapi_app(
     profile_manager: ProfileManager | None = None,
     enforce_default_admin: bool = True,
     config_holder: ConfigHolder | None = None,
+    capture_workers: Callable[[], tuple] | None = None,
 ):
     logger.info("Starting FastAPI app")
     app = FastAPI(
@@ -167,6 +169,7 @@ def create_fastapi_app(
     app.dispatcher = dispatcher
     app.profile_manager = profile_manager
     app.config_holder = config_holder
+    app.state.capture_workers = capture_workers
 
     if frigate_config.auth.enabled:
         secret = get_jwt_secret()

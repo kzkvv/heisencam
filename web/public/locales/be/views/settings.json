@@ -67,7 +67,6 @@
     "notifications": "Апавяшчэнні",
     "triggers": "Трыгеры",
     "debug": "Адладка",
-    "frigateplus": "Frigate+",
     "maintenance": "Абслугоўванне",
     "mediaSync": "Сінхранізацыя медыя",
     "regionGrid": "Сетка рэгіёнаў"
@@ -84,7 +83,6 @@
     "general": "Налады інтэрфейсу - HeisenCam",
     "globalConfig": "Глабальная канфігурацыя - HeisenCam",
     "cameraConfig": "Канфігурацыя камеры - HeisenCam",
-    "frigatePlus": "Налады Frigate+ - HeisenCam",
     "detectorsAndModel": "Дэтэктары і мадэль - HeisenCam",
     "notifications": "Налады апавяшчэнняў - HeisenCam",
     "maintenance": "Абслугоўванне - HeisenCam",
@@ -1216,81 +1214,12 @@
       }
     }
   },
-  "frigatePlus": {
-    "title": "Налады Frigate+",
-    "description": "Frigate+ - гэта падпіска, якая дае доступ да дадатковых магчымасцей вашага асобніка HeisenCam, у тым ліку да ўласных мадэляў дэтэктавання аб'ектаў, навучаных на вашых даных. Тут можна кіраваць наладамі мадэлі Frigate+.",
-    "cardTitles": {
-      "api": "API",
-      "currentModel": "Бягучая мадэль",
-      "otherModels": "Іншыя мадэлі",
-      "configuration": "Канфігурацыя"
-    },
-    "apiKey": {
-      "title": "Ключ API Frigate+",
-      "validated": "Ключ API Frigate+ выяўлены і правераны",
-      "notValidated": "Ключ API Frigate+ не выяўлены або не правераны",
-      "desc": "Ключ API Frigate+ уключае інтэграцыю з сэрвісам Frigate+.",
-      "plusLink": "Падрабязней пра Frigate+"
-    },
-    "snapshotConfig": {
-      "title": "Канфігурацыя здымкаў",
-      "desc": "Каб адпраўляць у Frigate+, у канфігурацыі мусяць быць уключаны здымкі.",
-      "cleanCopyWarning": "У некаторых камер здымкі адключаны",
-      "table": {
-        "camera": "Камера",
-        "snapshots": "Здымкі"
-      }
-    },
-    "modelInfo": {
-      "title": "Звесткі пра мадэль",
-      "modelType": "Тып мадэлі",
-      "trainDate": "Дата навучання",
-      "baseModel": "Базавая мадэль",
-      "plusModelType": {
-        "baseModel": "Базавая мадэль",
-        "userModel": "Дадаткова наладжаная"
-      },
-      "supportedDetectors": "Падтрыманыя дэтэктары",
-      "cameras": "Камеры",
-      "loading": "Загрузка звестак пра мадэль…",
-      "error": "Не ўдалося загрузіць звесткі пра мадэль",
-      "noModelLoaded": "Зараз мадэль Frigate+ не загружана.",
-      "availableModels": "Даступныя мадэлі Frigate+",
-      "loadingAvailableModels": "Загрузка даступных мадэляў…",
-      "selectModel": "Выберыце мадэль",
-      "noModelsAvailable": "Няма даступных мадэляў",
-      "filter": {
-        "ariaLabel": "Фільтраваць мадэлі па тыпе",
-        "baseModels": "Базавыя мадэлі",
-        "fineTunedModels": "Дадаткова наладжаныя мадэлі"
-      },
-      "modelSelect": "Тут можна выбраць вашы даступныя мадэлі на Frigate+. Улічыце, што выбраць можна толькі мадэлі, сумяшчальныя з бягучай канфігурацыяй дэтэктара."
-    },
-    "changeInDetectorsAndModel": "Змяніць мадэль",
-    "unsavedChanges": "Незахаваныя змены налад Frigate+",
-    "restart_required": "Патрабуецца перазапуск (зменена мадэль Frigate+)",
-    "toast": {
-      "success": "Налады Frigate+ захаваны. Перазапусціце HeisenCam, каб прымяніць змены.",
-      "error": "Не ўдалося захаваць змены канфігурацыі: {{errorMessage}}"
-    }
-  },
   "detectorsAndModel": {
     "title": "Дэтэктары і мадэль",
     "description": "Наладзьце бэкенд дэтэктара, які запускае дэтэктаванне аб'ектаў, і мадэль, якую ён выкарыстоўвае. Змены захоўваюцца разам, каб дэтэктар і мадэль заставаліся ўзгодненымі.",
     "cardTitles": {
       "detector": "Абсталяванне дэтэктара",
       "model": "Мадэль дэтэктавання"
-    },
-    "tabs": {
-      "plus": "Frigate+",
-      "custom": "Уласная мадэль"
-    },
-    "mismatch": {
-      "warning": "Бягучая мадэль Frigate+ «{{model}}» патрабуе дэтэктар {{required}}. Выберыце сумяшчальную мадэль ніжэй або пераключыцеся на ўласную мадэль перад захаваннем."
-    },
-    "plusModel": {
-      "requiresDetector": "Патрабуе: {{detector}}",
-      "noModelSelected": "Выберыце мадэль Frigate+"
     },
     "toast": {
       "saveSuccess": "Налады дэтэктараў і мадэлі захаваны. Перазапусціце HeisenCam, каб прымяніць змены.",

@@ -301,6 +301,9 @@ def update_yaml_file_bulk(file_path: str, updates: dict[str, Any]):
     for key_path_str, new_value in updates.items():
         key_path = split_config_key_path(key_path_str)
         for i in range(len(key_path)):
+            # Treat numeric detector IDs as mapping keys.
+            if i == 1 and key_path[0] == "detectors":
+                continue
             try:
                 index = int(key_path[i])
                 key_path[i] = (key_path[i - 1], index)
@@ -313,7 +316,7 @@ def update_yaml_file_bulk(file_path: str, updates: dict[str, Any]):
         with open(file_path, "w") as f:
             yaml.dump(data, f)
     except Exception as e:
-        logger.error(f"Unable to write to Frigate config file {file_path}: {e}")
+        logger.error(f"Unable to write to HeisenCam config file {file_path}: {e}")
 
 
 def clear_orphaned_comments(collection, parent, parent_key) -> None:
@@ -358,7 +361,7 @@ def update_yaml(data, key_path, new_value):
         if isinstance(last_key, tuple):
             del temp[last_key[0]][last_key[1]]
             clear_orphaned_comments(temp[last_key[0]], temp, last_key[0])
-        else:
+        elif last_key in temp:
             del temp[last_key]
             clear_orphaned_comments(temp, parent, parent_key)
     else:
@@ -398,7 +401,8 @@ def clear_and_unlink(file: Path, missing_ok: bool = True) -> None:
     if not missing_ok and not file.exists():
         raise FileNotFoundError()
 
-    # empty contents of file before unlinking https://github.com/blakeblackshear/frigate/issues/4769
+    # Truncate before unlinking to release disk space held by readers.
+    # https://github.com/blakeblackshear/frigate/issues/4769
     with open(file, "w"):
         pass
 

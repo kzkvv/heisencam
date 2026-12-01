@@ -335,7 +335,7 @@ Note that the labelmap uses a subset of the complete COCO label set that has onl
 
 ### Setup {#setup-rocm}
 
-Support for AMD GPUs is provided using the [ONNX detector](#onnx). In order to utilize the AMD GPU for object detection use a frigate docker image with `-rocm` suffix, for example <ReleaseImage variant="rocm" />.
+For object detection on AMD GPUs, use the [ONNX detector](#onnx) with the ROCm image <ReleaseImage variant="rocm" />. For a candidate, select **AMD GPU (ROCm)** in the [Compose generator](../frigate/installation.md#docker) to build the local image.
 
 ### Docker settings for GPU access
 

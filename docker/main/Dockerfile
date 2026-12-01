@@ -302,7 +302,7 @@ ENTRYPOINT ["/init"]
 CMD []
 
 HEALTHCHECK --start-period=300s --start-interval=5s --interval=15s --timeout=5s --retries=3 \
-    CMD test -f /dev/shm/.frigate-is-stopping && exit 0; curl --fail --silent --show-error http://127.0.0.1:5000/api/version || exit 1
+    CMD test -f /dev/shm/.frigate-is-stopping || curl --fail --silent http://127.0.0.1:5001/ready
 
 # Frigate deps with Node.js and NPM for devcontainer
 FROM deps AS devcontainer
@@ -341,9 +341,11 @@ CMD ["sleep", "infinity"]
 # This should be architecture agnostic, so speed up the build on multiarch by not using QEMU.
 FROM --platform=$BUILDPLATFORM node:20 AS web-build
 
+ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /work
 COPY web/package.json web/package-lock.json ./
-RUN npm install
+COPY web/patches/ patches/
+RUN npm ci --no-audit --no-fund
 
 COPY web/ ./
 RUN npm run build \
@@ -356,6 +358,7 @@ FROM scratch AS rootfs
 WORKDIR /opt/frigate/
 COPY frigate frigate/
 COPY migrations migrations/
+COPY tools/quality_replay.py tools/
 COPY --from=web-build /work/dist/ web/
 
 # Frigate final container
