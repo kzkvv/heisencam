@@ -6,7 +6,9 @@ The candidate is based on the upstream release `v0.18.3` at `a19e23ae2dd3dd1082b
 
 The archived installation uses upstream **v0.12.1** at `367d7244d37f4e48ce1760b319c0fe141ab58711`. Its two bind-mounted Python files were stored together in deployment source revision `925fd8028d23765deda4bc2f2e7a6df5602a2416`. Their SHA-256 hashes were checked against the running deployment's mount sources. The public fork's 2023 dev tip `7b520e8a9d7c449f2546c854d5a3f6b278977b51` describes a different tree.
 
-The annotated tag [legacy-workaround-1](https://github.com/kzkvv/heisencam/tree/legacy-workaround-1) points at `cadc36c4f53ec595b551d24434410fad98bdebd4`. Build instructions and behavioral probes are under `docker/legacy` on that tag. The [0.12.1 backport](https://github.com/kzkvv/heisencam/tree/backport/0.12.1) preserves both overlays and adapts fresh detector evidence and the opt-in idle scan from `5e3c1d24c6fe09829263632798ef9777e9816e49`. Its three regression tests include controls that fail on the archive.
+Build instructions and behavioral probes are under `docker/legacy` in the archive commit. [Archived build and probes](https://github.com/kzkvv/heisencam/tree/cadc36c4f53ec595b551d24434410fad98bdebd4/docker/legacy)
+
+The [0.12.1 backport](https://github.com/kzkvv/heisencam/tree/backport/0.12.1) preserves both overlays and adapts fresh detector evidence and the opt-in idle scan from `5e3c1d24c6fe09829263632798ef9777e9816e49`. Its three regression tests include controls that fail on the archive.
 
 | Legacy behavior | Candidate behavior |
 | --- | --- |

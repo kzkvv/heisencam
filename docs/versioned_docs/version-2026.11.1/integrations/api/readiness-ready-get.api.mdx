@@ -1,0 +1,62 @@
+---
+id: readiness-ready-get
+title: "Readiness"
+description: "**Access:** Public — no authentication required."
+sidebar_label: "Readiness"
+hide_title: true
+hide_table_of_contents: true
+api: eJzdlM1u00AQx19lNJe0kZu4oArwLUKAgAOoTcUhjaqNPYmXbHa3M+ukkWWJh+AJeRK0dgJJCyd64mR7PR//+e3M1BjUQjCb4Mh7nCZYkOSsfdDOYob9/ijPSSTr9+FzNTM6hx/fvoN1oKpQkg06V9EUmO4qzVQMbuyNvSTvOABT7rggBiZVaEsiA7gWglASaBuIrTJgtASyxOAstF4XaZrC3PGNrexBEirAs5uRDGBcEtD93/xfvnpxvpcjD2QOMEHniduP9wVm+EvabXzb3i4oYIJM4p0VEsxqfJam8XEM5qpqucwrA5c7Y0wwdzaQDdFceW92WYdfJfrUKHlJK4VZ3TRNk+BF+vxx4NfKh4oJNo6XxAKKCSqr1kobNTOE0VEor1iHLWaTaYL3Z3v4Z+wMYYa+vSlMMFKyop2NN1zjkraYPbJPcK1MdeDXTBNcUShdBNQB8SqUmOGwhYRRAa+Ju6gVG8ywDMFnw6FxuTKlk5BdpOn5UHndhtsrvooEOqxz1gsVaFSstB1VMXyNYeujDuX1R4ppdCSSO7fUUaZVq/h353gb3JIsPuzY0VHLCEksHzalEwImcWZNBcS6QQv0VMze61pqb6sFSIKaGS0lFbDWqu3YD1/G0EkBLVJRAbMtfP50NYahcQttE3DcGnt299u28aAkVcRLPGFauUBnlRDDEHZfUcUpbEqy8LarCbiyAjMqtS1A2aPutQtgitCpyzDAJtmzuBbip2Rot6D+yPGkJddba9oQ92LFpV6UxKfJkzP7By5NrHruWho6tCMRu5xYuvrSwfkgjfi8k7BS7WzuwFzu98FDKPXv4f4ft+KuawLdh6E3StuIp53sejf8E+yGf5pgnO94UNczJXTNpmni8V1FvNtJa8W6XVfZZNok2N3pwQ6K/Hw4WD2P1uXREnr3ZoxN8xOMmlpH
+sidebar_class_name: "get api-method"
+custom_edit_url: null
+---
+
+import MethodEndpoint from "@theme/ApiExplorer/MethodEndpoint";
+import ParamsDetails from "@theme/ParamsDetails";
+import RequestSchema from "@theme/RequestSchema";
+import StatusCodes from "@theme/StatusCodes";
+import OperationTabs from "@theme/OperationTabs";
+import TabItem from "@theme/TabItem";
+import Heading from "@theme/Heading";
+
+<Heading
+  as={"h1"}
+  className={"openapi__heading"}
+  children={"Readiness"}
+>
+</Heading>
+
+<MethodEndpoint
+  method={"get"}
+  path={"/ready"}
+  context={"endpoint"}
+>
+
+</MethodEndpoint>
+
+
+
+**Access:** Public — no authentication required.
+
+Report recorder readiness. Use the internal listener on port 5000 for
+unauthenticated probes. The external listener on port 8971 requires authentication.
+
+<ParamsDetails
+  parameters={undefined}
+>
+
+</ParamsDetails>
+
+<RequestSchema
+  title={"Body"}
+  body={undefined}
+>
+
+</RequestSchema>
+
+<StatusCodes
+  id={undefined}
+  label={undefined}
+  responses={{"200":{"description":"Successful Response","content":{"application/json":{"schema":{}}}},"503":{"description":"Capture workers are unavailable"}}}
+>
+
+</StatusCodes>
