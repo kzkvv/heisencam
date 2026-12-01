@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 0
-      - name: Tag the next stable version
+      - name: Create the release branch and tag
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -33,6 +33,7 @@ jobs:
           ')"
           version="$month.$counter"
           tag="v$version"
+          branch="release/$version"
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
@@ -42,7 +43,8 @@ jobs:
             git commit -m "Release HeisenCam $version"
           fi
           git tag -a "$tag" -m "HeisenCam $version"
-          git push origin "refs/tags/$tag"
+          git push --atomic --force-with-lease="refs/heads/$branch:" origin \
+            "HEAD:refs/heads/$branch" "refs/tags/$tag"
 
           # A push authenticated with GITHUB_TOKEN does not start workflows.
           gh workflow run calver.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
