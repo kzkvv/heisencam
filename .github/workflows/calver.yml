@@ -1,0 +1,146 @@
+name: CalVer release
+
+on:
+  push:
+    tags: ["v[0-9][0-9][0-9][0-9].*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heisencam-calver-${{ github.ref }}
+
+jobs:
+  next-version:
+    if: github.repository == 'kzkvv/heisencam' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - name: Tag the next stable version
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          month="$(date -u '+%Y.%-m')"
+          counter="$(git tag --list "v$month.*" | awk -F. '
+            NF == 3 && $3 ~ /^[1-9][0-9]*$/ && $3 + 0 > latest { latest = $3 + 0 }
+            END { print latest + 1 }
+          ')"
+          version="$month.$counter"
+          tag="v$version"
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if [[ "$(cat VERSION)" != "$version" ]]; then
+            printf '%s\n' "$version" > VERSION
+            git add -- VERSION
+            git commit -m "Release HeisenCam $version"
+          fi
+          git tag -a "$tag" -m "HeisenCam $version"
+          git push origin "refs/tags/$tag"
+
+          # A push authenticated with GITHUB_TOKEN does not start workflows.
+          gh workflow run calver.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"
+
+  validate-tag:
+    if: github.repository == 'kzkvv/heisencam' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    outputs:
+      ready: ${{ steps.tag.outputs.ready }}
+      prerelease: ${{ steps.tag.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate version, source, and release state
+        id: tag
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          calver='^v[0-9]{4}\.([1-9]|1[0-2])\.[1-9][0-9]*(([ab]|rc)(0|[1-9][0-9]*))?$'
+          if [[ ! "$tag" =~ $calver || "${tag#v}" != "$(cat VERSION)" ]]; then
+            echo "Tag $tag must be a CalVer tag matching VERSION"
+            exit 1
+          fi
+          prerelease=false
+          if [[ -n "${BASH_REMATCH[2]}" ]]; then
+            prerelease=true
+          fi
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+
+          if ! git merge-base --is-ancestor HEAD origin/dev; then
+            if ! git merge-base --is-ancestor HEAD^ origin/dev ||
+               [[ "$(git diff --name-only HEAD^ HEAD)" != VERSION ]] ||
+               [[ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 2 ]]; then
+              echo "The tag must point to a dev commit or a VERSION-only child of one"
+              exit 1
+            fi
+          fi
+
+          ready=false
+          lookup_error="$RUNNER_TEMP/release-lookup-error"
+          if release="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" 2>"$lookup_error")"; then
+            if ! jq -e --argjson pre "$prerelease" '.draft == false and .prerelease == $pre' <<< "$release" >/dev/null; then
+              echo "The existing release must be published with the prerelease flag matching $tag"
+              exit 1
+            fi
+            ready="$(jq -r --arg asset "heisencam-images-ready-${tag#v}.txt" \
+              '.assets | any(.name == $asset and .state == "uploaded")' <<< "$release")"
+          elif ! grep -Fq 'HTTP 404' "$lookup_error"; then
+            cat "$lookup_error" >&2
+            exit 1
+          fi
+          echo "ready=$ready" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+  hardware:
+    needs: validate-tag
+    if: needs.validate-tag.outputs.ready == 'false'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/ci.yml
+
+  candidate:
+    needs: validate-tag
+    if: needs.validate-tag.outputs.ready == 'false'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/heisencam-candidate.yml
+
+  create-release:
+    needs: [validate-tag, hardware, candidate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PRERELEASE: ${{ needs.validate-tag.outputs.prerelease }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            exit 0
+          fi
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then
+            flags=(--prerelease --latest=false)
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "HeisenCam ${tag#v}" --generate-notes "${flags[@]}"
+
+  publish-images:
+    needs: create-release
+    permissions:
+      contents: write
+      packages: write
+    uses: ./.github/workflows/release.yml
