@@ -18,6 +18,12 @@ The build checks internal links. GitHub Actions publishes the latest release at 
 
 Run `npm run start` from `docs/` to open the release and the working copy at `/next/`. Set `HEISENCAM_DOCS_PREVIEW=1` to include the working copy in a static build. The `HEISENCAM_DOCS_URL` environment variable sets the origin and base path.
 
+## Publish a CalVer release
+
+Run **CalVer release** on `dev` in GitHub Actions to publish the next stable version. The workflow uses the UTC year and month, increments that month's highest stable tag, and starts at `1` in a new month. It pushes the annotated `v<version>` tag and `release/<version>` branch together on the same release commit. When `VERSION` needs to change, that commit updates only `VERSION` on top of the selected `dev` revision.
+
+To choose the version yourself, set `VERSION` in the release commit and push its matching annotated tag. The same workflow verifies the tag, builds and tests the images, creates the GitHub Release, and publishes to GHCR. A tag with an `aN`, `bN`, or `rcN` suffix produces a prerelease. The stable update check uses the readiness asset uploaded after the images are available.
+
 ## Release a documentation version
 
 Update the guides in `docs/docs/` and the API schema in `docs/static/frigate-api.yaml` for the upcoming release. Keep version-specific data and images beside the guide that uses them, and link to other guides by their Markdown file paths.

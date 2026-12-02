@@ -1,5 +1,6 @@
 name: HeisenCam candidate
 on:
+  workflow_call:
   push:
     branches: [dev]
   pull_request:
@@ -55,7 +56,7 @@ jobs:
           bash tools/check_candidate.sh "$image" "$GITHUB_SHA"
 
   native:
-    if: github.event_name == 'push' && github.repository == 'kzkvv/heisencam'
+    if: github.repository == 'kzkvv/heisencam' && (github.event_name == 'push' || github.ref_type == 'tag')
     needs: web
     strategy:
       fail-fast: false
@@ -90,7 +91,7 @@ jobs:
           docker push "$IMAGE:sha-$GITHUB_SHA-$ARCH"
 
   manifest:
-    if: github.event_name == 'push' && github.repository == 'kzkvv/heisencam'
+    if: github.repository == 'kzkvv/heisencam' && (github.event_name == 'push' || github.ref_type == 'tag')
     needs: native
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -115,4 +116,6 @@ jobs:
           docker run --rm --network none --entrypoint python3 \
             -e EXPECTED_VERSION="$(cat VERSION)-${GITHUB_SHA:0:7}" "$IMAGE:sha-$GITHUB_SHA" \
             -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
-          docker buildx imagetools create -t "$IMAGE:candidate" "$IMAGE:sha-$GITHUB_SHA"
+          if [[ "$GITHUB_REF" == "refs/heads/dev" ]]; then
+            docker buildx imagetools create -t "$IMAGE:candidate" "$IMAGE:sha-$GITHUB_SHA"
+          fi
