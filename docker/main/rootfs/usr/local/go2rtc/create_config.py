@@ -173,8 +173,19 @@ for name in list(go2rtc_config.get("streams", {})):
 if config.get("birdseye", {}).get("restream", False):
     birdseye: dict[str, Any] = config.get("birdseye")
 
-    input = f"-f rawvideo -pix_fmt yuv420p -video_size {birdseye.get('width', 1280)}x{birdseye.get('height', 720)} -r 10 -i {BIRDSEYE_PIPE}"
-    ffmpeg_cmd = f"exec:{parse_preset_hardware_acceleration_encode(ffmpeg_path, config.get('ffmpeg', {}).get('hwaccel_args', ''), input, '-rtsp_transport tcp -f rtsp {output}')}"
+    # Birdseye produces frames on camera updates, so the raw pipe has variable cadence.
+    input_args = (
+        f"-f rawvideo -pix_fmt yuv420p "
+        f"-video_size {birdseye.get('width', 1280)}x{birdseye.get('height', 720)} "
+        f"-use_wallclock_as_timestamps 1 -i {BIRDSEYE_PIPE}"
+    )
+    output_args = "-fps_mode passthrough -rtsp_transport tcp -f rtsp {output}"
+    ffmpeg_cmd = "exec:" + parse_preset_hardware_acceleration_encode(
+        ffmpeg_path,
+        config.get("ffmpeg", {}).get("hwaccel_args", ""),
+        input_args,
+        output_args,
+    )
 
     if go2rtc_config.get("streams"):
         go2rtc_config["streams"]["birdseye"] = ffmpeg_cmd
