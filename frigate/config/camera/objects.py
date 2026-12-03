@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import Field, PrivateAttr, field_serializer, field_validator
 
@@ -9,6 +9,27 @@ __all__ = ["ObjectConfig", "GenAIObjectConfig", "FilterConfig"]
 
 
 DEFAULT_TRACKED_OBJECTS = ["person"]
+
+
+class FreshConfirmationConfig(FrigateBaseModel):
+    mode: Literal["off", "shadow", "enabled"] = Field(
+        default="off",
+        title="Fresh confirmation mode",
+        description="Leave off to use the standard rule. Shadow logs additional matches at track end. Enabled allows fresh observations to confirm tracks.",
+    )
+    min_hits: int = Field(
+        default=2,
+        ge=2,
+        title="Minimum fresh observations",
+        description="Number of distinct detector frames at or above the confidence threshold required to confirm a track.",
+    )
+    window_seconds: float = Field(
+        default=2.0,
+        gt=0,
+        allow_inf_nan=False,
+        title="Fresh confirmation window",
+        description="Maximum time in seconds between the first and last qualifying detector observations.",
+    )
 
 
 class FilterConfig(FrigateBaseModel):
@@ -143,6 +164,11 @@ class ObjectConfig(FrigateBaseModel):
         default_factory=dict,
         title="Object filters",
         description="Filters applied to detected objects to reduce false positives (area, ratio, confidence).",
+    )
+    fresh_confirmation: dict[str, FreshConfirmationConfig] = Field(
+        default_factory=dict,
+        title="Fresh track confirmation",
+        description="Optional confirmation rules by object label, based on recent detector observations.",
     )
     mask: dict[str, ObjectMaskConfig | None] = Field(
         default_factory=dict,

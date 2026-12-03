@@ -78,6 +78,25 @@ cameras:
 </TabItem>
 </ConfigTabs>
 
+### Fresh track confirmation
+
+`fresh_confirmation` adds an opt-in confirmation rule for one object label. A track can qualify when it receives enough distinct detector frames at or above the existing `threshold` within the configured time window. Cached detections, missed observations, and repeated timestamps do not count as new observations.
+
+Set `mode: shadow` to evaluate the rule with the current confirmation behavior. When a track ends, the camera log reports a shadow match if the standard rule left the track unconfirmed. Set `mode: enabled` to allow either rule to confirm a track. The default is `off`.
+
+```yaml
+cameras:
+  front_door:
+    objects:
+      fresh_confirmation:
+        person:
+          mode: shadow
+          min_hits: 2
+          window_seconds: 2.0
+```
+
+This rule uses detector observations already collected for the track. The computed and top scores still use the standard score history, so a track confirmed by fresh observations can have a top score below `threshold`.
+
 ## Object Shape
 
 False positives can also be reduced by filtering a detection based on its shape.

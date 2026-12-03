@@ -3,7 +3,7 @@
 import logging
 import math
 import os
-from collections import defaultdict
+from collections import defaultdict, deque
 from statistics import median
 from typing import Any, cast
 
@@ -46,6 +46,8 @@ class TrackedObject:
         ui_config: UIConfig,
         frame_cache: dict[float, dict[str, Any]],
         obj_data: dict[str, Any],
+        *,
+        initial_frame_time: float | None = None,
     ) -> None:
         # set the score history then remove as it is not part of object state
         self.score_history: list[float] = obj_data["score_history"]
@@ -69,6 +71,11 @@ class TrackedObject:
         self.new_zone_entered: bool = False
         self.attributes: dict[str, float] = defaultdict(float)
         self.false_positive = True
+        self._fresh_confirmation_settings: tuple[str, int, float, float] | None = None
+        self._fresh_confirmation_times: deque[float] | None = None
+        self._fresh_confirmation_shadow_match = False
+        if initial_frame_time is not None:
+            self._record_fresh_confirmation(initial_frame_time, obj_data)
         self.has_clip = False
         self.has_snapshot = False
         self.top_score = self.computed_score = 0.0
@@ -123,6 +130,68 @@ class TrackedObject:
         threshold = self.camera_config.objects.filters[self.obj_data["label"]].threshold
         return self.computed_score < threshold
 
+    def _get_fresh_confirmation_settings(self) -> tuple[str, int, float, float] | None:
+        objects = self.camera_config.objects
+        label = self.obj_data["label"]
+        confirmation = objects.fresh_confirmation.get(label)
+        if confirmation is None or confirmation.mode == "off":
+            return None
+        object_filter = objects.filters.get(label)
+        if object_filter is None:
+            return None
+        return (
+            confirmation.mode,
+            confirmation.min_hits,
+            confirmation.window_seconds,
+            object_filter.threshold,
+        )
+
+    @property
+    def shadow_only_confirmation(self) -> bool:
+        """Whether the shadow rule matched an otherwise unconfirmed track."""
+        return (
+            self.false_positive
+            and self._fresh_confirmation_shadow_match
+            and self._fresh_confirmation_settings
+            == self._get_fresh_confirmation_settings()
+        )
+
+    def _record_fresh_confirmation(
+        self, frame_time: float, obj_data: dict[str, Any]
+    ) -> bool:
+        if obj_data["frame_time"] != frame_time or not obj_data.get(
+            "detector_evidence", True
+        ):
+            return False
+
+        settings = self._get_fresh_confirmation_settings()
+        if settings != self._fresh_confirmation_settings:
+            self._fresh_confirmation_settings = settings
+            self._fresh_confirmation_times = (
+                deque(maxlen=settings[1]) if settings else None
+            )
+            self._fresh_confirmation_shadow_match = False
+        if settings is None:
+            return False
+
+        mode, min_hits, window_seconds, threshold = settings
+        times = self._fresh_confirmation_times
+        if (
+            times is None
+            or not math.isfinite(obj_data["score"])
+            or obj_data["score"] < threshold
+            or (times and frame_time <= times[-1])
+        ):
+            return False
+
+        times.append(frame_time)
+        if len(times) == min_hits and frame_time - times[0] <= window_seconds:
+            if mode == "shadow":
+                self._fresh_confirmation_shadow_match = True
+                return False
+            return True
+        return False
+
     def compute_score(self) -> float:
         """get median of scores for object."""
         return median(self.score_history) if self.score_history else 0.0
@@ -156,6 +225,15 @@ class TrackedObject:
         if self.computed_score > self.top_score:
             self.top_score = self.computed_score
         self.false_positive = self._is_false_positive()
+        if (
+            self.false_positive
+            and record_score
+            and self._record_fresh_confirmation(current_frame_time, obj_data)
+        ):
+            self.false_positive = False
+            significant_change = True
+        if not self.false_positive and self._fresh_confirmation_times is not None:
+            self._fresh_confirmation_times = None
         self.active = self.is_active()
 
         if not self.false_positive and has_valid_frame:
