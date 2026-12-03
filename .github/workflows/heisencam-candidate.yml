@@ -5,18 +5,85 @@ on:
     branches: [dev]
   pull_request:
     branches: [dev, heisencam/0.18.3]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Open HeisenCam pull request targeting dev
+        required: true
+        type: number
 
 permissions:
   contents: read
 concurrency:
-  group: heisencam-candidate-${{ github.ref }}
+  group: heisencam-candidate-${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/dev' && format('refs/pull/{0}/merge', inputs.pr_number) || github.ref }}
   cancel-in-progress: true
 
 env:
   IMAGE: ghcr.io/kzkvv/heisencam
 
 jobs:
+  source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      sha: ${{ steps.source.outputs.sha }}
+      image_tag: ${{ steps.source.outputs.image_tag }}
+      pr: ${{ steps.source.outputs.pr }}
+      branch: ${{ steps.source.outputs.branch }}
+      head_sha: ${{ steps.source.outputs.head_sha }}
+    steps:
+      - id: source
+        name: Select the commit and publication channel
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REQUESTED_PR: ${{ inputs.pr_number }}
+        run: |
+          sha=$GITHUB_SHA
+          image_tag=
+          if [[ -n "$REQUESTED_PR" ]]; then
+            if [[ "$GITHUB_REF" != refs/heads/dev || "$GITHUB_REPOSITORY" != kzkvv/heisencam || ! "$REQUESTED_PR" =~ ^[1-9][0-9]*$ ]]; then
+              echo 'Run this workflow from dev and enter a positive PR number' >&2
+              exit 1
+            fi
+            pr_json=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$REQUESTED_PR")
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            pr_json=$(jq -c '.pull_request // empty' "$GITHUB_EVENT_PATH")
+          fi
+
+          if [[ "$GITHUB_REPOSITORY" == kzkvv/heisencam ]]; then
+            if [[ -n "${pr_json:-}" ]]; then
+              if jq -e --arg repo "$GITHUB_REPOSITORY" --arg manual "$REQUESTED_PR" '
+                .state == "open" and .base.ref == "dev" and .head.repo.full_name == $repo
+                and .user.login != "dependabot[bot]"
+                and ($manual != "" or (.head.ref | contains("-force-docker-build")))
+              ' <<< "$pr_json" > /dev/null; then
+                if [[ -n "$REQUESTED_PR" ]]; then
+                  sha=$(jq -er 'select(.mergeable == true) | .merge_commit_sha | select(type == "string" and test("^[0-9a-f]{40}$"))' <<< "$pr_json") || {
+                    echo 'GitHub has no test merge commit available for this PR' >&2
+                    exit 1
+                  }
+                fi
+                pr=$(jq -er '.number' <<< "$pr_json")
+                branch=$(jq -er '.head.ref' <<< "$pr_json")
+                head_sha=$(jq -er '.head.sha' <<< "$pr_json")
+                image_tag="pr-$pr-sha-$sha"
+                printf 'pr=%s\nbranch=%s\nhead_sha=%s\n' "$pr" "$branch" "$head_sha" >> "$GITHUB_OUTPUT"
+              elif [[ -n "$REQUESTED_PR" ]]; then
+                echo 'Choose an open same-repository PR targeting dev, excluding Dependabot' >&2
+                exit 1
+              fi
+            elif [[ "$GITHUB_REF_TYPE" == tag || "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/dev ]]; then
+              image_tag="sha-$sha"
+            fi
+          fi
+
+          printf 'sha=%s\nimage_tag=%s\n' "$sha" "$image_tag" >> "$GITHUB_OUTPUT"
+
   web:
+    needs: source
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     defaults:
@@ -27,6 +94,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -41,7 +109,8 @@ jobs:
           E2E_STRICT_ERRORS: "1"
 
   backend-pr:
-    if: github.event_name == 'pull_request'
+    needs: source
+    if: github.event_name == 'pull_request' && needs.source.outputs.image_tag == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
@@ -56,8 +125,8 @@ jobs:
           bash tools/check_candidate.sh "$image" "$GITHUB_SHA"
 
   native:
-    if: github.repository == 'kzkvv/heisencam' && (github.event_name == 'push' || github.ref_type == 'tag')
-    needs: web
+    if: needs.source.outputs.image_tag != ''
+    needs: [source, web]
     strategy:
       fail-fast: false
       matrix:
@@ -73,49 +142,95 @@ jobs:
       packages: write
     env:
       ARCH: ${{ matrix.arch }}
+      REVISION: ${{ needs.source.outputs.sha }}
+      IMAGE_TAG: ${{ needs.source.outputs.image_tag }}
+      CHANNEL: ${{ needs.source.outputs.pr && 'pr' || 'candidate' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - name: Build and verify the candidate
         run: |
-          image="$IMAGE:sha-$GITHUB_SHA-$ARCH"
+          image="$IMAGE:$IMAGE_TAG-$ARCH"
           docker build --platform "linux/$ARCH" -f docker/classic/Dockerfile \
-            --build-arg HEISENCAM_REVISION="$GITHUB_SHA" --build-arg HEISENCAM_CHANNEL=candidate -t "$image" .
-          bash tools/check_candidate.sh "$image" "$GITHUB_SHA"
+            --build-arg HEISENCAM_REVISION="$REVISION" --build-arg HEISENCAM_CHANNEL="$CHANNEL" -t "$image" .
+          bash tools/check_candidate.sh "$image" "$REVISION"
       - name: Publish verified architecture image
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$IMAGE:sha-$GITHUB_SHA-$ARCH"
+          docker push "$IMAGE:$IMAGE_TAG-$ARCH"
 
   manifest:
-    if: github.repository == 'kzkvv/heisencam' && (github.event_name == 'push' || github.ref_type == 'tag')
-    needs: native
+    needs: [source, native]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
       packages: write
+      pull-requests: read
+    env:
+      REVISION: ${{ needs.source.outputs.sha }}
+      IMAGE_TAG: ${{ needs.source.outputs.image_tag }}
+      PR_NUMBER: ${{ needs.source.outputs.pr }}
+      PR_BRANCH: ${{ needs.source.outputs.branch }}
+      PR_HEAD_SHA: ${{ needs.source.outputs.head_sha }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
+          ref: ${{ needs.source.outputs.sha }}
           persist-credentials: false
       - name: Publish and verify the candidate manifest
+        shell: bash
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker buildx imagetools create -t "$IMAGE:sha-$GITHUB_SHA" \
-            "$IMAGE:sha-$GITHUB_SHA-amd64" "$IMAGE:sha-$GITHUB_SHA-arm64"
-          docker buildx imagetools inspect --raw "$IMAGE:sha-$GITHUB_SHA" |
+          image="$IMAGE:$IMAGE_TAG"
+          docker buildx imagetools create -t "$image" "$image-amd64" "$image-arm64"
+          docker buildx imagetools inspect --raw "$image" |
             jq -e '[.manifests[] | select(.platform.os == "linux") | .platform.architecture] | sort == ["amd64", "arm64"]'
-          docker pull "$IMAGE:sha-$GITHUB_SHA"
-          test "$(docker inspect "$IMAGE:sha-$GITHUB_SHA" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$GITHUB_SHA"
+          docker pull "$image"
+          test "$(docker inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$REVISION"
           docker run --rm --network none --entrypoint python3 \
-            -e EXPECTED_VERSION="$(cat VERSION)-${GITHUB_SHA:0:7}" "$IMAGE:sha-$GITHUB_SHA" \
+            -e EXPECTED_VERSION="$(cat VERSION)-${REVISION:0:7}" "$image" \
             -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
-          if [[ "$GITHUB_REF" == "refs/heads/dev" ]]; then
-            docker buildx imagetools create -t "$IMAGE:candidate" "$IMAGE:sha-$GITHUB_SHA"
+
+      - name: Update the rolling preview tag
+        if: env.PR_NUMBER != '' || github.ref == 'refs/heads/dev'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]+$ ]]
+          digest=$(docker buildx imagetools inspect "$IMAGE:$IMAGE_TAG" --format '{{.Manifest.Digest}}')
+          alias_args=()
+          if [[ -n "$PR_NUMBER" ]]; then
+            slug=$(printf '%s' "$PR_BRANCH" | LC_ALL=C tr '[:upper:]' '[:lower:]' | LC_ALL=C sed -E 's/[^a-z0-9_-]+/-/g; s/^-+//; s/-+$//')
+            suffix="-pr-$PR_NUMBER"
+            slug_length=$((128 - ${#version} - 1 - ${#suffix}))
+            slug=${slug:-branch}
+            tag="$version-${slug:0:slug_length}$suffix"
+            pr_json=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
+            if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$PR_HEAD_SHA" --arg branch "$PR_BRANCH" '
+              .state == "open" and .base.ref == "dev" and .head.repo.full_name == $repo
+              and .head.sha == $sha and .head.ref == $branch
+            ' <<< "$pr_json" > /dev/null; then
+              echo 'The pull request changed before publication. Leaving the preview tag as is.'
+              exit 0
+            fi
+          else
+            tag="$version-dev"
+            current=$(git ls-remote --exit-code origin refs/heads/dev)
+            if [[ "${current%%$'\t'*}" != "$REVISION" ]]; then
+              echo 'dev moved before publication. Leaving the preview tags as is.'
+              exit 0
+            fi
+            alias_args=(-t "$IMAGE:candidate")
           fi
+
+          docker buildx imagetools create -t "$IMAGE:$tag" "${alias_args[@]}" "$IMAGE@$digest"
+          printf '```yaml\nimage: %s:%s\n```\n\nDigest `%s`\n' "$IMAGE" "$tag" "$digest" >> "$GITHUB_STEP_SUMMARY"
