@@ -51,7 +51,8 @@ type LivePlayerProps = {
   autoLive?: boolean;
   showStats?: boolean;
   onClick?: () => void;
-  setFullResolution?: React.Dispatch<React.SetStateAction<VideoResolutionType>>;
+  adaptiveSizing?: "width" | "grid" | "fixed";
+  setFullResolution?: (resolution: VideoResolutionType) => void;
   onError?: (error: LivePlayerError) => void;
   onResetLiveMode?: () => void;
 };
@@ -76,6 +77,7 @@ export default function LivePlayer({
   autoLive = true,
   showStats = false,
   onClick,
+  adaptiveSizing,
   setFullResolution,
   onError,
   onResetLiveMode,
@@ -251,9 +253,29 @@ export default function LivePlayer({
     }
   }, [liveReady, isReEnabling]);
 
+  const streamKey = `${preferredLiveMode}:${streamName}`;
+  const [streamResolution, setStreamResolution] = useState<
+    VideoResolutionType & { streamKey: string }
+  >();
+  const reportStreamResolution = useCallback(
+    (resolution: VideoResolutionType) => {
+      if (resolution.width > 0 && resolution.height > 0) {
+        setStreamResolution({ ...resolution, streamKey });
+      }
+    },
+    [streamKey],
+  );
+  const reportResolution =
+    setFullResolution ?? (adaptiveSizing ? reportStreamResolution : undefined);
   if (!cameraConfig) {
     return <ActivityIndicator />;
   }
+
+  const resolution =
+    liveReady && streamResolution?.streamKey === streamKey
+      ? streamResolution
+      : cameraConfig.detect;
+  const cardAspect = resolution.width / resolution.height || 16 / 9;
 
   let player;
   if (demoBuild) {
@@ -262,7 +284,7 @@ export default function LivePlayer({
         camera={cameraConfig.name}
         loop
         onPlaying={playerIsPlaying}
-        onResolution={setFullResolution}
+        onResolution={reportResolution}
       />
     );
   } else if (!autoLive || !streamName || !cameraEnabled) {
@@ -271,7 +293,7 @@ export default function LivePlayer({
     player = (
       <WebRtcPlayer
         key={"webrtc_" + key}
-        className={`size-full rounded-lg md:rounded-2xl ${liveReady ? "" : "hidden"}`}
+        className={`size-full rounded-lg object-contain md:rounded-2xl ${liveReady ? "" : "hidden"}`}
         camera={streamName}
         playbackEnabled={cameraActive || liveReady}
         getStats={showStats}
@@ -280,6 +302,7 @@ export default function LivePlayer({
         volume={volume}
         microphoneEnabled={micEnabled}
         iOSCompatFullScreen={iOSCompatFullScreen}
+        onResolution={reportResolution}
         onPlaying={playerIsPlaying}
         pip={pip}
         onError={onError}
@@ -290,7 +313,7 @@ export default function LivePlayer({
       player = (
         <MSEPlayer
           key={"mse_" + key}
-          className={`size-full rounded-lg md:rounded-2xl ${liveReady ? "" : "hidden"}`}
+          className={`size-full rounded-lg object-contain md:rounded-2xl ${liveReady ? "" : "hidden"}`}
           camera={streamName}
           playbackEnabled={cameraActive || liveReady}
           audioEnabled={playAudio}
@@ -300,7 +323,7 @@ export default function LivePlayer({
           setStats={setStats}
           onPlaying={playerIsPlaying}
           pip={pip}
-          setFullResolution={setFullResolution}
+          setFullResolution={reportResolution}
           onError={onError}
         />
       );
@@ -342,11 +365,21 @@ export default function LivePlayer({
         overlayRef.current = node;
         if (cameraRef) {
           cameraRef(node);
-        } else {
-          internalContainerRef.current = node;
         }
+        internalContainerRef.current = node;
       }}
       data-camera={cameraConfig.name}
+      style={
+        adaptiveSizing && adaptiveSizing !== "fixed"
+          ? {
+              aspectRatio: cardAspect,
+              width:
+                adaptiveSizing === "grid"
+                  ? `min(100cqw, calc(100cqh * ${cardAspect}))`
+                  : undefined,
+            }
+          : undefined
+      }
       className={cn(
         "relative flex w-full cursor-pointer justify-center outline",
         activeTracking &&

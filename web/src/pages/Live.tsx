@@ -2,6 +2,7 @@ import ActivityIndicator from "@/components/indicators/activity-indicator";
 import { lazy } from "react";
 import { useUserPersistence } from "@/hooks/use-user-persistence";
 import { useFullscreen } from "@/hooks/use-fullscreen";
+import { cn } from "@/lib/utils";
 import useKeyboardListener from "@/hooks/use-keyboard-listener";
 import { useHashState, useSearchEffect } from "@/hooks/use-overlay-state";
 import { useUserPersistedOverlayState } from "@/hooks/use-overlay-state";
@@ -56,8 +57,10 @@ function Live() {
 
   const mainRef = useRef<HTMLDivElement | null>(null);
 
-  const { fullscreen, toggleFullscreen, supportsFullScreen } =
-    useFullscreen(mainRef);
+  const { fullscreen, toggleFullscreen, supportsFullScreen } = useFullscreen(
+    mainRef,
+    { fallback: true },
+  );
 
   useKeyboardListener(["f"], (key, modifiers) => {
     if (!modifiers.down) {
@@ -160,12 +163,20 @@ function Live() {
   if (!config) return <ActivityIndicator />;
 
   return (
-    <div className="size-full" ref={mainRef}>
+    <div
+      className={cn(
+        "size-full",
+        fullscreen &&
+          !supportsFullScreen &&
+          "fixed inset-0 z-50 bg-background pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]",
+      )}
+      ref={mainRef}
+    >
       {selectedCameraName === "birdseye" &&
       hasFullCameraAccess &&
       config?.birdseye?.enabled ? (
         <LiveBirdseyeView
-          supportsFullscreen={supportsFullScreen}
+          supportsFullscreen
           fullscreen={fullscreen}
           toggleFullscreen={toggleFullscreen}
           onSelectCamera={setSelectedCameraName}
@@ -175,7 +186,7 @@ function Live() {
           key={selectedCameraName}
           config={config}
           camera={selectedCamera}
-          supportsFullscreen={supportsFullScreen}
+          supportsFullscreen
           fullscreen={fullscreen}
           toggleFullscreen={toggleFullscreen}
         />
