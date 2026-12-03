@@ -5,11 +5,11 @@
 > **I saw who knocked** 📹
 
 > [!WARNING]
-> This fork is in active development and is still unstable.
+> This fork is in active development.
 
 ## Why HeisenCam?
 
-HeisenCam is a local network video recorder (NVR) for IP cameras and an independent fork of Frigate. The goal is to make it easy to see what happened, find the footage, and tune detection for each camera. HeisenCam pairs a camera-first interface for everyday use with tools for engineers to measure detection quality and verify that footage is being recorded.
+HeisenCam is a local network video recorder (NVR) for IP cameras focused on recognition quality, speed & performance, reliability and UI/UX.
 
 - **Camera interface.** Watch live feeds in a classic camera grid, play event clips in one click, and hide camera groups for your account. Inspect configuration, logs, and system health from the same interface.
 - **Performance.** Load views as needed and limit concurrent snapshot generation to keep the dashboard responsive.
@@ -27,14 +27,10 @@ HeisenCam is a local network video recorder (NVR) for IP cameras and an independ
 
 [Read the installation, configuration, and usage guides](https://docs.heisen.cam/)
 
-Existing local configurations use the same common keys, `FRIGATE_*` environment variables, MQTT topics and storage paths. See the [upgrade guide](docs/docs/frigate/updating.md) for removed hosted-model API routes and model migration. The default detector and hardware dependencies depend on the configuration and image.
-
-[Build and benchmark instructions](docker/classic/README.md) · [Archive, backport and rollback](docs/heisencam-compatibility.md)
-
 ## About the name
 
-Our name nods to Walter White's line in *Cornered*. Camera footage once helped our founder identify people leaving drug drops. We kept the camera's answer as our tagline. The graphite lens and its faceted blue reflection are original HeisenCam artwork.
+Our name nods to Walter White's line in *Cornered*. Camera footage once helped our founder identify people leaving drug drops. We kept the camera's answer as our tagline.
 
 ---
 
-[MIT license and copyright notice](LICENSE)
+HeisenCam is an independent fork of [Frigate](https://github.com/blakeblackshear/frigate). [MIT license and copyright notice](LICENSE)
