@@ -4,6 +4,7 @@ import unittest
 from types import SimpleNamespace
 
 from frigate.config import FrigateConfig
+from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.output.ws_auth import ws_has_camera_access
 
 
@@ -55,3 +56,18 @@ class TestWsHasCameraAccess(unittest.TestCase):
         self.assertFalse(
             ws_has_camera_access(self._make_ws("limited_user"), "birdseye", self.config)
         )
+
+    def test_guest_requires_enabled_mode_and_exact_camera_path(self):
+        ws = self._make_ws(GUEST_LIVE_ROLE)
+        ws.environ["PATH_INFO"] = "/front_door"
+        self.config.auth.guest_live_cameras = ["front_door"]
+        self.assertFalse(ws_has_camera_access(ws, "front_door", self.config))
+
+        self.config.auth.guest_live_enabled = True
+        self.assertTrue(ws_has_camera_access(ws, "front_door", self.config))
+        ws.environ["PATH_INFO"] = "/other_front_door"
+        self.assertFalse(ws_has_camera_access(ws, "front_door", self.config))
+        ws.environ["PATH_INFO"] = "/back_door"
+        self.assertFalse(ws_has_camera_access(ws, "back_door", self.config))
+        ws.environ["PATH_INFO"] = "/birdseye"
+        self.assertFalse(ws_has_camera_access(ws, "birdseye", self.config))

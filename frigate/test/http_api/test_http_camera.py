@@ -95,6 +95,10 @@ class TestDeleteCameraRuntimeConfig(BaseTestHttp):
         self, mock_find_config, mock_cleanup_db, mock_cleanup_files, mock_go2rtc_delete
     ):
         """Deleting a camera swaps every config reference and prunes its state."""
+        self.minimal_config["auth"] = {
+            "guest_live_enabled": True,
+            "guest_live_cameras": ["front_door"],
+        }
         config_path = self._write_config_file()
         mock_find_config.return_value = config_path
         mock_cleanup_db.return_value = ({}, [])
@@ -116,6 +120,12 @@ class TestDeleteCameraRuntimeConfig(BaseTestHttp):
                 self.assertIs(dispatcher.config, app.frigate_config)
                 self.assertNotIn("front_door", dispatcher.config.cameras)
                 self.assertIn("back_yard", dispatcher.config.cameras)
+                self.assertEqual(dispatcher.config.auth.guest_live_cameras, [])
+                self.assertEqual(app.state.guest_live_auth.guest_live_cameras, [])
+                with open(config_path) as f:
+                    self.assertEqual(
+                        ruamel.yaml.YAML().load(f)["auth"]["guest_live_cameras"], []
+                    )
 
                 # surviving cameras' overrides are re-layered onto the new object
                 dispatcher.reapply_runtime_state_to_config.assert_called_once_with()

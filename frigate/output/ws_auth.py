@@ -3,6 +3,7 @@
 from typing import Any
 
 from frigate.config import FrigateConfig
+from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.models import User
 
 
@@ -18,6 +19,15 @@ def _get_valid_ws_roles(ws: Any, config: FrigateConfig) -> list[str]:
 
 def ws_has_camera_access(ws: Any, camera_name: str, config: FrigateConfig) -> bool:
     """Return True when a websocket client is authorized for the camera path."""
+    if ws.environ.get("HTTP_REMOTE_ROLE") == GUEST_LIVE_ROLE:
+        camera = config.cameras.get(camera_name)
+        return (
+            ws.environ["PATH_INFO"] == f"/{camera_name}"
+            and camera is not None
+            and camera.enabled
+            and config.auth.allows_guest_live(camera_name)
+        )
+
     roles = _get_valid_ws_roles(ws, config)
 
     if not roles:

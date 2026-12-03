@@ -24,6 +24,32 @@ The following ports are available to access the HeisenCam web UI.
 
 On startup, an admin user and password are generated and printed in the logs. It is recommended to set a new password for the admin account after logging in for the first time under Settings > Users.
 
+## Guest live view
+
+Guest live view is off by default. When enabled on the authenticated port, visitors can choose **Continue as guest** on the login screen and watch the live video of the cameras you share. An empty list shares zero cameras. Events, review, history, recordings, exports, and settings still require an account with the appropriate permissions. Guests can use **Sign in** to reach the regular login form.
+
+<ConfigTabs>
+<TabItem value="ui">
+
+Navigate to <NavPath path="Settings > System > Authentication" />. Turn on **Enable guest live view**, select the **Guest live cameras**, save, and restart HeisenCam.
+
+</TabItem>
+<TabItem value="yaml">
+
+```yaml
+auth:
+  guest_live_enabled: true
+  guest_live_cameras:
+    - front_door
+```
+
+Use the camera IDs defined under `cameras` and restart HeisenCam after editing the configuration.
+
+</TabItem>
+</ConfigTabs>
+
+Guest live view uses the camera's built-in JSMPEG feed. Native authentication must be enabled. Continue to restrict access to the internal unauthenticated port.
+
 ## Resetting admin password
 
 In the event that you are locked out of your instance, you can tell HeisenCam to reset the admin password and print it in the logs on next startup.
