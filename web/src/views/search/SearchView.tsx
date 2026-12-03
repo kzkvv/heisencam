@@ -1,5 +1,16 @@
 import SearchThumbnail from "@/components/card/SearchThumbnail";
 import SearchFilterGroup from "@/components/filter/SearchFilterGroup";
+import TimeAgo from "@/components/dynamic/TimeAgo";
+import FilterSwitch from "@/components/filter/FilterSwitch";
+import SearchResultActions from "@/components/menu/SearchResultActions";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { useIsAdmin } from "@/hooks/use-is-admin";
+import axios from "axios";
+import { toast } from "sonner";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
 import type { ClassicEventTab } from "@/components/overlay/detail/ClassicEventDetails";
 import { useUserPersistence } from "@/hooks/use-user-persistence";
@@ -20,7 +31,15 @@ import {
   useState,
 } from "react";
 import { isDesktop, isMobileOnly } from "react-device-detect";
-import { LuImage, LuPlay, LuSearchX, LuText, LuX } from "react-icons/lu";
+import {
+  LuImage,
+  LuPlay,
+  LuSearchX,
+  LuSettings,
+  LuStar,
+  LuText,
+  LuX,
+} from "react-icons/lu";
 import useSWR from "swr";
 import ExploreView from "../explore/ExploreView";
 import useKeyboardListener, {
@@ -74,7 +93,7 @@ type SearchViewProps = {
   setSearchFilter: (filter: SearchFilter) => void;
   onUpdateFilter: (filter: SearchFilter) => void;
   loadMore: () => void;
-  refresh: () => void;
+  refresh: () => Promise<unknown>;
   setColumns: (columns: number) => void;
   setDefaultView: (name: string) => void;
 };
@@ -105,6 +124,9 @@ export default function SearchView({
   });
   const is24Hour = use24HourTime(config);
   const navigate = useNavigate();
+  const isAdmin = useIsAdmin();
+  const [showFavoriteButton, setShowFavoriteButton, favoriteSettingLoaded] =
+    useUserPersistence("showEventFavoriteButton", true);
   const location = useLocation();
 
   // set by in-app links, since an iOS home screen app has no back gesture
@@ -232,6 +254,7 @@ export default function SearchView({
       recognized_license_plate: allRecognizedLicensePlates,
       has_clip: ["yes", "no"],
       has_snapshot: ["yes", "no"],
+      ...(classic && !demoBuild && { favorites: ["yes"] }),
     }),
     [
       is24Hour,
@@ -242,6 +265,7 @@ export default function SearchView({
       allRecognizedLicensePlates,
       allowedCameras,
       hasCustomClassificationModels,
+      classic,
     ],
   );
 
@@ -658,6 +682,47 @@ export default function SearchView({
         )}
       </div>
 
+      {classic && !demoBuild && (
+        <div className="mb-2 flex items-center justify-end gap-2 px-2 sm:px-3">
+          <Button
+            size="sm"
+            variant={searchFilter?.favorites === 1 ? "select" : "default"}
+            className="gap-2"
+            aria-pressed={searchFilter?.favorites === 1}
+            onClick={() =>
+              onUpdateFilter({
+                ...searchFilter,
+                favorites: searchFilter?.favorites === 1 ? undefined : 1,
+              })
+            }
+          >
+            <LuStar className="size-4" />
+            {t("classic.favorites.filter")}
+          </Button>
+          {isAdmin && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  size="icon"
+                  className="size-9"
+                  aria-label={t("menu.settings", { ns: "common" })}
+                >
+                  <LuSettings className="size-4" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end">
+                <FilterSwitch
+                  label={t("classic.favorites.showButton")}
+                  disabled={!favoriteSettingLoaded}
+                  isChecked={showFavoriteButton ?? true}
+                  onCheckedChange={setShowFavoriteButton}
+                />
+              </PopoverContent>
+            </Popover>
+          )}
+        </div>
+      )}
+
       <div
         ref={contentRef}
         className="no-scrollbar flex flex-1 flex-wrap content-start gap-2 overflow-y-auto"
@@ -677,13 +742,45 @@ export default function SearchView({
           )}
 
         {uniqueResults && (
-          <div className={classic ? "grid w-full gap-2 px-3" : gridClassName}>
+          <div
+            className={
+              classic
+                ? "grid w-full min-w-0 grid-cols-1 gap-2 px-2 sm:px-3"
+                : gridClassName
+            }
+          >
             {uniqueResults &&
               uniqueResults.map((value, index) => {
                 const selected = selectedObjects.includes(value.id);
                 const expanded = expandedId === value.id;
                 const openClassicEvent = () => {
                   setExpandedId(expanded ? undefined : value.id);
+                };
+
+                const score =
+                  value.data.score ?? value.data.top_score ?? value.top_score;
+                const objectDetail =
+                  value.sub_label ?? value.data.recognized_license_plate;
+                const actionProps = {
+                  searchResult: value,
+                  findSimilar: () => {
+                    if (config?.semantic_search.enabled) {
+                      setSimilaritySearch(value);
+                    }
+                  },
+                  refreshResults: refresh,
+                  showTrackingDetails: () =>
+                    onSelectSearch(value, false, "tracking_details"),
+                  addTrigger: () => {
+                    if (
+                      config?.semantic_search.enabled &&
+                      value.data.type === "object"
+                    ) {
+                      navigate(
+                        `/settings?page=triggers&camera=${value.camera}&event_id=${value.id}`,
+                      );
+                    }
+                  },
                 };
 
                 return (
@@ -696,17 +793,18 @@ export default function SearchView({
                       className={cn(
                         "relative flex flex-col rounded-lg",
                         classic &&
-                          "flex-row items-center gap-4 border border-secondary-highlight bg-background_alt p-2 shadow-sm",
+                          "flex-row items-center gap-2 border border-secondary-highlight bg-background_alt p-2 shadow-sm sm:gap-4",
                       )}
                     >
                       <div
                         className={cn(
                           "relative aspect-square w-full overflow-hidden rounded-lg",
-                          classic && "aspect-video w-28 shrink-0 sm:w-56",
+                          classic && "aspect-video w-1/2 shrink-0 sm:w-56",
                         )}
                       >
                         <SearchThumbnail
                           searchResult={value}
+                          showObjectBadge={!classic}
                           onClick={(
                             value: SearchResult,
                             ctrl: boolean,
@@ -730,7 +828,12 @@ export default function SearchView({
                           searchFilter?.search_type?.includes(
                             "similarity",
                           )) && (
-                          <div className={cn("absolute right-2 top-2 z-40")}>
+                          <div
+                            className={cn(
+                              "absolute right-2 top-2 z-40",
+                              classic && "bottom-2 top-auto",
+                            )}
+                          >
                             <Tooltip>
                               <TooltipTrigger>
                                 <Chip
@@ -765,106 +868,124 @@ export default function SearchView({
                             </Tooltip>
                           </div>
                         )}
-                        <div className="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/70 to-transparent p-2">
-                          <SearchThumbnailFooter
-                            searchResult={value}
-                            columns={columns}
-                            findSimilar={() => {
-                              if (config?.semantic_search.enabled) {
-                                setSimilaritySearch(value);
-                              }
-                            }}
-                            refreshResults={refresh}
-                            showTrackingDetails={() =>
-                              onSelectSearch(value, false, "tracking_details")
-                            }
-                            addTrigger={() => {
-                              if (
-                                config?.semantic_search.enabled &&
-                                value.data.type == "object"
-                              ) {
-                                navigate(
-                                  `/settings?page=triggers&camera=${value.camera}&event_id=${value.id}`,
-                                );
-                              }
-                            }}
-                          />
-                        </div>
+                        {classic &&
+                          isAdmin &&
+                          !demoBuild &&
+                          showFavoriteButton && (
+                            <EventFavoriteButton
+                              event={value}
+                              disabled={!favoriteSettingLoaded}
+                              refresh={refresh}
+                            />
+                          )}
+                        {!classic && (
+                          <div className="absolute bottom-0 left-0 right-0 z-30 bg-gradient-to-t from-black/70 to-transparent p-2">
+                            <SearchThumbnailFooter
+                              {...actionProps}
+                              columns={columns}
+                            />
+                          </div>
+                        )}
                       </div>
                       {classic && (
-                        <button
-                          type="button"
-                          className="min-w-0 grow rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-                          aria-expanded={expanded}
-                          onClick={openClassicEvent}
-                        >
-                          <span className="block truncate font-semibold smart-capitalize">
-                            {t(value.label, {
-                              ns: "objects",
-                              defaultValue: value.label,
-                            })}
-                          </span>
-                          <span className="block truncate text-sm">
-                            {value.camera.replaceAll("_", " ")}
-                          </span>
-                          <time
-                            className="block text-sm text-muted-foreground"
-                            dateTime={new Date(
-                              value.start_time * 1000,
-                            ).toISOString()}
+                        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
+                          <button
+                            type="button"
+                            className="w-full min-w-0 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:flex-1"
+                            aria-expanded={expanded}
+                            onClick={openClassicEvent}
                           >
-                            {formatUnixTimestampToDateTime(
-                              value.start_time,
-                              config?.ui,
-                            )}
-                          </time>
-                          {!!value.zones?.length && (
-                            <span className="block truncate text-sm">
-                              {value.zones.join(", ").replaceAll("_", " ")}
+                            <span className="flex items-center gap-2">
+                              <span className="truncate font-semibold smart-capitalize">
+                                {t(value.label, {
+                                  ns: "objects",
+                                  defaultValue: value.label,
+                                })}
+                              </span>
+                              {Number.isFinite(score) && (
+                                <span className="shrink-0 text-xs text-muted-foreground">
+                                  {Math.floor(score * 100)}%
+                                </span>
+                              )}
                             </span>
-                          )}
-                          <span className="block text-sm text-muted-foreground">
-                            {value.end_time == null
-                              ? t("classic.inProgress")
-                              : formatSecondsToDuration(
-                                  Math.max(
-                                    1,
-                                    Math.round(
-                                      value.end_time - value.start_time,
+                            <span className="block truncate text-sm">
+                              {value.camera.replaceAll("_", " ")}
+                            </span>
+                            {objectDetail && (
+                              <span className="block truncate text-xs text-muted-foreground sm:text-sm">
+                                {objectDetail}
+                              </span>
+                            )}
+                            <time
+                              className="block text-xs text-muted-foreground sm:text-sm"
+                              dateTime={new Date(
+                                value.start_time * 1000,
+                              ).toISOString()}
+                            >
+                              {formatUnixTimestampToDateTime(
+                                value.start_time,
+                                config?.ui,
+                              )}
+                            </time>
+                            <TimeAgo
+                              className="block text-xs text-muted-foreground sm:text-sm"
+                              time={value.start_time * 1000}
+                              dense
+                            />
+                            {!!value.zones?.length && (
+                              <span className="block truncate text-sm">
+                                {value.zones.join(", ").replaceAll("_", " ")}
+                              </span>
+                            )}
+                            <span className="block text-xs text-muted-foreground sm:text-sm">
+                              {value.end_time == null
+                                ? t("classic.inProgress")
+                                : formatSecondsToDuration(
+                                    Math.max(
+                                      1,
+                                      Math.round(
+                                        value.end_time - value.start_time,
+                                      ),
                                     ),
-                                  ),
+                                  )}
+                            </span>
+                          </button>
+                          <div className="flex items-center gap-2 self-end sm:self-auto">
+                            {value.has_clip && (
+                              <Button
+                                type="button"
+                                size="icon"
+                                className="shrink-0 rounded-full"
+                                disabled={!classicTabLoaded}
+                                aria-expanded={expanded}
+                                aria-label={t(
+                                  expanded && classicTab === "clip"
+                                    ? "button.close"
+                                    : "button.play",
+                                  { ns: "common" },
                                 )}
-                          </span>
-                        </button>
-                      )}
-                      {classic && value.has_clip && (
-                        <Button
-                          type="button"
-                          size="sm"
-                          className="shrink-0"
-                          disabled={!classicTabLoaded}
-                          aria-expanded={expanded}
-                          aria-label={t(
-                            expanded && classicTab === "clip"
-                              ? "button.close"
-                              : "button.play",
-                            { ns: "common" },
-                          )}
-                          onClick={() => {
-                            if (expanded && classicTab === "clip") {
-                              setExpandedId(undefined);
-                            } else {
-                              setClassicTab("clip");
-                              setExpandedId(value.id);
-                            }
-                          }}
-                        >
-                          {expanded && classicTab === "clip" ? (
-                            <LuX className="size-4" />
-                          ) : (
-                            <LuPlay className="size-4" />
-                          )}
-                        </Button>
+                                onClick={() => {
+                                  if (expanded && classicTab === "clip") {
+                                    setExpandedId(undefined);
+                                  } else {
+                                    setClassicTab("clip");
+                                    setExpandedId(value.id);
+                                  }
+                                }}
+                              >
+                                {expanded && classicTab === "clip" ? (
+                                  <LuX className="size-4" />
+                                ) : (
+                                  <LuPlay className="size-4" />
+                                )}
+                              </Button>
+                            )}
+                            <SearchResultActions
+                              {...actionProps}
+                              onThumbnail={false}
+                            />
+                          </div>
+                        </div>
                       )}
                       <div
                         className={`review-item-ring pointer-events-none absolute inset-0 z-30 size-full rounded-lg outline outline-[3px] -outline-offset-[2.8px] ${selected ? `shadow-selected outline-selected` : "outline-transparent duration-500"}`}
@@ -912,5 +1033,53 @@ export default function SearchView({
           </div>
         )}
     </div>
+  );
+}
+
+function EventFavoriteButton({
+  event,
+  disabled,
+  refresh,
+}: {
+  event: SearchResult;
+  disabled: boolean;
+  refresh: () => Promise<unknown>;
+}) {
+  const { t } = useTranslation("views/explore");
+  const [saving, setSaving] = useState(false);
+  const favorite = event.retain_indefinitely ?? false;
+
+  async function toggleFavorite() {
+    setSaving(true);
+    try {
+      await axios.request({
+        method: favorite ? "delete" : "post",
+        url: `events/${event.id}/retain`,
+      });
+      await refresh();
+    } catch {
+      toast.error(t("classic.favorites.updateFailed"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Button
+      type="button"
+      size="icon"
+      variant="ghost"
+      className="absolute right-1 top-1 z-40 rounded-full bg-black/65 text-white hover:bg-black/80 hover:text-white"
+      disabled={disabled || saving}
+      aria-label={t(
+        favorite ? "classic.favorites.remove" : "classic.favorites.add",
+      )}
+      aria-pressed={favorite}
+      onClick={toggleFavorite}
+    >
+      <LuStar
+        className={cn("size-5", favorite && "fill-yellow-300 text-yellow-300")}
+      />
+    </Button>
   );
 }

@@ -390,6 +390,9 @@ export default function InputWithTags({
             if (!newFilters.has_clip) newFilters.has_clip = undefined;
             newFilters.has_clip = value == "yes" ? 1 : 0;
             break;
+          case "favorites":
+            newFilters.favorites = value === "yes" ? 1 : undefined;
+            break;
           case "event_id":
             newFilters.event_id = value;
             break;
@@ -442,7 +445,11 @@ export default function InputWithTags({
           ? t("unit.speed.kph", { ns: "common" })
           : t("unit.speed.mph", { ns: "common" }))
       );
-    } else if (filterType === "has_clip" || filterType === "has_snapshot") {
+    } else if (
+      filterType === "has_clip" ||
+      filterType === "has_snapshot" ||
+      filterType === "favorites"
+    ) {
       return filterValues
         ? t("button.yes", { ns: "common" })
         : t("button.no", { ns: "common" });

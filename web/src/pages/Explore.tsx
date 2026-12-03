@@ -145,6 +145,7 @@ export default function Explore({ classic = false }: { classic?: boolean }) {
           max_speed: searchSearchParams["max_speed"],
           has_snapshot: searchSearchParams["has_snapshot"],
           has_clip: searchSearchParams["has_clip"],
+          favorites: searchSearchParams["favorites"],
           event_id: searchSearchParams["event_id"],
           sort: searchSearchParams["sort"],
           limit:
@@ -181,6 +182,7 @@ export default function Explore({ classic = false }: { classic?: boolean }) {
         max_speed: searchSearchParams["max_speed"],
         has_snapshot: searchSearchParams["has_snapshot"],
         has_clip: searchSearchParams["has_clip"],
+        favorites: searchSearchParams["favorites"],
         event_id: searchSearchParams["event_id"],
         sort: searchSearchParams["sort"],
         timezone,

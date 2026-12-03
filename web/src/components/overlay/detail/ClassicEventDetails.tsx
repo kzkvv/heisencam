@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApiHost } from "@/api";
 import ActivityIndicator from "@/components/indicators/activity-indicator";
@@ -39,46 +39,60 @@ export default function ClassicEventDetails({
   const tabs = demoBuild
     ? EVENT_TABS.filter((name) => name !== "tracking_details")
     : EVENT_TABS;
-  const snapshot =
-    event.has_snapshot && !demoBuild
-      ? "snapshot.jpg?crop=0&bbox=1"
-      : "thumbnail.webp";
+  const [failedSnapshot, setFailedSnapshot] = useState<string>();
+  const snapshotVersion = `${event.id}:${event.has_snapshot}:${event.end_time}`;
+  const snapshot = demoBuild
+    ? "thumbnail.webp"
+    : "snapshot.jpg?crop=0&bbox=1&height=0";
+  const snapshotAvailable =
+    failedSnapshot !== snapshotVersion &&
+    (demoBuild || event.has_snapshot || event.end_time == null);
 
   return (
     <Tabs
       value={tab}
       activationMode="manual"
-      onValueChange={(value) => onTabChange(value as ClassicEventTab)}
+      onValueChange={(value) => {
+        if (value === "snapshot") setFailedSnapshot(undefined);
+        onTabChange(value as ClassicEventTab);
+      }}
       className="mx-auto mb-3 w-full max-w-6xl"
     >
       <TabsList
         aria-label={t("classic.eventTabs")}
-        className="mx-auto flex h-auto w-fit flex-wrap gap-1 bg-transparent p-0"
+        className="mx-auto flex h-auto w-fit flex-wrap gap-2 bg-transparent p-0"
       >
         {tabs.map((name) => (
           <TabsTrigger
             key={name}
             value={name}
             disabled={name !== "snapshot" && !event.has_clip}
-            className="rounded-full px-3 py-2 text-foreground data-[state=active]:bg-blue-600 data-[state=active]:text-white"
+            className="rounded-full px-2.5 py-2 text-foreground data-[state=active]:bg-blue-600 data-[state=active]:text-white sm:px-3"
           >
             {t(`classic.tabs.${name}`)}
           </TabsTrigger>
         ))}
       </TabsList>
 
-      <TabsContent value="clip" className="aspect-video max-h-[70dvh]">
+      <TabsContent value="clip" className="aspect-video max-h-[70dvh] w-full">
         <Suspense fallback={<ActivityIndicator />}>
-          <EventClip search={event} padding={0} />
+          <EventClip search={event} padding={0} customControls />
         </Suspense>
       </TabsContent>
 
       <TabsContent value="snapshot">
-        <img
-          className="mx-auto max-h-[75dvh] max-w-full rounded object-contain"
-          src={`${apiHost}api/events/${event.id}/${snapshot}`}
-          alt={t("classic.tabs.snapshot")}
-        />
+        {snapshotAvailable ? (
+          <img
+            className="mx-auto max-h-[75dvh] w-full rounded object-contain"
+            src={`${apiHost}api/events/${event.id}/${snapshot}`}
+            alt={t("classic.tabs.snapshot")}
+            onError={() => setFailedSnapshot(snapshotVersion)}
+          />
+        ) : (
+          <p className="py-6 text-center text-muted-foreground">
+            {t("trackingDetails.noImageFound")}
+          </p>
+        )}
       </TabsContent>
 
       {!demoBuild && (

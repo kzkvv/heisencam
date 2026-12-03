@@ -8,16 +8,19 @@ import React, {
 import { useVideoDimensions } from "@/hooks/use-video-dimensions";
 import HlsVideoPlayer from "./HlsVideoPlayer";
 import ActivityIndicator from "../indicators/activity-indicator";
+import { useFullscreen } from "@/hooks/use-fullscreen";
 import useKeyboardListener from "@/hooks/use-keyboard-listener";
 
 type GenericVideoPlayerProps = {
   source: string;
+  customControls?: boolean;
   onPlaying?: () => void;
   children?: React.ReactNode;
 };
 
 export function GenericVideoPlayer({
   source,
+  customControls = false,
   onPlaying,
   children,
 }: GenericVideoPlayerProps) {
@@ -27,6 +30,10 @@ export function GenericVideoPlayer({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const { videoDimensions, setVideoResolution } =
     useVideoDimensions(containerRef);
+  const { fullscreen, toggleFullscreen, supportsFullScreen } = useFullscreen(
+    containerRef,
+    { enabled: customControls },
+  );
 
   useEffect(() => {
     const checkSourceExists = async (url: string) => {
@@ -57,7 +64,9 @@ export function GenericVideoPlayer({
   );
 
   useKeyboardListener(
-    ["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp", " ", "f", "m"],
+    customControls
+      ? []
+      : ["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp", " ", "f", "m"],
     (key, modifiers) => {
       if (!modifiers.down || modifiers.repeat) {
         return true;
@@ -122,11 +131,18 @@ export function GenericVideoPlayer({
               <HlsVideoPlayer
                 videoRef={videoRef}
                 currentSource={hlsSource}
-                hotKeys
+                hotKeys={customControls}
                 visible
-                frigateControls={false}
-                fullscreen={false}
-                supportsFullscreen={false}
+                frigateControls={customControls}
+                clickToPlayPause={false}
+                fullscreen={fullscreen}
+                supportsFullscreen={customControls && supportsFullScreen}
+                toggleFullscreen={
+                  customControls && supportsFullScreen
+                    ? toggleFullscreen
+                    : undefined
+                }
+                containerRef={customControls ? containerRef : undefined}
                 onPlaying={() => {
                   setIsLoading(false);
                   onPlaying?.();

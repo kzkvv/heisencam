@@ -263,6 +263,39 @@ class TestHttpApp(BaseTestHttp):
             assert len(events) == 1
             assert events[0]["id"] == event_id
 
+    def test_favorites_filter_combines_with_semantic_search(self):
+        favorite_id = "favorite"
+        ordinary_id = "ordinary"
+        mock_embeddings = Mock()
+        mock_embeddings.search_thumbnail.return_value = [
+            (favorite_id, 0.1),
+            (ordinary_id, 0.2),
+        ]
+        self.app.frigate_config.semantic_search.enabled = True
+        self.app.embeddings = mock_embeddings
+        super().insert_mock_event(favorite_id)
+        super().insert_mock_event(ordinary_id)
+
+        search_params = {"search_type": "similarity", "event_id": ordinary_id}
+        with AuthTestClient(self.app) as client:
+            response = client.post(
+                f"/events/{favorite_id}/retain", headers={"remote-role": "admin"}
+            )
+            assert response.status_code == 200
+            for endpoint, params in (
+                ("/events", {}),
+                ("/events/search", search_params),
+            ):
+                with self.subTest(endpoint=endpoint):
+                    response = client.get(endpoint, params=params)
+                    assert response.status_code == 200
+                    assert {
+                        row["id"]: row["retain_indefinitely"] for row in response.json()
+                    } == {favorite_id: True, ordinary_id: False}
+                    response = client.get(endpoint, params={**params, "favorites": 1})
+                    assert response.status_code == 200
+                    assert [row["id"] for row in response.json()] == [favorite_id]
+
     def test_events_search_offset_pages_score_sort(self):
         now = datetime.now().timestamp()
         scores = [0.6, 0.9, 0.7, 0.95, 0.8]
