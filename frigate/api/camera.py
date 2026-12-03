@@ -1230,8 +1230,15 @@ async def delete_camera(
                     del data["cameras"][camera_name]
                     clear_orphaned_comments(data["cameras"], data, "cameras")
 
-                # Remove camera from auth roles
+                # Remove the camera from guest sharing and user roles.
                 auth = data.get("auth", {})
+                if auth and camera_name in auth.get("guest_live_cameras", []):
+                    guest_cameras = auth["guest_live_cameras"]
+                    for index in reversed(range(len(guest_cameras))):
+                        if guest_cameras[index] == camera_name:
+                            del guest_cameras[index]
+                    clear_orphaned_comments(guest_cameras, auth, "guest_live_cameras")
+
                 if auth and "roles" in auth:
                     empty_roles = []
                     for role_name, cameras_list in auth["roles"].items():
@@ -1283,6 +1290,10 @@ async def delete_camera(
                     status_code=500,
                 )
 
+            guest_auth = request.app.state.guest_live_auth
+            guest_auth.guest_live_cameras = [
+                name for name in guest_auth.guest_live_cameras if name != camera_name
+            ]
             # rebind every collaborator to the new config and re-layer runtime
             # toggles for the surviving cameras, same as /api/config/set
             swap_runtime_config(request.app, config)

@@ -26,6 +26,7 @@ import useSWR from "swr";
 import { LuExternalLink } from "react-icons/lu";
 import { useDocDomain } from "@/hooks/use-doc-domain";
 import { Card, CardContent } from "@/components/ui/card";
+import { useGuestLiveCameras } from "@/hooks/use-guest-live-cameras";
 
 interface UserAuthFormProps extends React.HTMLAttributes<HTMLDivElement> {}
 
@@ -39,6 +40,7 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
   const fetcher = (path: string) => axios.get(path).then((res) => res.data);
   const { data } = useSWR("/auth/first_time_login", fetcher);
   const showFirstTimeLink = data?.admin_first_time_login === true;
+  const { data: guestCameras } = useGuestLiveCameras();
 
   const formSchema = z.object({
     user: z.string().min(1, t("form.errors.usernameRequired")),
@@ -146,6 +148,11 @@ export function UserAuthForm({ className, ...props }: UserAuthFormProps) {
           </div>
         </form>
       </Form>
+      {guestCameras && (
+        <Button asChild variant="outline">
+          <a href={`${baseUrl}guest`}>{t("guest.continue")}</a>
+        </Button>
+      )}
       {showFirstTimeLink && (
         <Card className="mt-4 p-4 text-center text-sm">
           <CardContent className="p-2">

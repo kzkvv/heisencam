@@ -1794,6 +1794,10 @@
       "summary": "{{count}} выбрано",
       "empty": "Нет доступных зон"
     },
+    "guestLiveCameras": {
+      "summary": "{{count}} выбрано",
+      "empty": "Нет доступных камер"
+    },
     "inputRoles": {
       "summary": "Выбраны роли {{count}}",
       "empty": "Нет доступных ролей",

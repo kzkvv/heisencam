@@ -190,6 +190,13 @@ class OutputProcess(FrigateProcess):
             if CameraConfigUpdateEnum.add in updates:
                 for camera in updates["add"]:
                     if not self.is_debug_replay_camera(camera):
+                        # A newly added camera must not inherit sharing from
+                        # a deleted camera with the same name.
+                        self.config.auth.guest_live_cameras = [
+                            name
+                            for name in self.config.auth.guest_live_cameras
+                            if name != camera
+                        ]
                         self.add_camera(
                             camera,
                             websocket_server,

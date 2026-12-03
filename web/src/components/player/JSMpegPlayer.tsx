@@ -14,6 +14,7 @@ type JSMpegPlayerProps = {
   containerRef: React.MutableRefObject<HTMLDivElement | null>;
   playbackEnabled: boolean;
   useWebGL: boolean;
+  guest?: boolean;
   setStats?: (stats: PlayerStatsType) => void;
   onPlaying?: () => void;
 };
@@ -26,10 +27,12 @@ export default function JSMpegPlayer({
   containerRef,
   playbackEnabled,
   useWebGL = false,
+  guest = false,
   setStats,
   onPlaying,
 }: JSMpegPlayerProps) {
-  const url = `${baseUrl.replace(/^http/, "ws")}live/jsmpeg/${camera}`;
+  const streamPath = guest ? "live/guest/jsmpeg" : "live/jsmpeg";
+  const url = `${baseUrl.replace(/^http/, "ws")}${streamPath}/${camera}`;
   const videoRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const internalContainerRef = useRef<HTMLDivElement | null>(null);

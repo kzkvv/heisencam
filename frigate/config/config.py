@@ -1023,6 +1023,11 @@ class FrigateConfig(FrigateBaseModel):
 
         # Validate auth roles against cameras
         camera_names = set(self.cameras.keys())
+        invalid_guest_cameras = sorted(set(self.auth.guest_live_cameras) - camera_names)
+        if invalid_guest_cameras:
+            raise ValueError(
+                f"Guest live view references non-existent cameras: {invalid_guest_cameras}."
+            )
 
         for role, allowed_cameras in self.auth.roles.items():
             invalid_cameras = [

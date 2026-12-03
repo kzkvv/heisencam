@@ -1591,6 +1591,10 @@
       "summary": "{{count}} selected",
       "empty": "No zones available"
     },
+    "guestLiveCameras": {
+      "summary": "{{count}} selected",
+      "empty": "No cameras available"
+    },
     "inputRoles": {
       "summary": "{{count}} roles selected",
       "empty": "No roles available",
