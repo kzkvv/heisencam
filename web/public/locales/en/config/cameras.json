@@ -356,6 +356,22 @@
         "label": "Raw Mask"
       }
     },
+    "fresh_confirmation": {
+      "label": "Fresh track confirmation",
+      "description": "Optional confirmation rules by object label, based on recent detector observations.",
+      "mode": {
+        "label": "Fresh confirmation mode",
+        "description": "Leave off to use the standard rule. Shadow logs additional matches at track end. Enabled allows fresh observations to confirm tracks."
+      },
+      "min_hits": {
+        "label": "Minimum fresh observations",
+        "description": "Number of distinct detector frames at or above the confidence threshold required to confirm a track."
+      },
+      "window_seconds": {
+        "label": "Fresh confirmation window",
+        "description": "Maximum time in seconds between the first and last qualifying detector observations."
+      }
+    },
     "mask": {
       "label": "Object mask",
       "description": "Mask polygon used to prevent object detection in specified areas."
