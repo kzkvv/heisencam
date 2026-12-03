@@ -142,7 +142,6 @@ def build(output: Path) -> None:
     )
     shutil.copytree(docs, output / "docs")
     shutil.copyfile(ROOT / "LICENSE", output / "LICENSE.txt")
-    shutil.copyfile(ROOT / "TRADEMARK.md", output / "UPSTREAM-TRADEMARK.txt")
     package_demo(
         output / "demo", "https://kzkvv.github.io/heisencam/demo/", source_revision()
     )

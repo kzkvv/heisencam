@@ -21,7 +21,7 @@ LABEL org.opencontainers.image.title="HeisenCam" \
       org.opencontainers.image.revision="${HEISENCAM_REVISION}" \
       org.opencontainers.image.licenses="MIT"
 WORKDIR /opt/frigate
-COPY LICENSE TRADEMARK.md ./
+COPY LICENSE ./
 COPY frigate/ frigate/
 RUN --mount=type=bind,source=VERSION,target=/tmp/heisencam-version \
     printf 'VERSION = "%s-%.7s"\n' "$(cat /tmp/heisencam-version)" "$HEISENCAM_REVISION" > frigate/version.py

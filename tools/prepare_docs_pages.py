@@ -30,7 +30,7 @@ def redirect(destination: str, label: str = "Continue to the documentation") -> 
 
 
 def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
-    """Ship the notices and redirect old URLs to their current destinations."""
+    """Ship the license and redirect old URLs to their current destinations."""
     if not (build / "guides/heisencam-demo/index.html").is_file():
         raise SystemExit("Build the HeisenCam documentation first.")
 
@@ -46,7 +46,6 @@ def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
         json.dumps({"revision": revision}) + "\n", encoding="utf-8"
     )
     shutil.copyfile(ROOT / "LICENSE", build / "LICENSE.txt")
-    shutil.copyfile(ROOT / "TRADEMARK.md", build / "UPSTREAM-TRADEMARK.txt")
 
     for relative in pages:
         if relative == Path("404.html"):

@@ -6,9 +6,9 @@ slug: /
 
 import DemoLink from "@site/src/components/DemoLink";
 
-HeisenCam is a local NVR focused on speed, a classic camera dashboard, and a smoother experience when reviewing footage.
+HeisenCam is a local network video recorder (NVR) for IP cameras focused on recognition quality, speed & performance, reliability and UI/UX.
 
-HeisenCam is a fork of [Frigate](https://github.com/blakeblackshear/frigate) with an especial focus on performance, reliability, and UI/UX.
+HeisenCam is an independent fork of [Frigate](https://github.com/blakeblackshear/frigate).
 
 ## Get started
 
