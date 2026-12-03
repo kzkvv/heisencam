@@ -286,6 +286,35 @@ test.describe("Explore — similarity search (desktop) @high", () => {
 // Mobile
 // ---------------------------------------------------------------------------
 
+test("classic event menu opens from its edge and snapshot uses the full frame @mobile", async ({
+  frigateApp,
+}) => {
+  await frigateApp.goto("/events");
+  const { page } = frigateApp;
+  const thumbnail = page.locator(
+    'img[src*="/event-person-002/thumbnail.webp"]',
+  );
+  await thumbnail.scrollIntoViewIfNeeded();
+  const bounds = (await thumbnail.boundingBox())!;
+  expect(bounds.width / bounds.height).toBeCloseTo(16 / 9, 1);
+  expect(bounds.height).toBeGreaterThan(85);
+  const event = thumbnail.locator("xpath=ancestor::div[@data-start]");
+  await expect(
+    event.getByRole("button", { name: /Person 78% garage/ }),
+  ).toContainText("ago");
+  await event
+    .getByRole("button", { name: "More", exact: true })
+    .click({ position: { x: 8, y: 12 } });
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await thumbnail.click();
+
+  await expect(page.getByRole("img", { name: "Snapshot" })).toHaveAttribute(
+    "src",
+    /event-person-002\/snapshot\.jpg\?crop=0&bbox=1&height=0$/,
+  );
+});
+
 test.describe("Explore — mobile @high @mobile", () => {
   test.skip(({ frigateApp }) => !frigateApp.isMobile, "Mobile-only");
 

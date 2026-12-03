@@ -12,6 +12,7 @@
   "trackedObjectId": "Tracked Object ID",
   "filter": {
     "label": {
+      "favorites": "Favorites",
       "cameras": "Cameras",
       "labels": "Labels",
       "zones": "Zones",

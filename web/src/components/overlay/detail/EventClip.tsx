@@ -10,17 +10,20 @@ import { demoEventOffset } from "@/demo/source";
 type VideoTabProps = {
   search: SearchResult;
   padding?: number;
+  customControls?: boolean;
 };
 
 export default function EventClip({
   search,
   padding = REVIEW_PADDING,
+  customControls,
 }: VideoTabProps) {
+  const { start_time, end_time } = search;
   const clipTimeRange = useMemo(() => {
-    const startTime = search.start_time - padding;
-    const endTime = (search.end_time ?? Date.now() / 1000) + padding;
+    const startTime = start_time - padding;
+    const endTime = (end_time ?? Date.now() / 1000) + padding;
     return `start/${startTime}/end/${endTime}`;
-  }, [search, padding]);
+  }, [start_time, end_time, padding]);
 
   if (demoBuild) {
     return (
@@ -33,7 +36,7 @@ export default function EventClip({
   return (
     <>
       <span tabIndex={0} className="sr-only" />
-      <GenericVideoPlayer source={source} />
+      <GenericVideoPlayer source={source} customControls={customControls} />
     </>
   );
 }

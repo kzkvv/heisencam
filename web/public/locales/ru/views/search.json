@@ -12,6 +12,7 @@
   "trackedObjectId": "ID отслеживаемого объекта",
   "filter": {
     "label": {
+      "favorites": "Избранное",
       "cameras": "Камеры",
       "zones": "Зоны",
       "sub_labels": "Дополнительные метки",

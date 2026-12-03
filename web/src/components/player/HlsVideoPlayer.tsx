@@ -40,6 +40,7 @@ type HlsVideoPlayerProps = {
   supportsFullscreen: boolean;
   fullscreen: boolean;
   frigateControls?: boolean;
+  clickToPlayPause?: boolean;
   inpointOffset?: number;
   onClipEnded?: (currentTime: number) => void;
   onClipPrevious?: (diff: number) => void;
@@ -66,6 +67,7 @@ export default function HlsVideoPlayer({
   supportsFullscreen,
   fullscreen,
   frigateControls = true,
+  clickToPlayPause = frigateControls,
   inpointOffset = 0,
   onClipEnded,
   onClipPrevious,
@@ -410,9 +412,12 @@ export default function HlsVideoPlayer({
             playsInline
             muted={muted}
             onClick={
-              isDesktop
+              isDesktop && frigateControls
                 ? () => {
-                    if (zoomScale == 1.0) onPlayPause(!isPlaying);
+                    setControls(true);
+                    if (clickToPlayPause && zoomScale === 1) {
+                      onPlayPause(!!videoRef.current?.paused);
+                    }
                   }
                 : undefined
             }

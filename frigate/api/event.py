@@ -578,6 +578,7 @@ def events_search(
         Event.end_time,
         Event.has_clip,
         Event.has_snapshot,
+        Event.retain_indefinitely,
         Event.top_score,
         Event.data,
         ReviewSegment.thumb_path,
@@ -686,6 +687,9 @@ def events_search(
 
     if has_snapshot is not None:
         event_filters.append(Event.has_snapshot == has_snapshot)
+
+    if params.favorites:
+        event_filters.append(Event.retain_indefinitely == params.favorites)
 
     if min_score is not None and max_score is not None:
         event_filters.append(Event.data["score"].between(min_score, max_score))
@@ -1015,7 +1019,6 @@ async def event(event_id: str, request: Request):
     summary="Set event retain indefinitely.",
     description="""Sets an event to retain indefinitely.
     Returns a success message or an error if the event is not found.
-    NOTE: This is a legacy endpoint and is not supported in the frontend.
     """,
 )
 def set_retain(event_id: str):
@@ -1028,7 +1031,7 @@ def set_retain(event_id: str):
         )
 
     event.retain_indefinitely = True
-    event.save()
+    event.save(only=[Event.retain_indefinitely])
 
     return JSONResponse(
         content=({"success": True, "message": "Event " + event_id + " retained"}),
@@ -1043,7 +1046,6 @@ def set_retain(event_id: str):
     summary="Stop event from being retained indefinitely",
     description="""Stops an event from being retained indefinitely.
     Returns a success message or an error if the event is not found.
-    NOTE: This is a legacy endpoint and is not supported in the frontend.
     """,
 )
 async def delete_retain(event_id: str, request: Request):
@@ -1057,7 +1059,7 @@ async def delete_retain(event_id: str, request: Request):
         )
 
     event.retain_indefinitely = False
-    event.save()
+    event.save(only=[Event.retain_indefinitely])
 
     return JSONResponse(
         content=({"success": True, "message": "Event " + event_id + " un-retained"}),

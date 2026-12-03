@@ -4505,6 +4505,14 @@ paths:
               - type: boolean
               - type: 'null'
             title: Has Snapshot
+        - name: favorites
+          in: query
+          required: false
+          schema:
+            anyOf:
+              - type: integer
+              - type: 'null'
+            title: Favorites
         - name: timezone
           in: query
           required: false
@@ -4702,7 +4710,6 @@ paths:
 
         Sets an event to retain indefinitely.
             Returns a success message or an error if the event is not found.
-            NOTE: This is a legacy endpoint and is not supported in the frontend.
       operationId: set_retain_events__event_id__retain_post
       parameters:
         - name: event_id
@@ -4736,7 +4743,6 @@ paths:
 
         Stops an event from being retained indefinitely.
             Returns a success message or an error if the event is not found.
-            NOTE: This is a legacy endpoint and is not supported in the frontend.
       operationId: delete_retain_events__event_id__retain_delete
       parameters:
         - name: event_id

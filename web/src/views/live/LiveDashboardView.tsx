@@ -29,12 +29,7 @@ import {
   useRef,
   useState,
 } from "react";
-import {
-  isDesktop,
-  isMobile,
-  isMobileOnly,
-  isTablet,
-} from "react-device-detect";
+import { isDesktop, isMobile, isMobileOnly } from "react-device-detect";
 import useSWR from "swr";
 import DraggableGridLayout from "./DraggableGridLayout";
 import { IoClose } from "react-icons/io5";
@@ -48,13 +43,13 @@ import {
 } from "@/types/live";
 import { FaCompress, FaExpand } from "react-icons/fa";
 import useCameraLiveMode from "@/hooks/use-camera-live-mode";
-import { useResizeObserver } from "@/hooks/resize-observer";
 import LiveContextMenu from "@/components/menu/LiveContextMenu";
 import { useStreamingSettings } from "@/context/streaming-settings-provider";
 import { useTranslation } from "react-i18next";
 import { EmptyCard } from "@/components/card/EmptyCard";
 import { BsFillCameraVideoOffFill } from "react-icons/bs";
 import { AuthContext } from "@/context/auth-context";
+import FilterSwitch from "@/components/filter/FilterSwitch";
 import { useIsAdmin } from "@/hooks/use-is-admin";
 
 type LiveDashboardViewProps = {
@@ -84,7 +79,16 @@ export default function LiveDashboardView({
     isDesktop ? "grid" : "list",
   );
 
-  const [isEditMode, setIsEditMode] = useState<boolean>(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [adaptiveCards, setAdaptiveCards, adaptiveCardsLoaded] =
+    useUserPersistence("adaptiveCameraCards", true);
+  const useAdaptiveCards = adaptiveCards ?? true;
+  const editLabel = isEditMode
+    ? t("editLayout.exitEdit")
+    : t("editLayout.label");
+  const fullscreenLabel = fullscreen
+    ? t("button.exitFullscreen", { ns: "common" })
+    : t("button.fullscreen", { ns: "common" });
   const containerRef = useRef<HTMLDivElement>(null);
   const birdseyeContainerRef = useRef<HTMLDivElement>(null);
 
@@ -169,16 +173,6 @@ export default function LiveDashboardView({
   }, [allEvents]);
 
   // camera live views
-
-  const [{ height: containerHeight }] = useResizeObserver(containerRef);
-
-  const hasScrollbar = useMemo(() => {
-    if (containerHeight && containerRef.current) {
-      return (
-        containerRef.current.offsetHeight < containerRef.current.scrollHeight
-      );
-    }
-  }, [containerRef, containerHeight]);
 
   const [windowVisible, setWindowVisible] = useState(true);
   const visibilityListener = useCallback(() => {
@@ -398,7 +392,7 @@ export default function LiveDashboardView({
 
   return (
     <div
-      className="scrollbar-container size-full select-none overflow-y-auto px-1 pt-2 md:p-2"
+      className="scrollbar-container size-full select-none overflow-y-auto px-1 pb-16 pt-2 md:px-2"
       ref={containerRef}
     >
       {!fullscreen && (
@@ -437,28 +431,17 @@ export default function LiveDashboardView({
                 </Button>
               </div>
             )}
-          {cameraGroup && cameraGroup !== "default" && isTablet && (
-            <div className="flex items-center gap-1">
-              <Button
-                className={cn(
-                  isEditMode
-                    ? "bg-selected text-primary"
-                    : "bg-secondary text-secondary-foreground",
-                )}
-                aria-label="Enter layout editing mode"
-                size="sm"
-                onClick={() =>
-                  setIsEditMode((prevIsEditMode) => !prevIsEditMode)
-                }
-              >
-                {isEditMode ? (
-                  <IoClose className="size-5" />
-                ) : (
-                  <LuLayoutDashboard className="size-5" />
-                )}
-              </Button>
-            </div>
-          )}
+        </div>
+      )}
+
+      {isEditMode && (
+        <div className="mb-2 ml-auto w-fit rounded-lg bg-background_alt p-2">
+          <FilterSwitch
+            label={t("editLayout.adaptiveCards")}
+            isChecked={useAdaptiveCards}
+            disabled={!adaptiveCardsLoaded}
+            onCheckedChange={setAdaptiveCards}
+          />
         </div>
       )}
 
@@ -492,6 +475,7 @@ export default function LiveDashboardView({
                 className={cn(
                   "mt-2 grid grid-cols-1 gap-2 px-2 md:gap-4",
                   mobileLayout == "grid" && "md:grid-cols-2 3xl:grid-cols-3",
+                  useAdaptiveCards && "items-start",
                   isMobile && "px-0",
                 )}
               >
@@ -569,7 +553,7 @@ export default function LiveDashboardView({
                       )}
                     >
                       <LiveContextMenu
-                        className={aspect}
+                        className={useAdaptiveCards ? undefined : aspect}
                         camera={camera.name}
                         cameraGroup={cameraGroup}
                         streamName={streamName}
@@ -603,7 +587,8 @@ export default function LiveDashboardView({
                         <LivePlayer
                           cameraRef={cameraRef}
                           key={camera.name}
-                          className={cn(aspect, "bg-black")}
+                          className={useAdaptiveCards ? undefined : aspect}
+                          adaptiveSizing={useAdaptiveCards ? "width" : "fixed"}
                           windowVisible={
                             windowVisible &&
                             visibleCameras.includes(camera.name)
@@ -635,37 +620,6 @@ export default function LiveDashboardView({
                   );
                 })}
               </div>
-              {isDesktop && (
-                <div
-                  className={cn(
-                    "fixed",
-                    isDesktop && "bottom-12 lg:bottom-9",
-                    isMobile && "bottom-12 lg:bottom-16",
-                    hasScrollbar && isDesktop ? "right-6" : "right-3",
-                    "z-50 flex flex-row gap-2",
-                  )}
-                >
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div
-                        className="cursor-pointer rounded-lg bg-secondary text-secondary-foreground opacity-60 transition-all duration-300 hover:bg-muted hover:opacity-100"
-                        onClick={toggleFullscreen}
-                      >
-                        {fullscreen ? (
-                          <FaCompress className="size-5 md:m-[6px]" />
-                        ) : (
-                          <FaExpand className="size-5 md:m-[6px]" />
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {fullscreen
-                        ? t("button.exitFullscreen", { ns: "common" })
-                        : t("button.fullscreen", { ns: "common" })}
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              )}
             </>
           ) : (
             <DraggableGridLayout
@@ -679,8 +633,7 @@ export default function LiveDashboardView({
               visibleCameras={visibleCameras}
               isEditMode={isEditMode}
               setIsEditMode={setIsEditMode}
-              fullscreen={fullscreen}
-              toggleFullscreen={toggleFullscreen}
+              adaptiveCards={useAdaptiveCards}
               preferredLiveModes={preferredLiveModes}
               setPreferredLiveModes={setPreferredLiveModes}
               resetPreferredLiveMode={resetPreferredLiveMode}
@@ -689,6 +642,52 @@ export default function LiveDashboardView({
               streamMetadata={streamMetadata}
             />
           )}
+          <div
+            className={cn(
+              "fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-50 flex items-center gap-2",
+              !fullscreen && "lg:bottom-10",
+            )}
+          >
+            {!fullscreen && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    className="rounded-lg"
+                    aria-label={editLabel}
+                    aria-pressed={isEditMode}
+                    onClick={() => setIsEditMode(!isEditMode)}
+                  >
+                    {isEditMode ? (
+                      <IoClose className="size-5" />
+                    ) : (
+                      <LuLayoutDashboard className="size-5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{editLabel}</TooltipContent>
+              </Tooltip>
+            )}
+            {!isEditMode && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="icon"
+                    className="rounded-lg"
+                    aria-label={fullscreenLabel}
+                    onClick={toggleFullscreen}
+                  >
+                    {fullscreen ? (
+                      <FaCompress className="size-5" />
+                    ) : (
+                      <FaExpand className="size-5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{fullscreenLabel}</TooltipContent>
+              </Tooltip>
+            )}
+          </div>
         </>
       )}
     </div>
