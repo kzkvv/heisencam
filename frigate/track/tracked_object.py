@@ -4,6 +4,7 @@ import logging
 import math
 import os
 from collections import defaultdict, deque
+from itertools import pairwise
 from statistics import median
 from typing import Any, cast
 
@@ -15,6 +16,7 @@ from frigate.config import (
     FilterConfig,
     UIConfig,
 )
+from frigate.config.camera.objects import FreshConfirmationMotionConfig
 from frigate.const import CLIPS_DIR, REPLAY_CAMERA_PREFIX, THUMB_DIR
 from frigate.detectors.detector_config import ModelConfig
 from frigate.review.types import SeverityEnum
@@ -29,6 +31,10 @@ from frigate.util.velocity import calculate_real_world_speed
 
 logger = logging.getLogger(__name__)
 
+ConfirmationSettings = tuple[
+    str, int, float, float, FreshConfirmationMotionConfig | None
+]
+ConfirmationFrame = tuple[float, tuple[int, int, int, int] | None]
 
 # In most cases objects that loiter in a loitering zone should alert,
 # but can still be expected to stay stationary for extended periods of time
@@ -71,11 +77,11 @@ class TrackedObject:
         self.new_zone_entered: bool = False
         self.attributes: dict[str, float] = defaultdict(float)
         self.false_positive = True
-        self._fresh_confirmation_settings: tuple[str, int, float, float] | None = None
-        self._fresh_confirmation_times: deque[float] | None = None
+        self._fresh_confirmation_settings: ConfirmationSettings | None = None
+        self._fresh_confirmation_frames: deque[ConfirmationFrame] | None = None
         self._fresh_confirmation_shadow_match = False
         if initial_frame_time is not None:
-            self._record_fresh_confirmation(initial_frame_time, obj_data)
+            self._record_fresh_confirmation(initial_frame_time, obj_data, initial=True)
         self.has_clip = False
         self.has_snapshot = False
         self.top_score = self.computed_score = 0.0
@@ -130,7 +136,7 @@ class TrackedObject:
         threshold = self.camera_config.objects.filters[self.obj_data["label"]].threshold
         return self.computed_score < threshold
 
-    def _get_fresh_confirmation_settings(self) -> tuple[str, int, float, float] | None:
+    def _get_fresh_confirmation_settings(self) -> ConfirmationSettings | None:
         objects = self.camera_config.objects
         label = self.obj_data["label"]
         confirmation = objects.fresh_confirmation.get(label)
@@ -143,7 +149,10 @@ class TrackedObject:
             confirmation.mode,
             confirmation.min_hits,
             confirmation.window_seconds,
-            object_filter.threshold,
+            confirmation.motion.min_score
+            if confirmation.motion is not None
+            else object_filter.threshold,
+            confirmation.motion,
         )
 
     @property
@@ -157,7 +166,7 @@ class TrackedObject:
         )
 
     def _record_fresh_confirmation(
-        self, frame_time: float, obj_data: dict[str, Any]
+        self, frame_time: float, obj_data: dict[str, Any], *, initial: bool = False
     ) -> bool:
         if obj_data["frame_time"] != frame_time or not obj_data.get(
             "detector_evidence", True
@@ -167,30 +176,61 @@ class TrackedObject:
         settings = self._get_fresh_confirmation_settings()
         if settings != self._fresh_confirmation_settings:
             self._fresh_confirmation_settings = settings
-            self._fresh_confirmation_times = (
-                deque(maxlen=settings[1]) if settings else None
+            self._fresh_confirmation_frames = (
+                deque(maxlen=settings[1] if settings[4] is None else None)
+                if settings
+                else None
             )
             self._fresh_confirmation_shadow_match = False
         if settings is None:
             return False
 
-        mode, min_hits, window_seconds, threshold = settings
-        times = self._fresh_confirmation_times
+        mode, min_hits, window_seconds, threshold, motion = settings
+        frames = self._fresh_confirmation_frames
         if (
-            times is None
+            frames is None
+            or (initial and motion is not None)
             or not math.isfinite(obj_data["score"])
             or obj_data["score"] < threshold
-            or (times and frame_time <= times[-1])
+            or (frames and frame_time <= frames[-1][0])
         ):
             return False
 
-        times.append(frame_time)
-        if len(times) == min_hits and frame_time - times[0] <= window_seconds:
-            if mode == "shadow":
-                self._fresh_confirmation_shadow_match = True
-                return False
-            return True
-        return False
+        frames.append((frame_time, obj_data["box"] if motion is not None else None))
+        if motion is not None:
+            while frame_time - frames[0][0] > window_seconds:
+                frames.popleft()
+        if len(frames) < min_hits or frame_time - frames[0][0] > window_seconds:
+            return False
+        if motion is not None and (
+            self.computed_score < threshold
+            or not self._has_confirming_motion(frames, motion)
+        ):
+            return False
+        if mode == "shadow":
+            self._fresh_confirmation_shadow_match = True
+            return False
+        return True
+
+    @staticmethod
+    def _has_confirming_motion(
+        frames: deque[ConfirmationFrame], motion: FreshConfirmationMotionConfig
+    ) -> bool:
+        if frames[-1][0] - frames[0][0] < motion.min_span_seconds:
+            return False
+        boxes = [box for _, box in frames if box is not None]
+        positions = [((left + right) / 2, bottom) for left, _, right, bottom in boxes]
+        displacement = math.dist(positions[0], positions[-1])
+        required = max(
+            motion.min_displacement_px,
+            motion.min_displacement_height_ratio
+            * median(bottom - top for _, top, _, bottom in boxes),
+        )
+        path_length = sum(math.dist(start, end) for start, end in pairwise(positions))
+        return (
+            displacement >= required
+            and displacement >= motion.min_path_efficiency * path_length
+        )
 
     def compute_score(self) -> float:
         """get median of scores for object."""
@@ -232,8 +272,8 @@ class TrackedObject:
         ):
             self.false_positive = False
             significant_change = True
-        if not self.false_positive and self._fresh_confirmation_times is not None:
-            self._fresh_confirmation_times = None
+        if not self.false_positive and self._fresh_confirmation_frames is not None:
+            self._fresh_confirmation_frames = None
         self.active = self.is_active()
 
         if not self.false_positive and has_valid_frame:

@@ -11,6 +11,22 @@ __all__ = ["ObjectConfig", "GenAIObjectConfig", "FilterConfig"]
 DEFAULT_TRACKED_OBJECTS = ["person"]
 
 
+class FreshConfirmationMotionConfig(FrigateBaseModel):
+    min_score: float = Field(ge=0, le=1, title="Minimum score with movement")
+    min_span_seconds: float = Field(
+        default=0.39, ge=0, allow_inf_nan=False, title="Minimum observation span"
+    )
+    min_displacement_px: float = Field(
+        default=12, ge=0, allow_inf_nan=False, title="Minimum bottom-center displacement"
+    )
+    min_displacement_height_ratio: float = Field(
+        default=0.25, ge=0, allow_inf_nan=False, title="Displacement relative to box height"
+    )
+    min_path_efficiency: float = Field(
+        default=0.65, gt=0, le=1, title="Minimum net-to-total displacement ratio"
+    )
+
+
 class FreshConfirmationConfig(FrigateBaseModel):
     mode: Literal["off", "shadow", "enabled"] = Field(
         default="off",
@@ -29,6 +45,20 @@ class FreshConfirmationConfig(FrigateBaseModel):
         allow_inf_nan=False,
         title="Fresh confirmation window",
         description="Maximum time in seconds between the first and last qualifying detector observations.",
+    )
+    motion: FreshConfirmationMotionConfig | None = Field(
+        default=None,
+        title="Movement validation",
+        description="Use a separate score floor and require consistent movement before confirming a weak track.",
+    )
+
+
+class WideBoxFilterConfig(FrigateBaseModel):
+    min_frame_area: float = Field(
+        gt=0, le=1, title="Minimum fraction of frame covered by a rejected box"
+    )
+    min_aspect_ratio: float = Field(
+        gt=0, allow_inf_nan=False, title="Minimum width-to-height ratio of a rejected box"
     )
 
 
@@ -52,6 +82,11 @@ class FilterConfig(FrigateBaseModel):
         default=24000000,
         title="Maximum aspect ratio",
         description="Maximum width/height ratio allowed for the bounding box to qualify.",
+    )
+    wide_box_filter: WideBoxFilterConfig | None = Field(
+        default=None,
+        title="Large wide boxes",
+        description="Reject bounding boxes only when both the area and aspect ratio reach these limits.",
     )
     threshold: float = Field(
         default=0.7,

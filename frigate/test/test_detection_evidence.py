@@ -3,9 +3,15 @@
 import unittest
 from types import SimpleNamespace
 
-from frigate.config.camera.objects import FilterConfig, FreshConfirmationConfig
+from frigate.config.camera.objects import (
+    FilterConfig,
+    FreshConfirmationConfig,
+    FreshConfirmationMotionConfig,
+    WideBoxFilterConfig,
+)
 from frigate.config.camera.review import ReviewConfig
 from frigate.track.tracked_object import TrackedObject
+from frigate.util.object import is_object_filtered
 from frigate.video.detect import idle_scan_regions
 
 
@@ -132,6 +138,75 @@ class TestDetectionEvidence(unittest.TestCase):
 
         self.assertFalse(self.obj.false_positive)
         self.assertFalse(self.obj.shadow_only_confirmation)
+
+    def test_motion_confirmation_uses_fresh_movement_and_the_weak_median(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(
+                mode="enabled",
+                min_hits=3,
+                motion=FreshConfirmationMotionConfig(min_score=0.6),
+            )
+        )
+        self.obj.score_history = [0.65] * 5
+        for frame, x in ((1.2, 1), (1.4, 17), (1.6, 32)):
+            self.obj.update(
+                frame,
+                {
+                    **self.initial,
+                    "frame_time": frame,
+                    "score": 0.65,
+                    "box": (x, 1, x + 39, 80),
+                },
+                False,
+            )
+            if frame < 1.6:
+                self.assertTrue(self.obj.false_positive)
+        self.assertFalse(self.obj.false_positive)
+        self.assertAlmostEqual(self.obj.top_score, 0.65)
+
+    def test_motion_confirmation_rejects_jitter(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(
+                mode="enabled",
+                min_hits=3,
+                motion=FreshConfirmationMotionConfig(min_score=0.6),
+            )
+        )
+        self.obj.score_history = [0.65] * 5
+        for frame, x in ((1.2, 1), (1.4, 33), (1.6, 1)):
+            self.obj.update(
+                frame,
+                {
+                    **self.initial,
+                    "frame_time": frame,
+                    "score": 0.65,
+                    "box": (x, 1, x + 39, 80),
+                },
+                False,
+            )
+        self.assertTrue(self.obj.false_positive)
+
+    def test_wide_box_filter_requires_both_area_and_aspect_ratio(self):
+        rules = {
+            "person": SimpleNamespace(
+                **FilterConfig().model_dump(exclude={"wide_box_filter"}),
+                wide_box_filter=WideBoxFilterConfig(
+                    min_frame_area=0.2, min_aspect_ratio=0.95
+                ),
+                rasterized_mask=None,
+            )
+        }
+        for area, ratio, filtered in ((200, 0.95, True), (199, 1.2, False), (260, 0.8, False)):
+            with self.subTest(area=area, ratio=ratio):
+                self.assertEqual(
+                    is_object_filtered(
+                        ("person", 0.8, (1, 1, 40, 50), area, ratio),
+                        ["person"],
+                        rules,
+                        frame_area=1000,
+                    ),
+                    filtered,
+                )
 
 
 class TestIdleScanRegions(unittest.TestCase):
