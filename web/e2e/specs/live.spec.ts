@@ -241,6 +241,37 @@ test.describe("Live PTZ preset dropdown @critical", () => {
   });
 });
 
+test("camera cards adapt to the feed and keep their layout preference @mobile", async ({
+  frigateApp,
+}) => {
+  await frigateApp.installDefaults({
+    config: {
+      cameras: { front_door: { detect: { width: 640, height: 480 } } },
+    },
+  });
+  await frigateApp.goto("/");
+  const { page } = frigateApp;
+  const card = page.locator('[data-camera="front_door"]').first();
+  const aspectRatio = async () => {
+    const bounds = (await card.boundingBox())!;
+    return bounds.width / bounds.height;
+  };
+  await expect(card).toBeVisible();
+  await expect.poll(aspectRatio).toBeCloseTo(4 / 3, 1);
+  await page.getByRole("button", { name: "Edit Layout" }).click();
+  const adaptive = page.getByRole("switch", { name: "Adaptive camera cards" });
+  await expect(adaptive).toBeChecked();
+  await adaptive.click();
+  await expect.poll(aspectRatio).toBeCloseTo(16 / 9, 1);
+  await expect(card).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect.poll(aspectRatio).toBeCloseTo(16 / 9, 1);
+  await expect(
+    page.getByRole("button", { name: "Fullscreen", exact: true }),
+  ).toBeVisible();
+});
+
 test.describe("Live mobile layout @critical @mobile", () => {
   test("mobile dashboard renders cameras and a navigation button", async ({
     frigateApp,

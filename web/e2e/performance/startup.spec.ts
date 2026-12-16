@@ -253,7 +253,7 @@ test.describe("Classic events media budgets", () => {
       route.fulfill({ json: [] }),
     );
     await frigateApp.goto("/events");
-    const rows = page.locator("#pageRoot [data-start] button.min-w-0.grow");
+    const rows = page.getByTestId("classic-event-details");
     await expect(rows).toHaveCount(3);
     expect(
       paths.filter(

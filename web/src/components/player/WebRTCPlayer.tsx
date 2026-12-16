@@ -1,3 +1,4 @@
+import type { VideoResolutionType } from "@/types/live";
 import { documentationUrl } from "@/hooks/use-doc-domain";
 import { baseUrl } from "@/api/baseUrl";
 import { LivePlayerError, PlayerStatsType } from "@/types/live";
@@ -10,6 +11,7 @@ type WebRtcPlayerProps = {
   audioEnabled?: boolean;
   volume?: number;
   microphoneEnabled?: boolean;
+  onResolution?: (resolution: VideoResolutionType) => void;
   iOSCompatFullScreen?: boolean; // ios doesn't support fullscreen divs so we must support the video element
   pip?: boolean;
   getStats?: boolean;
@@ -25,6 +27,7 @@ export default function WebRtcPlayer({
   audioEnabled = false,
   volume,
   microphoneEnabled = false,
+  onResolution,
   iOSCompatFullScreen = false,
   pip = false,
   getStats = false,
@@ -328,6 +331,12 @@ export default function WebRtcPlayer({
       playsInline
       muted={!audioEnabled}
       onLoadedData={handleLoadedData}
+      onResize={({ currentTarget }) =>
+        onResolution?.({
+          width: currentTarget.videoWidth,
+          height: currentTarget.videoHeight,
+        })
+      }
       onProgress={
         onError != undefined
           ? () => {

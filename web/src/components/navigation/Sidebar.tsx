@@ -92,7 +92,7 @@ function ClassicNavigation({ onNavigate }: { onNavigate?: () => void }) {
   );
 }
 
-function NavigationFooter() {
+function NavigationFooter({ mobile = false }: { mobile?: boolean }) {
   const { t } = useTranslation("common");
   if (demoBuild) {
     return (
@@ -101,10 +101,13 @@ function NavigationFooter() {
       </a>
     );
   }
+  const controlClass = mobile
+    ? "size-9 [&_svg]:size-6 md:[&_svg]:m-0"
+    : undefined;
   return (
     <>
-      <GeneralSettings />
-      <AccountSettings />
+      <GeneralSettings className={controlClass} />
+      <AccountSettings className={controlClass} />
     </>
   );
 }
@@ -133,7 +136,7 @@ export default function Sidebar() {
                 size="icon"
                 aria-label={t("menu.classic.navigation")}
               >
-                <LuMenu className="size-6" />
+                <LuMenu className="size-7" />
               </Button>
             </SheetTrigger>
             <SheetContent
@@ -152,8 +155,8 @@ export default function Sidebar() {
           </Sheet>
           <Wordmark />
         </div>
-        <div className="flex items-center gap-2">
-          <NavigationFooter />
+        <div className="flex items-center gap-3">
+          <NavigationFooter mobile />
         </div>
       </header>
     </>

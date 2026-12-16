@@ -2,6 +2,13 @@
   "classic": {
     "inProgress": "In progress",
     "eventTabs": "Event details",
+    "favorites": {
+      "filter": "Favorites only",
+      "showButton": "Show favorite button",
+      "add": "Add to favorites",
+      "remove": "Remove from favorites",
+      "updateFailed": "Could not update favorites"
+    },
     "tabs": {
       "clip": "Clip",
       "snapshot": "Snapshot",

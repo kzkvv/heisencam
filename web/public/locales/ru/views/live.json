@@ -162,6 +162,7 @@
     "notAllTips": "Ваша конфигурация хранения записей {{source}} установлена в <code>mode: {{effectiveRetainMode}}</code>, поэтому эта запись по запросу будет сохранять только сегменты с {{effectiveRetainModeName}}."
   },
   "editLayout": {
+    "adaptiveCards": "Адаптивные карточки камер",
     "label": "Редактировать макет",
     "group": {
       "label": "Редактирование группы камер"

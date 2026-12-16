@@ -172,6 +172,7 @@
     }
   },
   "editLayout": {
+    "adaptiveCards": "Adaptive camera cards",
     "label": "Edit Layout",
     "group": {
       "label": "Edit Camera Group"

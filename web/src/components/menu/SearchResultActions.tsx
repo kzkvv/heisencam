@@ -42,6 +42,7 @@ type SearchResultActionsProps = {
   showTrackingDetails: () => void;
   addTrigger: () => void;
   isContextMenu?: boolean;
+  onThumbnail?: boolean;
   children?: ReactNode;
 };
 
@@ -52,6 +53,7 @@ export default function SearchResultActions({
   showTrackingDetails,
   addTrigger,
   isContextMenu = false,
+  onThumbnail = true,
   children,
 }: SearchResultActionsProps) {
   const { t } = useTranslation(["views/explore", "views/replay", "common"]);
@@ -274,9 +276,20 @@ export default function SearchResultActions({
         <>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <BlurredIconButton aria-label={t("itemMenu.more.aria")}>
-                <FiMoreVertical className="size-5" />
-              </BlurredIconButton>
+              <Button
+                variant={onThumbnail ? "ghost" : "default"}
+                size="icon"
+                className="shrink-0 rounded-full"
+                aria-label={t("itemMenu.more.aria")}
+              >
+                {onThumbnail ? (
+                  <BlurredIconButton className="pointer-events-none">
+                    <FiMoreVertical className="size-5" />
+                  </BlurredIconButton>
+                ) : (
+                  <FiMoreVertical className="size-5" />
+                )}
+              </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">{menuItems}</DropdownMenuContent>
           </DropdownMenu>

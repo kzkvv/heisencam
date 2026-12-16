@@ -55,52 +55,58 @@ function enterFullScreen(element: HTMLElement): Promise<void> | null {
 
 const prefixes = ["", "webkit", "moz", "ms"];
 
-function addEventListeners(
-  element: HTMLElement,
-  onFullScreen: (event: Event) => void,
-  onError: (event: Event) => void,
-) {
-  prefixes.forEach((prefix) => {
-    element.addEventListener(`${prefix}fullscreenchange`, onFullScreen);
-    element.addEventListener(`${prefix}fullscreenerror`, onError);
-  });
-}
-
-function removeEventListeners(
-  element: HTMLElement,
-  onFullScreen: (event: Event) => void,
-  onError: (event: Event) => void,
-) {
-  prefixes.forEach((prefix) => {
-    element.removeEventListener(`${prefix}fullscreenchange`, onFullScreen);
-    element.removeEventListener(`${prefix}fullscreenerror`, onError);
-  });
-}
-
 export function useFullscreen<T extends HTMLElement = HTMLElement>(
   elementRef: RefObject<T | null>,
+  { enabled = true, fallback = false } = {},
 ) {
   const [fullscreen, setFullscreen] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
 
-  const handleFullscreenChange = useCallback((event: Event) => {
-    setFullscreen(event.target === getFullscreenElement());
-  }, []);
+  const handleFullscreenChange = useCallback(() => {
+    setFullscreen(
+      elementRef.current !== null &&
+        elementRef.current === getFullscreenElement(),
+    );
+  }, [elementRef]);
 
-  const handleFullscreenError = useCallback((event: Event) => {
-    setFullscreen(false);
-    setError(
-      new Error(
-        `Error attempting full-screen mode: ${event} (${event.target})`,
-      ),
+  const handleFullscreenError = useCallback(
+    (event: Event) => {
+      if (event.target !== elementRef.current) return;
+      setFullscreen(false);
+      setError(
+        new Error(
+          `Error attempting full-screen mode: ${event} (${event.target})`,
+        ),
+      );
+    },
+    [elementRef],
+  );
+
+  const supportsFullScreen = useMemo(() => {
+    const legacyDocument = document as Document & {
+      msFullscreenEnabled?: boolean;
+      mozFullScreenEnabled?: boolean;
+      webkitFullscreenEnabled?: boolean;
+    };
+    return Boolean(
+      document.fullscreenEnabled ||
+        legacyDocument.webkitFullscreenEnabled ||
+        legacyDocument.mozFullScreenEnabled ||
+        legacyDocument.msFullscreenEnabled,
     );
   }, []);
 
   const toggleFullscreen = useCallback(async () => {
+    if (!enabled || !elementRef.current) return;
+    if (!supportsFullScreen) {
+      if (fallback) setFullscreen((value) => !value);
+      return;
+    }
+
     try {
       if (!getFullscreenElement()) {
         NoSleep.enable();
-        await enterFullScreen(elementRef.current!);
+        await enterFullScreen(elementRef.current);
       } else {
         await exitFullscreen();
         NoSleep.disable();
@@ -109,16 +115,20 @@ export function useFullscreen<T extends HTMLElement = HTMLElement>(
     } catch (err) {
       setError(err as Error);
     }
-  }, [elementRef]);
+  }, [elementRef, enabled, fallback, supportsFullScreen]);
 
   const clearError = useCallback(() => {
     setError(null);
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.code === "F11") {
         toggleFullscreen();
+      }
+      if (event.key === "Escape" && fallback && !supportsFullScreen) {
+        setFullscreen(false);
       }
     };
 
@@ -127,45 +137,38 @@ export function useFullscreen<T extends HTMLElement = HTMLElement>(
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
     };
-  }, [toggleFullscreen]);
+  }, [enabled, fallback, supportsFullScreen, toggleFullscreen]);
 
   useEffect(() => {
-    const currentElement = elementRef.current;
-    if (currentElement) {
-      addEventListeners(
-        currentElement,
+    if (!enabled || !supportsFullScreen) return;
+    prefixes.forEach((prefix) => {
+      document.addEventListener(
+        `${prefix}fullscreenchange`,
         handleFullscreenChange,
+      );
+      document.addEventListener(
+        `${prefix}fullscreenerror`,
         handleFullscreenError,
       );
-      return () => {
-        removeEventListeners(
-          currentElement,
+    });
+    return () => {
+      prefixes.forEach((prefix) => {
+        document.removeEventListener(
+          `${prefix}fullscreenchange`,
           handleFullscreenChange,
+        );
+        document.removeEventListener(
+          `${prefix}fullscreenerror`,
           handleFullscreenError,
         );
-      };
-    }
-  }, [elementRef, handleFullscreenChange, handleFullscreenError]);
-
-  // compatibility
-
-  const supportsFullScreen = useMemo<boolean>(() => {
-    // @ts-expect-error we need to check that fullscreen exists
-    if (document.exitFullscreen) return true;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if ((document as any).msExitFullscreen)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return true;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if ((document as any).webkitExitFullscreen)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return true;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    if ((document as any).mozCancelFullScreen)
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      return true;
-    return false;
-  }, []);
+      });
+    };
+  }, [
+    enabled,
+    supportsFullScreen,
+    handleFullscreenChange,
+    handleFullscreenError,
+  ]);
 
   return {
     fullscreen,

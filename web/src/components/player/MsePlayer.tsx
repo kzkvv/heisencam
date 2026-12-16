@@ -6,14 +6,7 @@ import {
   PlayerStatsType,
   VideoResolutionType,
 } from "@/types/live";
-import {
-  SetStateAction,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isIOS, isSafari } from "react-device-detect";
 
 type MSEPlayerProps = {
@@ -27,7 +20,7 @@ type MSEPlayerProps = {
   getStats?: boolean;
   setStats?: (stats: PlayerStatsType) => void;
   onPlaying?: () => void;
-  setFullResolution?: React.Dispatch<SetStateAction<VideoResolutionType>>;
+  setFullResolution?: (resolution: VideoResolutionType) => void;
   onError?: (error: LivePlayerError) => void;
 };
 
@@ -809,6 +802,7 @@ function MSEPlayer({
       className={className}
       playsInline
       preload="auto"
+      onResize={handleLoadedMetadata}
       onLoadedData={() => {
         handleLoadedMetadata?.();
         onPlaying?.();

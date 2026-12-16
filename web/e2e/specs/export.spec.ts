@@ -875,6 +875,38 @@ test.describe("Multi-Camera Export from History @high", () => {
     await frigateApp.goto(`/review?timestamp=front_door_${playbackTime}`);
   }
 
+  test("desktop timeline export preview toggles playback on a video click", async ({
+    frigateApp,
+  }) => {
+    test.skip(!frigateApp.isDesktop, "Desktop-only player interaction");
+    await frigateApp.page.route("**/api/review/activity/motion?*", (route) =>
+      route.fulfill({ json: [] }),
+    );
+    await openRecordingView(frigateApp);
+    const { page } = frigateApp;
+    await page.getByRole("button", { name: /actions/i }).click();
+    await page.getByRole("menuitem", { name: /export/i }).click();
+    const form = page.getByRole("dialog");
+    await form.getByRole("radio", { name: /timeline/i }).click();
+    await form.getByRole("button", { name: "Select or Export" }).click();
+    await page.getByRole("button", { name: "Preview Export" }).click();
+
+    const video = page
+      .getByRole("dialog", { name: "Preview Export" })
+      .locator("video");
+    await expect(video).toBeAttached();
+    const pauses = await video.evaluate((element: HTMLVideoElement) => {
+      let pauseCalls = 0;
+      Object.defineProperty(element, "paused", { value: false });
+      element.pause = () => {
+        pauseCalls++;
+      };
+      element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+      return pauseCalls;
+    });
+    expect(pauses).toBe(1);
+  });
+
   // Desktop opens the export form in a dialog from the Actions menu; mobile
   // opens the same form inside the settings drawer.
   async function openMultiCameraTab(frigateApp: FrigateApp) {

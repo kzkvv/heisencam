@@ -33,6 +33,7 @@
  *    polls for the resulting API request.
  */
 
+import { readFileSync } from "node:fs";
 import { test, expect } from "../fixtures/frigate-test";
 
 // Semantic search config override used by multiple tests. Using model:
@@ -285,6 +286,79 @@ test.describe("Explore — similarity search (desktop) @high", () => {
 // ---------------------------------------------------------------------------
 // Mobile
 // ---------------------------------------------------------------------------
+
+test("classic event menu opens from its edge and snapshot uses the full frame @mobile", async ({
+  frigateApp,
+}) => {
+  await frigateApp.goto("/events");
+  const { page } = frigateApp;
+  const thumbnail = page.locator(
+    'img[src*="/event-person-002/thumbnail.webp"]',
+  );
+  await thumbnail.scrollIntoViewIfNeeded();
+  const bounds = (await thumbnail.boundingBox())!;
+  expect(bounds.width / bounds.height).toBeCloseTo(16 / 9, 1);
+  expect(bounds.height).toBeGreaterThan(85);
+  const event = thumbnail.locator("xpath=ancestor::div[@data-start]");
+  await expect(
+    event.getByRole("button", { name: /Person 78% garage/ }),
+  ).toContainText("ago");
+  await event
+    .getByRole("button", { name: "More", exact: true })
+    .click({ position: { x: 8, y: 12 } });
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await thumbnail.click();
+
+  await expect(page.getByRole("img", { name: "Snapshot" })).toHaveAttribute(
+    "src",
+    /event-person-002\/snapshot\.jpg\?crop=0&bbox=1&height=0$/,
+  );
+});
+
+test("classic events retain the thumbnail preview for a completed event without a snapshot", async ({
+  frigateApp,
+}) => {
+  const mockEvents = JSON.parse(
+    readFileSync(
+      new URL("../fixtures/mock-data/events.json", import.meta.url),
+      "utf-8",
+    ),
+  ) as { id: string }[];
+  const event = mockEvents.find(({ id }) => id === "event-person-002")!;
+  await frigateApp.installDefaults({
+    events: [{ ...event, has_snapshot: false }],
+  });
+  await frigateApp.goto("/events");
+  await frigateApp.page
+    .locator("img[src*='/event-person-002/thumbnail.webp']")
+    .click();
+  await expect(
+    frigateApp.page.getByRole("img", { name: "Snapshot" }),
+  ).toHaveAttribute("src", /event-person-002\/thumbnail\.webp$/);
+});
+
+test("clicking a paused classic event clip leaves it paused", async ({
+  frigateApp,
+}) => {
+  await frigateApp.goto("/events");
+  await frigateApp.page
+    .locator("img[src*='/event-person-001/thumbnail.webp']")
+    .click();
+  await frigateApp.page.getByRole("tab", { name: "Clip" }).click();
+  const video = frigateApp.page.getByRole("tabpanel").locator("video");
+  await expect(video).toBeAttached();
+  const plays = await video.evaluate((element: HTMLVideoElement) => {
+    let playCalls = 0;
+    Object.defineProperty(element, "paused", { value: true });
+    element.play = async () => {
+      playCalls++;
+    };
+    element.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    return playCalls;
+  });
+  expect(plays).toBe(0);
+});
 
 test.describe("Explore — mobile @high @mobile", () => {
   test.skip(({ frigateApp }) => !frigateApp.isMobile, "Mobile-only");

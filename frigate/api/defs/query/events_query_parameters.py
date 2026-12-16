@@ -68,6 +68,7 @@ class EventsSearchQueryParams(BaseModel):
     time_range: str | None = DEFAULT_TIME_RANGE
     has_clip: bool | None = None
     has_snapshot: bool | None = None
+    favorites: int | None = None
     timezone: str | None = "utc"
     min_score: float | None = None
     max_score: float | None = None
