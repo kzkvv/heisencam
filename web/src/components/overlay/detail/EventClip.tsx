@@ -36,7 +36,11 @@ export default function EventClip({
   return (
     <>
       <span tabIndex={0} className="sr-only" />
-      <GenericVideoPlayer source={source} customControls={customControls} />
+      <GenericVideoPlayer
+        source={source}
+        customControls={customControls}
+        clickToPlayPause={false}
+      />
     </>
   );
 }

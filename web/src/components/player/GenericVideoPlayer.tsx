@@ -14,6 +14,7 @@ import useKeyboardListener from "@/hooks/use-keyboard-listener";
 type GenericVideoPlayerProps = {
   source: string;
   customControls?: boolean;
+  clickToPlayPause?: boolean;
   onPlaying?: () => void;
   children?: React.ReactNode;
 };
@@ -21,6 +22,7 @@ type GenericVideoPlayerProps = {
 export function GenericVideoPlayer({
   source,
   customControls = false,
+  clickToPlayPause,
   onPlaying,
   children,
 }: GenericVideoPlayerProps) {
@@ -134,7 +136,7 @@ export function GenericVideoPlayer({
                 hotKeys={customControls}
                 visible
                 frigateControls={customControls}
-                clickToPlayPause={false}
+                clickToPlayPause={clickToPlayPause}
                 fullscreen={fullscreen}
                 supportsFullscreen={customControls && supportsFullScreen}
                 toggleFullscreen={

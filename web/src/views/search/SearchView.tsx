@@ -891,6 +891,7 @@ export default function SearchView({
                         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
                           <button
                             type="button"
+                            data-testid="classic-event-details"
                             className="w-full min-w-0 rounded text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring sm:flex-1"
                             aria-expanded={expanded}
                             onClick={openClassicEvent}

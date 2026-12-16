@@ -41,12 +41,11 @@ export default function ClassicEventDetails({
     : EVENT_TABS;
   const [failedSnapshot, setFailedSnapshot] = useState<string>();
   const snapshotVersion = `${event.id}:${event.has_snapshot}:${event.end_time}`;
-  const snapshot = demoBuild
-    ? "thumbnail.webp"
-    : "snapshot.jpg?crop=0&bbox=1&height=0";
-  const snapshotAvailable =
-    failedSnapshot !== snapshotVersion &&
-    (demoBuild || event.has_snapshot || event.end_time == null);
+  const snapshot =
+    demoBuild || (!event.has_snapshot && event.end_time != null)
+      ? "thumbnail.webp"
+      : "snapshot.jpg?crop=0&bbox=1&height=0";
+  const snapshotAvailable = failedSnapshot !== snapshotVersion;
 
   return (
     <Tabs
