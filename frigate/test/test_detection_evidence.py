@@ -196,7 +196,11 @@ class TestDetectionEvidence(unittest.TestCase):
                 rasterized_mask=None,
             )
         }
-        for area, ratio, filtered in ((200, 0.95, True), (199, 1.2, False), (260, 0.8, False)):
+        for area, ratio, filtered in (
+            (200, 0.95, True),
+            (199, 1.2, False),
+            (260, 0.8, False),
+        ):
             with self.subTest(area=area, ratio=ratio):
                 self.assertEqual(
                     is_object_filtered(

@@ -17,10 +17,16 @@ class FreshConfirmationMotionConfig(FrigateBaseModel):
         default=0.39, ge=0, allow_inf_nan=False, title="Minimum observation span"
     )
     min_displacement_px: float = Field(
-        default=12, ge=0, allow_inf_nan=False, title="Minimum bottom-center displacement"
+        default=12,
+        ge=0,
+        allow_inf_nan=False,
+        title="Minimum bottom-center displacement",
     )
     min_displacement_height_ratio: float = Field(
-        default=0.25, ge=0, allow_inf_nan=False, title="Displacement relative to box height"
+        default=0.25,
+        ge=0,
+        allow_inf_nan=False,
+        title="Displacement relative to box height",
     )
     min_path_efficiency: float = Field(
         default=0.65, gt=0, le=1, title="Minimum net-to-total displacement ratio"
@@ -58,7 +64,9 @@ class WideBoxFilterConfig(FrigateBaseModel):
         gt=0, le=1, title="Minimum fraction of frame covered by a rejected box"
     )
     min_aspect_ratio: float = Field(
-        gt=0, allow_inf_nan=False, title="Minimum width-to-height ratio of a rejected box"
+        gt=0,
+        allow_inf_nan=False,
+        title="Minimum width-to-height ratio of a rejected box",
     )
 
 
