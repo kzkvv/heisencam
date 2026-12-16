@@ -80,11 +80,11 @@ class TrackedObject:
         self._fresh_confirmation_settings: ConfirmationSettings | None = None
         self._fresh_confirmation_frames: deque[ConfirmationFrame] | None = None
         self._fresh_confirmation_shadow_match = False
+        self.top_score = self.computed_score = 0.0
         if initial_frame_time is not None:
-            self._record_fresh_confirmation(initial_frame_time, obj_data, initial=True)
+            self._record_fresh_confirmation(initial_frame_time, obj_data)
         self.has_clip = False
         self.has_snapshot = False
-        self.top_score = self.computed_score = 0.0
         self.thumbnail_data: dict[str, Any] | None = None
         self.last_updated: float = 0
         self.last_published: float = 0
@@ -166,7 +166,7 @@ class TrackedObject:
         )
 
     def _record_fresh_confirmation(
-        self, frame_time: float, obj_data: dict[str, Any], *, initial: bool = False
+        self, frame_time: float, obj_data: dict[str, Any]
     ) -> bool:
         if obj_data["frame_time"] != frame_time or not obj_data.get(
             "detector_evidence", True
@@ -189,7 +189,6 @@ class TrackedObject:
         frames = self._fresh_confirmation_frames
         if (
             frames is None
-            or (initial and motion is not None)
             or not math.isfinite(obj_data["score"])
             or obj_data["score"] < threshold
             or (frames and frame_time <= frames[-1][0])
