@@ -99,8 +99,11 @@ class EmbeddingsContext:
         self.requestor.stop()
 
     def search_thumbnail(
-        self, query: Event | str, event_ids: list[str] = None
+        self, query: Event | str, event_ids: list[str] | None = None
     ) -> list[tuple[str, float]]:
+        if event_ids == []:
+            return []
+
         if query.__class__ == Event:
             cursor = self.db.execute_sql(
                 """
@@ -134,34 +137,16 @@ class EmbeddingsContext:
 
             query_embedding = serialize(data)
 
-        sql_query = """
-            SELECT
-                id,
-                distance
-            FROM vec_thumbnails
-            WHERE thumbnail_embedding MATCH ?
-                AND k = 100
-        """
-
-        # Add the IN clause if event_ids is provided and not empty
-        # this is the only filter supported by sqlite-vec as of 0.1.3
-        # but it seems to be broken in this version
-        if event_ids:
-            sql_query += " AND id IN ({})".format(",".join("?" * len(event_ids)))
-
-        # order by distance DESC is not implemented in this version of sqlite-vec
-        # when it's implemented, we can use cosine similarity
-        sql_query += " ORDER BY distance"
-
-        parameters = [query_embedding] + event_ids if event_ids else [query_embedding]
-
-        results = self.db.execute_sql(sql_query, parameters).fetchall()
-
-        return results
+        return self._rank_embeddings(
+            "thumbnails", "thumbnail", query_embedding, event_ids
+        )
 
     def search_description(
-        self, query_text: str, event_ids: list[str] = None
+        self, query_text: str, event_ids: list[str] | None = None
     ) -> list[tuple[str, float]]:
+        if event_ids == []:
+            return []
+
         data = self.requestor.send_data(
             EmbeddingsRequestEnum.generate_search.value, query_text
         )
@@ -171,31 +156,32 @@ class EmbeddingsContext:
 
         query_embedding = serialize(data)
 
-        # Prepare the base SQL query
-        sql_query = """
-            SELECT
-                id,
-                distance
-            FROM vec_descriptions
-            WHERE description_embedding MATCH ?
-                AND k = 100
-        """
+        return self._rank_embeddings(
+            "descriptions", "description", query_embedding, event_ids
+        )
 
-        # Add the IN clause if event_ids is provided and not empty
-        # this is the only filter supported by sqlite-vec as of 0.1.3
-        # but it seems to be broken in this version
-        if event_ids:
-            sql_query += " AND id IN ({})".format(",".join("?" * len(event_ids)))
+    def _rank_embeddings(
+        self,
+        table: str,
+        field: str,
+        query_embedding: bytes,
+        event_ids: list[str] | None,
+    ) -> list[tuple[str, float]]:
+        if event_ids is None:
+            return self.db.execute_sql(
+                f"SELECT id, distance FROM vec_{table} "
+                f"WHERE {field}_embedding MATCH ? AND k = 100 ORDER BY distance",
+                [query_embedding],
+            ).fetchall()
 
-        # order by distance DESC is not implemented in this version of sqlite-vec
-        # when it's implemented, we can use cosine similarity
-        sql_query += " ORDER BY distance"
-
-        parameters = [query_embedding] + event_ids if event_ids else [query_embedding]
-
-        results = self.db.execute_sql(sql_query, parameters).fetchall()
-
-        return results
+        # sqlite-vec applies the MATCH shortlist before the ID constraint.
+        # Rank the eligible subset by the same cosine distance instead.
+        return self.db.execute_sql(
+            f"SELECT id, vec_distance_cosine({field}_embedding, ?) AS distance "
+            f"FROM vec_{table} WHERE id IN (SELECT value FROM json_each(?)) "
+            "ORDER BY distance, id LIMIT 100",
+            [query_embedding, json.dumps(event_ids)],
+        ).fetchall()
 
     def register_face(self, face_name: str, image_data: bytes) -> dict[str, Any]:
         return self.requestor.send_data(

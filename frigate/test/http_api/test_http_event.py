@@ -1,15 +1,23 @@
+import math
+import sqlite3
+from contextlib import closing
 from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest import skipUnless
 from unittest.mock import Mock
 
 from playhouse.shortcuts import model_to_dict
 
 from frigate.api.auth import get_allowed_cameras_for_filter, get_current_user
 from frigate.comms.event_metadata_updater import EventMetadataPublisher
+from frigate.embeddings import EmbeddingsContext
 from frigate.models import Event, Recordings, ReviewSegment, Timeline
 from frigate.stats.emitter import StatsEmitter
 from frigate.test.http_api.base_http_test import AuthTestClient, BaseTestHttp, Request
 from frigate.test.test_storage import _insert_mock_event
+from frigate.util.builtin import serialize
 
 
 class TestHttpApp(BaseTestHttp):
@@ -295,6 +303,71 @@ class TestHttpApp(BaseTestHttp):
                     response = client.get(endpoint, params={**params, "favorites": 1})
                     assert response.status_code == 200
                     assert [row["id"] for row in response.json()] == [favorite_id]
+
+    @skipUnless(Path("/usr/local/lib/vec0.so").is_file(), "Requires sqlite-vec")
+    def test_semantic_favorites_rank_only_eligible_events(self):
+        def vector(angle):
+            return [math.cos(angle), math.sin(angle)] + [0.0] * 766
+
+        favored = "retained-outside-shortlist"
+        ordinary = [f"ordinary-{i}" for i in range(100)]
+        for event_id in [*ordinary, favored]:
+            self.insert_mock_event(event_id)
+        Event.update(retain_indefinitely=True).where(Event.id == favored).execute()
+        self.app.frigate_config.semantic_search.enabled = True
+
+        with closing(sqlite3.connect(":memory:", check_same_thread=False)) as vectors:
+            vectors.enable_load_extension(True)
+            vectors.load_extension("/usr/local/lib/vec0.so")
+            entries = [
+                (event_id, serialize(vector((i + 1) / 1000)))
+                for i, event_id in enumerate(ordinary)
+            ] + [(favored, serialize(vector(1.0)))]
+            for table, field in (
+                ("vec_thumbnails", "thumbnail_embedding"),
+                ("vec_descriptions", "description_embedding"),
+            ):
+                vectors.execute(
+                    f"CREATE VIRTUAL TABLE {table} USING vec0("
+                    f"id TEXT PRIMARY KEY, {field} FLOAT[768] distance_metric=cosine)"
+                )
+                vectors.executemany(f"INSERT INTO {table} VALUES (?, ?)", entries)
+
+            context = EmbeddingsContext.__new__(EmbeddingsContext)
+            context.db = SimpleNamespace(execute_sql=vectors.execute)
+            context.requestor = Mock()
+            context.requestor.send_data.return_value = vector(0.0)
+            context.thumb_stats = context.desc_stats = SimpleNamespace(
+                normalize=lambda distances, save: distances
+            )
+            self.app.embeddings = context
+            with AuthTestClient(self.app) as client:
+                for params in (
+                    {"query": "synthetic", "search_type": "thumbnail"},
+                    {"query": "synthetic", "search_type": "description"},
+                    {"event_id": ordinary[0], "search_type": "similarity"},
+                ):
+                    with self.subTest(params=params):
+                        regular = client.get("/events/search", params=params)
+                        filtered = client.get(
+                            "/events/search", params={**params, "favorites": 1}
+                        )
+                        self.assertEqual(regular.status_code, 200)
+                        self.assertNotIn(favored, [row["id"] for row in regular.json()])
+                        self.assertEqual(filtered.status_code, 200)
+                        self.assertEqual(
+                            [row["id"] for row in filtered.json()], [favored]
+                        )
+
+                Event.update(retain_indefinitely=False).where(
+                    Event.id == favored
+                ).execute()
+                self.assertEqual(
+                    client.get(
+                        "/events/search", params={"query": "synthetic", "favorites": 1}
+                    ).json(),
+                    [],
+                )
 
     def test_events_search_offset_pages_score_sort(self):
         now = datetime.now().timestamp()

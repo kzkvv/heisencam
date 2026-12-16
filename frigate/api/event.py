@@ -735,6 +735,15 @@ def events_search(
             event_filters.append(start_hour_fun > time_after)
             event_filters.append(start_hour_fun < time_before)
 
+    favorite_ids = None
+    if params.favorites:
+        favorite_ids = [
+            event.id
+            for event in Event.select(Event.id)
+            .where(reduce(operator.and_, event_filters))
+            .iterator()
+        ]
+
     # Perform semantic search
     search_results = {}
     if search_type == "similarity":
@@ -758,7 +767,7 @@ def events_search(
                 status_code=404,
             )
 
-        thumb_result = context.search_thumbnail(search_event)
+        thumb_result = context.search_thumbnail(search_event, favorite_ids)
         thumb_ids = {result[0]: result[1] for result in thumb_result}
         search_results = {
             event_id: {"distance": distance, "source": "thumbnail"}
@@ -771,7 +780,7 @@ def events_search(
         save_stats = "thumbnail" in search_types and "description" in search_types
 
         if "thumbnail" in search_types:
-            thumb_result = context.search_thumbnail(query)
+            thumb_result = context.search_thumbnail(query, favorite_ids)
 
             thumb_distances = context.thumb_stats.normalize(
                 [result[1] for result in thumb_result], save_stats
@@ -788,7 +797,7 @@ def events_search(
             )
 
         if "description" in search_types:
-            desc_result = context.search_description(query)
+            desc_result = context.search_description(query, favorite_ids)
 
             desc_distances = context.desc_stats.normalize(
                 [result[1] for result in desc_result], save_stats
