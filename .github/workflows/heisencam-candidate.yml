@@ -215,11 +215,13 @@ jobs:
             slug=${slug:-branch}
             tag="$version-${slug:0:slug_length}$suffix"
             pr_json=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER")
-            if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$PR_HEAD_SHA" --arg branch "$PR_BRANCH" '
+            if ! jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$PR_HEAD_SHA" \
+              --arg branch "$PR_BRANCH" --arg revision "$REVISION" '
               .state == "open" and .base.ref == "dev" and .head.repo.full_name == $repo
               and .head.sha == $sha and .head.ref == $branch
+              and .mergeable == true and .merge_commit_sha == $revision
             ' <<< "$pr_json" > /dev/null; then
-              echo 'The pull request changed before publication. Leaving the preview tag as is.'
+              echo 'The tested pull request merge is no longer current and mergeable. Leaving the preview tag as is.'
               exit 0
             fi
           else
