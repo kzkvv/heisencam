@@ -19,6 +19,7 @@ from frigate.comms.config_updater import ConfigSubscriber
 from frigate.comms.detections_updater import DetectionSubscriber, DetectionTypeEnum
 from frigate.comms.ws import WebSocket
 from frigate.config import FrigateConfig
+from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
     CameraConfigUpdateSubscriber,
@@ -92,6 +93,28 @@ class OutputProcess(FrigateProcess):
     def is_debug_replay_camera(self, camera: str) -> bool:
         return camera.startswith(REPLAY_CAMERA_PREFIX)
 
+    def revoke_guest_camera(self, camera: str, websocket_server: WSGIServer) -> None:
+        if camera not in self.config.auth.guest_live_cameras:
+            return
+
+        self.config.auth.guest_live_cameras = [
+            name for name in self.config.auth.guest_live_cameras if name != camera
+        ]
+        manager = websocket_server.manager
+        with manager.lock:
+            guests = [
+                ws
+                for ws in manager.websockets.values()
+                if (environ := ws.environ)
+                and environ.get("HTTP_REMOTE_ROLE") == GUEST_LIVE_ROLE
+                and environ.get("PATH_INFO") == f"/{camera}"
+            ]
+        for ws in guests:
+            try:
+                ws.close()
+            except OSError:
+                logger.debug("Guest WebSocket already disconnected for %s", camera)
+
     def add_camera(
         self,
         camera: str,
@@ -138,6 +161,7 @@ class OutputProcess(FrigateProcess):
             self.config.cameras,
             [
                 CameraConfigUpdateEnum.add,
+                CameraConfigUpdateEnum.remove,
                 CameraConfigUpdateEnum.birdseye,
                 CameraConfigUpdateEnum.enabled,
                 CameraConfigUpdateEnum.record,
@@ -187,16 +211,20 @@ class OutputProcess(FrigateProcess):
             # check if there is an updated config
             updates = config_subscriber.check_for_updates()
 
+            for camera in updates.get("remove", []):
+                self.revoke_guest_camera(camera, websocket_server)
+                if birdseye is not None:
+                    birdseye.remove_camera(camera)
+
             if CameraConfigUpdateEnum.add in updates:
                 for camera in updates["add"]:
-                    if not self.is_debug_replay_camera(camera):
+                    if (
+                        camera in self.config.cameras
+                        and not self.is_debug_replay_camera(camera)
+                    ):
                         # A newly added camera must not inherit sharing from
                         # a deleted camera with the same name.
-                        self.config.auth.guest_live_cameras = [
-                            name
-                            for name in self.config.auth.guest_live_cameras
-                            if name != camera
-                        ]
+                        self.revoke_guest_camera(camera, websocket_server)
                         self.add_camera(
                             camera,
                             websocket_server,
@@ -316,9 +344,9 @@ class OutputProcess(FrigateProcess):
                 regions,
             ) = data
 
-            frame = frame_manager.get(
-                frame_name, self.config.cameras[camera].frame_shape_yuv
-            )
+            camera_config = self.config.cameras.get(camera)
+            if camera_config is not None:
+                frame_manager.get(frame_name, camera_config.frame_shape_yuv)
             frame_manager.close(frame_name)
 
         detection_subscriber.stop()

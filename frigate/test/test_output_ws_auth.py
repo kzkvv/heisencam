@@ -1,10 +1,13 @@
 """Tests for JSMPEG websocket authorization."""
 
 import unittest
+from threading import Lock
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from frigate.config import FrigateConfig
 from frigate.config.auth import GUEST_LIVE_ROLE
+from frigate.output.output import OutputProcess
 from frigate.output.ws_auth import ws_has_camera_access
 
 
@@ -71,3 +74,61 @@ class TestWsHasCameraAccess(unittest.TestCase):
         self.assertFalse(ws_has_camera_access(ws, "back_door", self.config))
         ws.environ["PATH_INFO"] = "/birdseye"
         self.assertFalse(ws_has_camera_access(ws, "birdseye", self.config))
+
+    def test_guest_grant_is_revoked_when_camera_is_removed(self):
+        self.config.auth.guest_live_enabled = True
+        self.config.auth.guest_live_cameras = ["front_door", "back_door"]
+        self.config.birdseye.enabled = False
+        stop = Mock()
+        stop.is_set.side_effect = [False, False, True]
+        process = OutputProcess(self.config, stop)
+        camera = self.config.cameras["front_door"]
+
+        removed_guest = Mock(
+            environ={"HTTP_REMOTE_ROLE": GUEST_LIVE_ROLE, "PATH_INFO": "/front_door"}
+        )
+        other_guest = Mock(
+            environ={"HTTP_REMOTE_ROLE": GUEST_LIVE_ROLE, "PATH_INFO": "/back_door"}
+        )
+        viewer = Mock(
+            environ={"HTTP_REMOTE_ROLE": "viewer", "PATH_INFO": "/front_door"}
+        )
+        server = Mock()
+        server.manager.lock = Lock()
+        server.manager.websockets = dict(
+            enumerate((removed_guest, other_guest, viewer))
+        )
+        updates = Mock()
+        updates.check_for_update.side_effect = [
+            ("config/cameras/front_door/remove", camera),
+            (None, None),
+            ("config/cameras/front_door/add", camera),
+            (None, None),
+        ]
+        grants = []
+
+        def capture_grants(*, timeout):
+            if timeout == 1:
+                grants.append(list(self.config.auth.guest_live_cameras))
+            return None
+
+        with (
+            patch.object(process, "pre_run_setup"),
+            patch("frigate.output.output.make_server", return_value=server),
+            patch("frigate.output.output.ConfigSubscriber") as birdseye_updates,
+            patch(
+                "frigate.config.camera.updater.ConfigSubscriber", return_value=updates
+            ),
+            patch("frigate.output.output.DetectionSubscriber") as detections,
+            patch("frigate.output.output.JsmpegCamera"),
+            patch("frigate.output.output.PreviewRecorder"),
+            patch("frigate.output.output.move_preview_frames"),
+        ):
+            birdseye_updates.return_value.check_for_update.return_value = (None, None)
+            detections.return_value.check_for_update.side_effect = capture_grants
+            process.run()
+
+        self.assertEqual(grants, [["back_door"], ["back_door"]])
+        removed_guest.close.assert_called_once()
+        other_guest.close.assert_not_called()
+        viewer.close.assert_not_called()
