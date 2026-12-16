@@ -11,7 +11,10 @@ from ruamel.yaml import YAML
 sys.path.insert(0, "/opt/frigate")
 from frigate.config.env import substitute_frigate_vars
 from frigate.const import BIRDSEYE_PIPE
-from frigate.ffmpeg_presets import parse_preset_hardware_acceleration_encode
+from frigate.ffmpeg_presets import (
+    FPS_VFR_PARAM,
+    parse_preset_hardware_acceleration_encode,
+)
 from frigate.util.config import (
     find_config_file,
     is_valid_ffmpeg_path,
@@ -179,7 +182,7 @@ if config.get("birdseye", {}).get("restream", False):
         f"-video_size {birdseye.get('width', 1280)}x{birdseye.get('height', 720)} "
         f"-use_wallclock_as_timestamps 1 -i {BIRDSEYE_PIPE}"
     )
-    output_args = "-fps_mode passthrough -rtsp_transport tcp -f rtsp {output}"
+    output_args = f"{FPS_VFR_PARAM} -rtsp_transport tcp -f rtsp {{output}}"
     ffmpeg_cmd = "exec:" + parse_preset_hardware_acceleration_encode(
         ffmpeg_path,
         config.get("ffmpeg", {}).get("hwaccel_args", ""),
