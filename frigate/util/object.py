@@ -215,7 +215,7 @@ def get_region_from_grid(
     )
 
 
-def is_object_filtered(obj, objects_to_track, object_filters):
+def is_object_filtered(obj, objects_to_track, object_filters, frame_area=None):
     object_name = obj[0]
     object_score = obj[1]
     object_box = obj[2]
@@ -248,6 +248,15 @@ def is_object_filtered(obj, objects_to_track, object_filters):
 
         # if the object is proportionally too wide
         if obj_settings.max_ratio < object_ratio:
+            return True
+
+        wide_box = getattr(obj_settings, "wide_box_filter", None)
+        if (
+            wide_box is not None
+            and frame_area is not None
+            and object_area >= wide_box.min_frame_area * frame_area
+            and object_ratio >= wide_box.min_aspect_ratio
+        ):
             return True
 
         if obj_settings.rasterized_mask is not None:

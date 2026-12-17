@@ -339,6 +339,36 @@ class TestConfig(unittest.TestCase):
         assert "dog" in frigate_config.cameras["back"].objects.filters
         assert frigate_config.cameras["back"].objects.filters["dog"].threshold == 0.7
 
+    def test_fresh_confirmation_is_scoped_to_the_camera_and_label(self):
+        entry_objects = {
+            "fresh_confirmation": {
+                "dog": {"mode": "shadow", "min_hits": 3, "window_seconds": 1.5}
+            }
+        }
+        config = FrigateConfig.parse_object(
+            {
+                "mqtt": {"enabled": False},
+                "objects": {"track": ["person", "dog"]},
+                "cameras": {
+                    name: {
+                        "ffmpeg": {
+                            "inputs": [{"path": "/dev/null", "roles": ["detect"]}]
+                        },
+                        "detect": {"height": 480, "width": 640},
+                        "objects": objects,
+                    }
+                    for name, objects in (("entry", entry_objects), ("yard", {}))
+                },
+            }
+        )
+
+        entry = config.cameras["entry"].objects.fresh_confirmation
+        self.assertEqual(list(entry), ["dog"])
+        self.assertEqual(entry["dog"].mode, "shadow")
+        self.assertEqual(entry["dog"].min_hits, 3)
+        self.assertEqual(entry["dog"].window_seconds, 1.5)
+        self.assertEqual(config.cameras["yard"].objects.fresh_confirmation, {})
+
     def test_override_object_filters(self):
         config = {
             "mqtt": {"host": "mqtt"},

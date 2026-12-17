@@ -391,6 +391,7 @@ class CameraState:
                 self.config.ui,
                 self.frame_cache,
                 current_detections[id],
+                initial_frame_time=frame_time,
             )
 
             # Skip caching when the frame buffer isn't readable — e.g.
@@ -530,6 +531,12 @@ class CameraState:
             removed_obj = tracked_objects[id]
             if "end_time" not in removed_obj.obj_data:
                 removed_obj.obj_data["end_time"] = frame_time
+                if removed_obj.shadow_only_confirmation:
+                    logger.info(
+                        "%s: Fresh confirmation matched an unconfirmed %s track",
+                        self.name,
+                        removed_obj.obj_data["label"],
+                    )
                 logger.debug(f"{self.name}: end callback for object {id}")
                 for c in self.callbacks["end"]:
                     c(self.name, removed_obj, frame_name)

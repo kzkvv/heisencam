@@ -340,6 +340,16 @@
         "label": "Maximum aspect ratio",
         "description": "Maximum width/height ratio allowed for the bounding box to qualify."
       },
+      "wide_box_filter": {
+        "label": "Large wide boxes",
+        "description": "Reject bounding boxes only when both the area and aspect ratio reach these limits.",
+        "min_frame_area": {
+          "label": "Minimum fraction of frame covered by a rejected box"
+        },
+        "min_aspect_ratio": {
+          "label": "Minimum width-to-height ratio of a rejected box"
+        }
+      },
       "threshold": {
         "label": "Confidence threshold",
         "description": "Average detection confidence threshold required for the object to be considered a true positive."
@@ -354,6 +364,41 @@
       },
       "raw_mask": {
         "label": "Raw Mask"
+      }
+    },
+    "fresh_confirmation": {
+      "label": "Fresh track confirmation",
+      "description": "Optional confirmation rules by object label, based on recent detector observations.",
+      "mode": {
+        "label": "Fresh confirmation mode",
+        "description": "Leave off to use the standard rule. Shadow logs additional matches at track end. Enabled allows fresh observations to confirm tracks."
+      },
+      "min_hits": {
+        "label": "Minimum fresh observations",
+        "description": "Number of distinct detector frames at or above the confidence threshold required to confirm a track."
+      },
+      "window_seconds": {
+        "label": "Fresh confirmation window",
+        "description": "Maximum time in seconds between the first and last qualifying detector observations."
+      },
+      "motion": {
+        "label": "Movement validation",
+        "description": "Use a separate score floor and require consistent movement before confirming a weak track.",
+        "min_score": {
+          "label": "Minimum score with movement"
+        },
+        "min_span_seconds": {
+          "label": "Minimum observation span"
+        },
+        "min_displacement_px": {
+          "label": "Minimum bottom-center displacement"
+        },
+        "min_displacement_height_ratio": {
+          "label": "Displacement relative to box height"
+        },
+        "min_path_efficiency": {
+          "label": "Minimum net-to-total displacement ratio"
+        }
       }
     },
     "mask": {
@@ -911,6 +956,16 @@
       "max_ratio": {
         "label": "Maximum aspect ratio",
         "description": "Maximum width/height ratio allowed for the bounding box to qualify."
+      },
+      "wide_box_filter": {
+        "label": "Large wide boxes",
+        "description": "Reject bounding boxes only when both the area and aspect ratio reach these limits.",
+        "min_frame_area": {
+          "label": "Minimum fraction of frame covered by a rejected box"
+        },
+        "min_aspect_ratio": {
+          "label": "Minimum width-to-height ratio of a rejected box"
+        }
       },
       "threshold": {
         "label": "Confidence threshold",

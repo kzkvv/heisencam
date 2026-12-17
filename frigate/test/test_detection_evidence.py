@@ -3,8 +3,15 @@
 import unittest
 from types import SimpleNamespace
 
+from frigate.config.camera.objects import (
+    FilterConfig,
+    FreshConfirmationConfig,
+    FreshConfirmationMotionConfig,
+    WideBoxFilterConfig,
+)
 from frigate.config.camera.review import ReviewConfig
 from frigate.track.tracked_object import TrackedObject
+from frigate.util.object import is_object_filtered
 from frigate.video.detect import idle_scan_regions
 
 
@@ -26,17 +33,21 @@ class TestDetectionEvidence(unittest.TestCase):
             "region": (0, 0, 416, 416),
             "attributes": [],
         }
-        model = SimpleNamespace(colormap={}, all_attribute_logos=[], attributes_map={})
+        self.model = SimpleNamespace(
+            colormap={}, all_attribute_logos=[], attributes_map={}
+        )
         camera = SimpleNamespace(
             name="test",
-            objects=SimpleNamespace(filters={"person": SimpleNamespace(threshold=0.7)}),
+            objects=SimpleNamespace(
+                filters={"person": FilterConfig(threshold=0.7)}, fresh_confirmation={}
+            ),
             detect=SimpleNamespace(
                 stationary=SimpleNamespace(threshold=5), width=640, height=480
             ),
             zones={},
             review=ReviewConfig(),
         )
-        self.obj = TrackedObject(model, camera, None, {}, self.initial.copy())
+        self.obj = TrackedObject(self.model, camera, None, {}, self.initial.copy())
 
     def test_cached_observations_do_not_confirm_a_track(self):
         for frame in range(2, 8):
@@ -63,6 +74,143 @@ class TestDetectionEvidence(unittest.TestCase):
     def test_missed_observation_still_counts_as_zero(self):
         self.obj.update(2.0, self.initial.copy(), False)
         self.assertEqual(self.obj.score_history[-1], 0.0)
+
+    def test_fresh_confirmation_is_off_by_default(self):
+        self.obj.update(1.2, {**self.initial, "frame_time": 1.2}, False)
+        self.obj.update(1.4, {**self.initial, "frame_time": 1.4}, False)
+
+        self.assertTrue(self.obj.false_positive)
+        self.assertFalse(self.obj.shadow_only_confirmation)
+
+    def test_fresh_confirmation_excludes_cached_and_repeated_frames(self):
+        camera = self.obj.camera_config
+        camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled"
+        )
+        obj = TrackedObject(
+            self.model,
+            camera,
+            None,
+            {},
+            self.initial.copy(),
+            initial_frame_time=1.0,
+        )
+        obj.update(1.0, self.initial.copy(), False)
+        obj.update(1.2, self.initial.copy(), False)
+        obj.update(
+            1.4,
+            {**self.initial, "frame_time": 1.4, "detector_evidence": False},
+            False,
+        )
+        obj.update(1.6, {**self.initial, "frame_time": 1.6}, False, record_score=False)
+        self.assertTrue(obj.false_positive)
+
+        _, significant_change, _, _ = obj.update(
+            2.0, {**self.initial, "frame_time": 2.0}, False
+        )
+        self.assertFalse(obj.false_positive)
+        self.assertTrue(significant_change)
+        self.assertLess(obj.top_score, 0.7)
+
+    def test_fresh_confirmation_uses_the_configured_window_and_hit_count(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(mode="enabled", min_hits=3, window_seconds=1.0)
+        )
+        for frame in (1.1, 1.5, 2.2):
+            self.obj.update(frame, {**self.initial, "frame_time": frame}, False)
+
+        self.assertTrue(self.obj.false_positive)
+        self.obj.update(2.4, {**self.initial, "frame_time": 2.4}, False)
+        self.assertFalse(self.obj.false_positive)
+
+    def test_shadow_match_clears_after_standard_confirmation(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(mode="shadow")
+        )
+        for frame in (1.2, 1.4):
+            self.obj.update(frame, {**self.initial, "frame_time": frame}, False)
+
+        self.assertTrue(self.obj.false_positive)
+        self.assertTrue(self.obj.shadow_only_confirmation)
+
+        for frame in (1.6, 1.8, 2.0):
+            self.obj.update(frame, {**self.initial, "frame_time": frame}, False)
+
+        self.assertFalse(self.obj.false_positive)
+        self.assertFalse(self.obj.shadow_only_confirmation)
+
+    def test_motion_confirmation_uses_fresh_movement_and_the_weak_median(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(
+                mode="enabled",
+                min_hits=3,
+                motion=FreshConfirmationMotionConfig(min_score=0.6),
+            )
+        )
+        self.obj.score_history = [0.65] * 5
+        for frame, x in ((1.2, 1), (1.4, 17), (1.6, 32)):
+            self.obj.update(
+                frame,
+                {
+                    **self.initial,
+                    "frame_time": frame,
+                    "score": 0.65,
+                    "box": (x, 1, x + 39, 80),
+                },
+                False,
+            )
+            if frame < 1.6:
+                self.assertTrue(self.obj.false_positive)
+        self.assertFalse(self.obj.false_positive)
+        self.assertAlmostEqual(self.obj.top_score, 0.65)
+
+    def test_motion_confirmation_rejects_jitter(self):
+        self.obj.camera_config.objects.fresh_confirmation["person"] = (
+            FreshConfirmationConfig(
+                mode="enabled",
+                min_hits=3,
+                motion=FreshConfirmationMotionConfig(min_score=0.6),
+            )
+        )
+        self.obj.score_history = [0.65] * 5
+        for frame, x in ((1.2, 1), (1.4, 33), (1.6, 1)):
+            self.obj.update(
+                frame,
+                {
+                    **self.initial,
+                    "frame_time": frame,
+                    "score": 0.65,
+                    "box": (x, 1, x + 39, 80),
+                },
+                False,
+            )
+        self.assertTrue(self.obj.false_positive)
+
+    def test_wide_box_filter_requires_both_area_and_aspect_ratio(self):
+        rules = {
+            "person": SimpleNamespace(
+                **FilterConfig().model_dump(exclude={"wide_box_filter"}),
+                wide_box_filter=WideBoxFilterConfig(
+                    min_frame_area=0.2, min_aspect_ratio=0.95
+                ),
+                rasterized_mask=None,
+            )
+        }
+        for area, ratio, filtered in (
+            (200, 0.95, True),
+            (199, 1.2, False),
+            (260, 0.8, False),
+        ):
+            with self.subTest(area=area, ratio=ratio):
+                self.assertEqual(
+                    is_object_filtered(
+                        ("person", 0.8, (1, 1, 40, 50), area, ratio),
+                        ["person"],
+                        rules,
+                        frame_area=1000,
+                    ),
+                    filtered,
+                )
 
 
 class TestIdleScanRegions(unittest.TestCase):

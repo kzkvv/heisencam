@@ -78,6 +78,27 @@ cameras:
 </TabItem>
 </ConfigTabs>
 
+### Fresh track confirmation
+
+`fresh_confirmation` adds an opt-in confirmation rule for one object label. A track can qualify when it receives enough distinct detector frames at or above the existing `threshold` within the configured time window. Cached detections, missed observations, and repeated timestamps do not count as new observations.
+
+Set `mode: shadow` to evaluate the rule with the current confirmation behavior. When a track ends, the camera log reports a shadow match if the standard rule left the track unconfirmed. Set `mode: enabled` to allow either rule to confirm a track. The default is `off`.
+
+```yaml
+cameras:
+  front_door:
+    objects:
+      fresh_confirmation:
+        person:
+          mode: shadow
+          min_hits: 2
+          window_seconds: 2.0
+```
+
+This rule uses detector observations already collected for the track. The computed and top scores still use the standard score history, so a track confirmed by fresh observations can have a top score below `threshold`.
+
+For movement-backed confirmation, set `motion.min_score` under the label in `fresh_confirmation`. That floor applies to each qualifying detector observation and the current median track score. The rule also requires the observations to span `motion.min_span_seconds` and the bottom center of the box to move by at least the larger of `motion.min_displacement_px` and `motion.min_displacement_height_ratio` times the median box height. The net displacement must be at least `motion.min_path_efficiency` times the total distance traveled. Use `mode: shadow` to evaluate these settings before enabling them.
+
 ## Object Shape
 
 False positives can also be reduced by filtering a detection based on its shape.
@@ -89,6 +110,8 @@ False positives can also be reduced by filtering a detection based on its shape.
 ### Object Proportions
 
 `min_ratio` and `max_ratio` values are compared against a given detected object's width/height ratio (in pixels). If the ratio is outside this range, the object will be ignored as a false positive. This allows objects that are proportionally too short-and-wide (higher ratio) or too tall-and-narrow (smaller ratio) to be ignored.
+
+Set `wide_box_filter.min_frame_area` and `wide_box_filter.min_aspect_ratio` under an object label in `objects.filters` to reject detections that are both large and wide. The filter rejects a detection before tracking when its fraction of the frame and its width-to-height ratio both reach the configured limits. Set it at camera scope when the false detections occur on a specific stream.
 
 :::info
 
