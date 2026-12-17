@@ -2,6 +2,12 @@
 
 This document provides coding guidelines and best practices for contributing to HeisenCam, a complete and local NVR designed for Home Assistant with AI object detection.
 
+## Docker Preview Branches
+
+Include `-force-docker-build` in a branch name only when Kirill explicitly asks for it for that branch. When a branch with this marker opens or updates a same-repository PR targeting `dev`, the candidate workflow automatically publishes a Docker preview.
+
+For a one-off preview, open **Actions → HeisenCam candidate → Run workflow**, select `dev`, and enter the PR number. See the [project decision register](.github/USER_DECISIONS.md#heisencam-001--automatic-docker-preview-branch-marker).
+
 ## Project Overview
 
 HeisenCam is a realtime object detection system for IP cameras that uses:

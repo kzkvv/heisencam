@@ -116,6 +116,7 @@ jobs:
     permissions:
       contents: read
       packages: write
+      pull-requests: read
     uses: ./.github/workflows/heisencam-candidate.yml
 
   create-release:
