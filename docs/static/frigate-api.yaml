@@ -31,6 +31,30 @@ paths:
               schema: {}
       security: []
       x-required-role: public
+  /guest/cameras:
+    get:
+      tags:
+        - Auth
+      summary: List guest live cameras
+      description: |-
+        **Access:** Public — no authentication required.
+
+        Lists camera IDs and video dimensions when guest live view is enabled. Each listed camera can play through /live/guest/jsmpeg/{camera_name}.
+      operationId: guest_live_cameras_guest_cameras_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/GuestLiveCamera'
+                title: Response Guest Live Cameras Guest Cameras Get
+        '403':
+          description: Guest live view is unavailable
+      security: []
+      x-required-role: public
   /auth:
     get:
       tags:
@@ -8314,6 +8338,24 @@ components:
         - success
         - message
       title: GenericResponse
+    GuestLiveCamera:
+      properties:
+        name:
+          type: string
+          title: Name
+        width:
+          type: integer
+          title: Width
+        height:
+          type: integer
+          title: Height
+      type: object
+      required:
+        - name
+        - width
+        - height
+      title: GuestLiveCamera
+      description: Public metadata for a shared live feed.
     HTTPValidationError:
       properties:
         detail:

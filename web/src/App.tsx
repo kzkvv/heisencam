@@ -22,6 +22,7 @@ import { isRedirectingToLogin } from "@/api/auth-redirect";
 import { basePath } from "@/api/baseUrl";
 
 const Live = lazy(() => import("@/pages/Live"));
+const GuestLive = lazy(() => import("@/pages/GuestLive"));
 const Events = lazy(() => import("@/pages/Events"));
 const Explore = lazy(() => import("@/pages/Explore"));
 const Exports = lazy(() => import("@/pages/Exports"));
@@ -37,6 +38,18 @@ const AccessDenied = lazy(() => import("@/pages/AccessDenied"));
 const Replay = lazy(() => import("@/pages/Replay"));
 
 function App() {
+  if (window.location.pathname.replace(/\/$/, "") === `${basePath}guest`) {
+    return (
+      <Suspense fallback={<ActivityIndicator />}>
+        <GuestLive />
+      </Suspense>
+    );
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
   const { data: config } = useSWR<FrigateConfig>("config", {
     revalidateOnFocus: false,
   });

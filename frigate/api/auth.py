@@ -18,6 +18,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
 from joserfc import jwt
 from peewee import DoesNotExist
+from pydantic import BaseModel
 from slowapi import Limiter
 
 from frigate.api.defs.request.app_body import (
@@ -35,6 +36,8 @@ from frigate.api.media_auth import (
     split_request_uri,
 )
 from frigate.config import AuthConfig, ProxyConfig
+from frigate.config.auth import GUEST_LIVE_ROLE
+from frigate.config.camera.camera import CameraConfig
 from frigate.const import CONFIG_DIR, JWT_SECRET_ENV_VAR, PASSWORD_HASH_ALGORITHM
 from frigate.models import User
 
@@ -68,6 +71,7 @@ def require_admin_by_default():
         # Public auth endpoints (allow_public)
         "/auth",
         "/auth/first_time_login",
+        "/guest/cameras",
         "/login",
         "/logout",
         # Authenticated user endpoints (allow_any_authenticated)
@@ -238,6 +242,55 @@ def first_time_login(request: Request):
             or auth_config.reset_admin_password
         }
     )
+
+
+def _guest_live_camera(request: Request, camera_name: str) -> CameraConfig | None:
+    config = request.app.frigate_config
+    camera = config.cameras.get(camera_name)
+    if (
+        camera
+        and camera.enabled
+        and request.app.state.guest_live_auth.allows_guest_live(camera_name)
+    ):
+        return camera
+    return None
+
+
+class GuestLiveCamera(BaseModel):
+    """Public metadata for a shared live feed."""
+
+    name: str
+    width: int
+    height: int
+
+
+@router.get(
+    "/guest/cameras",
+    dependencies=[Depends(allow_public())],
+    summary="List guest live cameras",
+    description=(
+        "Lists camera IDs and video dimensions when guest live view is enabled. "
+        "Each listed camera can play through /live/guest/jsmpeg/{camera_name}."
+    ),
+    responses={403: {"description": "Guest live view is unavailable"}},
+)
+def guest_live_cameras(request: Request, response: Response) -> list[GuestLiveCamera]:
+    """Return only the metadata needed to play the shared live streams."""
+    auth_config: AuthConfig = request.app.state.guest_live_auth
+    if (
+        not auth_config.guest_live_enabled
+        or not request.app.frigate_config.auth.enabled
+    ):
+        raise HTTPException(status_code=403, detail="Guest live view is unavailable")
+
+    response.headers["Cache-Control"] = "no-store"
+    return [
+        GuestLiveCamera(
+            name=name, width=camera.frame_shape[1], height=camera.frame_shape[0]
+        )
+        for name in dict.fromkeys(auth_config.guest_live_cameras)
+        if (camera := _guest_live_camera(request, name)) is not None
+    ]
 
 
 class RateLimiter:
@@ -623,6 +676,7 @@ def auth(request: Request):
     proxy_config: ProxyConfig = request.app.frigate_config.proxy
 
     success_response = Response("", status_code=202)
+    guest_live = request.headers.get("x-guest-live") == "1"
 
     # dont require auth if the request is on the internal port
     # this header is set by Frigate's nginx proxy, so it cant be spoofed.
@@ -630,7 +684,8 @@ def auth(request: Request):
     # nginx's listeners are fixed at container start, so an in-memory config
     # change must never move the port that is trusted here
     if (
-        int(request.headers.get("x-server-port", default=0))
+        not guest_live
+        and int(request.headers.get("x-server-port", default=0))
         == request.app.auth_internal_port
     ):
         success_response.headers["remote-user"] = "anonymous"
@@ -649,6 +704,28 @@ def auth(request: Request):
 
     original_url = request.headers.get("x-original-url")
     frigate_config = request.app.frigate_config
+
+    # Only the dedicated catalog and video locations set this nginx header.
+    # No guest identity is accepted by the ordinary API or command WebSocket.
+    if guest_live:
+        path, _ = split_request_uri(original_url or "")
+        guest_auth: AuthConfig = request.app.state.guest_live_auth
+        if (
+            guest_auth.guest_live_enabled
+            and auth_config.enabled
+            and request.headers.get("x-original-method") == "GET"
+        ):
+            if path == "/api/guest/cameras":
+                return success_response
+
+            prefix = "/live/guest/jsmpeg/"
+            if path.startswith(prefix) and _guest_live_camera(
+                request, path.removeprefix(prefix)
+            ):
+                success_response.headers["remote-role"] = GUEST_LIVE_ROLE
+                return success_response
+
+        return Response(status_code=403)
 
     # if auth is disabled, just apply the proxy header map and return success
     if not auth_config.enabled:

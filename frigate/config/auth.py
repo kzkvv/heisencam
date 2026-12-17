@@ -1,8 +1,14 @@
 from pydantic import Field, field_validator, model_validator
 
+from frigate.const import REPLAY_CAMERA_PREFIX
+
 from .base import FrigateBaseModel
 
 __all__ = ["AuthConfig"]
+
+# Internal identity passed only to the live-video WebSocket server.
+# The character "@" is invalid in a user role name.
+GUEST_LIVE_ROLE = "@guest-live"
 
 
 class AuthConfig(FrigateBaseModel):
@@ -10,6 +16,16 @@ class AuthConfig(FrigateBaseModel):
         default=True,
         title="Enable authentication",
         description="Enable native authentication for the HeisenCam UI.",
+    )
+    guest_live_enabled: bool = Field(
+        default=False,
+        title="Enable guest live view",
+        description="Let visitors watch selected live cameras without an account. Requires native authentication.",
+    )
+    guest_live_cameras: list[str] = Field(
+        default_factory=list,
+        title="Guest live cameras",
+        description="Select the cameras visitors can watch live. An empty list grants no camera access.",
     )
     reset_admin_password: bool = Field(
         default=False,
@@ -96,8 +112,21 @@ class AuthConfig(FrigateBaseModel):
 
     @model_validator(mode="after")
     def ensure_default_roles(self):
+        if self.guest_live_enabled and not self.enabled:
+            raise ValueError("Guest live view requires native authentication.")
+
         # Ensure admin and viewer are never overridden
         self.roles["admin"] = []
         self.roles["viewer"] = []
 
         return self
+
+    def allows_guest_live(self, camera_name: str) -> bool:
+        """Check whether the camera is shared through guest live view."""
+        return (
+            self.enabled
+            and self.guest_live_enabled
+            and camera_name != "birdseye"
+            and not camera_name.startswith(REPLAY_CAMERA_PREFIX)
+            and camera_name in self.guest_live_cameras
+        )

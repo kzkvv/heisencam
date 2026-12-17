@@ -156,6 +156,9 @@ def create_fastapi_app(
     app.frigate_config = frigate_config
     # snapshot the port nginx bound at startup, the live config can be swapped
     app.auth_internal_port = frigate_config.networking.listen.internal_port
+    # Guest access applies on restart so FastAPI and the video output process
+    # use the same allow-list, even when other settings are reloaded at runtime.
+    app.state.guest_live_auth = frigate_config.auth
     app.genai_manager = GenAIClientManager(frigate_config)
     app.embeddings = embeddings
     app.detected_frames_processor = detected_frames_processor

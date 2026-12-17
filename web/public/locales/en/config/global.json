@@ -30,6 +30,14 @@
       "label": "Enable authentication",
       "description": "Enable native authentication for the HeisenCam UI."
     },
+    "guest_live_enabled": {
+      "label": "Enable guest live view",
+      "description": "Let visitors watch selected live cameras without an account. Requires native authentication."
+    },
+    "guest_live_cameras": {
+      "label": "Guest live cameras",
+      "description": "Select the cameras visitors can watch live. An empty list grants no camera access."
+    },
     "reset_admin_password": {
       "label": "Reset admin password",
       "description": "If true, reset the admin user's password on startup and print the new password in logs."
