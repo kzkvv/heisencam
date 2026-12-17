@@ -1,9 +1,14 @@
 """Tests for the go2rtc ffmpeg and ngrok options applied at startup."""
 
 import os
+import runpy
 import unittest
-from unittest.mock import patch
+from pathlib import Path
+from unittest.mock import mock_open, patch
 
+from ruamel.yaml import YAML
+
+from frigate.ffmpeg_presets import FPS_VFR_PARAM
 from frigate.util.services import (
     apply_go2rtc_ffmpeg_config,
     is_restricted_go2rtc_api_source,
@@ -11,6 +16,41 @@ from frigate.util.services import (
 )
 
 FFMPEG_PATH = "/usr/lib/ffmpeg/7.0/bin/ffmpeg"
+
+
+class TestBirdseyeGo2rtcConfig(unittest.TestCase):
+    def test_birdseye_encoder_preserves_gaps_without_repeated_timestamps(self):
+        script = (
+            Path(__file__).resolve().parents[2]
+            / "docker/main/rootfs/usr/local/go2rtc/create_config.py"
+        )
+        config = mock_open(read_data="birdseye:\n  restream: true\n")
+        output = mock_open()
+        isdir = os.path.isdir
+        file_open = open
+
+        def open_config(path, *args, **kwargs):
+            if path == "/probe.yml":
+                return config()
+            if path == "/dev/shm/go2rtc.yaml":
+                return output()
+            return file_open(path, *args, **kwargs)
+
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            patch(
+                "os.path.isdir",
+                side_effect=lambda path: path != "/run/secrets" and isdir(path),
+            ),
+            patch("frigate.util.config.find_config_file", return_value="/probe.yml"),
+            patch("builtins.open", side_effect=open_config),
+        ):
+            runpy.run_path(str(script))
+
+        rendered = "".join(call.args[0] for call in output().write.call_args_list)
+        command = YAML(typ="safe").load(rendered)["streams"]["birdseye"]
+        self.assertIn("-use_wallclock_as_timestamps 1 -i", command)
+        self.assertIn(f"{FPS_VFR_PARAM} -rtsp_transport tcp", command)
 
 
 class TestApplyGo2rtcFfmpegConfig(unittest.TestCase):

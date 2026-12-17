@@ -511,17 +511,22 @@ function MSEPlayer({
     return video.buffered.end(video.buffered.length - 1) - video.currentTime;
   };
 
-  const jumpToLive = () => {
-    if (!videoRef.current) return;
+  const jumpToLive = useCallback(() => {
+    const video = videoRef.current;
+    if (!video || video.buffered.length === 0) return;
 
-    const buffered = videoRef.current.buffered;
-    if (buffered.length > 0) {
-      const liveEdge = buffered.end(buffered.length - 1);
-      // Jump to the live edge
-      videoRef.current.currentTime = liveEdge - 0.75;
-      lastJumpTimeRef.current = Date.now();
+    const lastRange = video.buffered.length - 1;
+    video.currentTime = Math.max(
+      video.buffered.start(lastRange),
+      video.buffered.end(lastRange) - 0.75,
+    );
+    if (!isSafari && !isIOS && video.playbackRate !== 1) {
+      video.playbackRate = 1;
     }
-  };
+    bufferTimes.current = [];
+    bufferIndex.current = 0;
+    lastJumpTimeRef.current = Date.now();
+  }, []);
 
   const calculateAdaptiveBufferThreshold = () => {
     const filledEntries = bufferTimes.current.length;
@@ -576,17 +581,22 @@ function MSEPlayer({
       onPlaying?.();
     }
 
-    // if we have more than 10 seconds of buffer, something's wrong so error out
+    // A standalone MSE player must recover itself when there is no fallback.
     if (
       isPlaying &&
       playbackEnabled &&
       (bufferThreshold > 10 || bufferTime > 10)
     ) {
-      onDisconnect();
-      handleError(
-        "stalled",
-        "Buffer time (10 seconds) exceeded, browser may not be playing media correctly.",
-      );
+      if (onError) {
+        onDisconnect();
+        handleError(
+          "stalled",
+          "Buffer time (10 seconds) exceeded, browser may not be playing media correctly.",
+        );
+      } else {
+        jumpToLive();
+      }
+      return;
     }
 
     const playbackRate = calculateAdaptivePlaybackRate(
@@ -650,6 +660,7 @@ function MSEPlayer({
     handleError,
     onError,
     onPlaying,
+    jumpToLive,
     playbackEnabled,
     fallbackTimeout,
   ]);
