@@ -36,7 +36,6 @@ export default defineConfig(({ mode }) => ({
       },
       "/live": {
         target: `ws://${proxyHost}`,
-        changeOrigin: true,
         ws: true,
       },
     },

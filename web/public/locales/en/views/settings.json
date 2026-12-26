@@ -1150,10 +1150,10 @@
         "role": {
           "title": "Role Name",
           "placeholder": "Enter role name",
-          "desc": "Only letters, numbers, periods and underscores allowed.",
+          "desc": "Use letters, numbers and underscores.",
           "roleIsRequired": "Role name is required",
-          "roleOnlyInclude": "Role name may only include letters, numbers, . or _",
-          "roleExists": "A role with this name already exists."
+          "roleOnlyInclude": "Role names may contain letters, numbers and underscores.",
+          "roleExists": "This role name is reserved or already in use."
         },
         "cameras": {
           "title": "Cameras",
@@ -1651,7 +1651,8 @@
     },
     "defaultRole": {
       "admin": "Admin",
-      "viewer": "Viewer"
+      "viewer": "Viewer",
+      "none": "None (deny access)"
     }
   },
   "globalConfig": {

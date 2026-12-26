@@ -61,18 +61,25 @@ export default function CreateRoleDialog({
         (config.cameras[b]?.ui?.order ?? 0),
     );
 
-  const existingRoles = Object.keys(config.auth?.roles || {});
+  const existingRoles = Object.keys(config.auth?.roles || {}).map((role) =>
+    role.toLowerCase(),
+  );
 
   const formSchema = z.object({
     role: z
       .string()
       .min(1, t("roles.dialog.form.role.roleIsRequired"))
-      .regex(/^[A-Za-z0-9._]+$/, {
+      .regex(/^[\p{L}\p{N}_]+$/u, {
         message: t("roles.dialog.form.role.roleOnlyInclude"),
       })
-      .refine((role) => !existingRoles.includes(role), {
-        message: t("roles.dialog.form.role.roleExists"),
-      }),
+      .refine(
+        (role) =>
+          role.toLowerCase() !== "none" &&
+          !existingRoles.includes(role.toLowerCase()),
+        {
+          message: t("roles.dialog.form.role.roleExists"),
+        },
+      ),
     cameras: z
       .array(z.string())
       .min(1, t("roles.dialog.form.cameras.required")),
