@@ -2,7 +2,7 @@
 
 Build from the repository root. The image extends the pinned upstream base and builds
 the frontend from this checkout. Set the build argument `FRIGATE_BASE` to a
-matching upstream 0.18.3 hardware image for a custom build.
+matching upstream 0.18.4 hardware image for a custom build.
 
 ```sh
 docker build -f docker/classic/Dockerfile -t heisencam:$(cat VERSION) .

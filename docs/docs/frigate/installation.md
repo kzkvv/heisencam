@@ -408,7 +408,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
+Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.4 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 
