@@ -475,7 +475,8 @@ function MSEPlayer({
             const end = sb.buffered.end(sb.buffered.length - 1) - 15;
             const start = sb.buffered.start(0);
             if (end - start > 1) {
-              sb.remove(start, end);
+              // The first common buffered range can start after queued audio.
+              sb.remove(0, end);
               msRef.current?.setLiveSeekableRange(end, end + 15);
             }
           }
@@ -848,6 +849,9 @@ function MSEPlayer({
             // too many mse errors, try jsmpeg
             handleError("startup", `Max error count ${errorCount} exceeded.`);
           } else {
+            // onDisconnect flags the close as intentional, which would
+            // stop this reconnect
+            intentionalDisconnectRef.current = false;
             reconnect(5000);
           }
         }

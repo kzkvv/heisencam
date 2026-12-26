@@ -175,3 +175,26 @@ test.describe("Navigation — mobile @critical @mobile", () => {
     ).toHaveAttribute("aria-current", "page");
   });
 });
+
+test("installed iOS app renders a solid status bar background @mobile", async ({
+  frigateApp,
+}) => {
+  test.skip(!frigateApp.isMobile, "Mobile-only");
+  const page = frigateApp.page;
+  await page.addInitScript(() => {
+    Object.defineProperty(window.navigator, "standalone", { value: true });
+  });
+  await frigateApp.goto("/");
+  const strip = page.getByTestId("ios-status-bar-background");
+  await expect(strip).toBeVisible();
+  await expect(strip).toHaveCSS("position", "fixed");
+  await expect(strip).toHaveCSS("top", "0px");
+  const background = await strip.evaluate((element) => {
+    const color = getComputedStyle(element).backgroundColor;
+    const context = document.createElement("canvas").getContext("2d")!;
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    return context.getImageData(0, 0, 1, 1).data[3];
+  });
+  expect(background).toBe(255);
+});

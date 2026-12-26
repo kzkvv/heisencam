@@ -10,6 +10,8 @@ import {
 import Wrapper from "@/components/Wrapper";
 import Sidebar from "@/components/navigation/Sidebar";
 
+import { isIOS } from "react-device-detect";
+import { isPWA } from "@/utils/isPWA";
 import Statusbar from "./components/Statusbar";
 import { Suspense, lazy } from "react";
 import { Redirect } from "./components/navigation/Redirect";
@@ -37,19 +39,24 @@ const AccessDenied = lazy(() => import("@/pages/AccessDenied"));
 const Replay = lazy(() => import("@/pages/Replay"));
 
 function App() {
-  const { data: config } = useSWR<FrigateConfig>("config", {
-    revalidateOnFocus: false,
-  });
-
   return (
     <Providers>
       <BrowserRouter basename={basePath}>
         <Wrapper>
-          {config?.safe_mode ? <SafeAppView /> : <DefaultAppView />}
+          <AppView />
         </Wrapper>
       </BrowserRouter>
     </Providers>
   );
+}
+
+// Keep config hooks inside ApiProvider so SWR can refetch after a save.
+function AppView() {
+  const { data: config } = useSWR<FrigateConfig>("config", {
+    revalidateOnFocus: false,
+  });
+
+  return config?.safe_mode ? <SafeAppView /> : <DefaultAppView />;
 }
 
 function DefaultAppView() {
@@ -76,6 +83,12 @@ function DefaultAppView() {
   return (
     <div className="size-full overflow-hidden">
       <Sidebar />
+      {isIOS && isPWA && (
+        <div
+          data-testid="ios-status-bar-background"
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-2 bg-background landscape:hidden"
+        />
+      )}
       <div className="hidden lg:contents">
         <Statusbar />
       </div>
