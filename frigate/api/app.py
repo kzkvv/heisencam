@@ -28,6 +28,7 @@ from peewee import SQL, fn, operator
 from pydantic import TypeAdapter, ValidationError
 
 from frigate.api.auth import (
+    _get_stream_owner_cameras,
     allow_any_authenticated,
     allow_public,
     get_allowed_cameras_for_filter,
@@ -349,7 +350,10 @@ async def genai_probe(request: Request, body: GenAIProbeBody):
 
 
 @router.get("/config", dependencies=[Depends(allow_any_authenticated())])
-def config(request: Request):
+def config(
+    request: Request,
+    allowed_cameras: list[str] = Depends(get_allowed_cameras_for_filter),
+):
     config_obj: FrigateConfig = request.app.frigate_config
     config: dict[str, dict[str, Any]] = config_obj.model_dump(
         mode="json", warnings="none", exclude_none=True
@@ -360,6 +364,39 @@ def config(request: Request):
     }
 
     config["camera_controls_locked"] = CAMERA_CONTROLS_LOCKED
+
+    allowed = set(allowed_cameras)
+    full_access = allowed.issuperset(config_obj.cameras)
+    if not full_access:
+        config["cameras"] = {
+            name: camera
+            for name, camera in config["cameras"].items()
+            if name in allowed
+        }
+        for group in config.get("camera_groups", {}).values():
+            cameras = group["cameras"]
+            if isinstance(cameras, str):
+                cameras = [name.strip() for name in cameras.split(",")]
+            group["cameras"] = [name for name in cameras if name in allowed]
+        config["camera_groups"] = {
+            name: group
+            for name, group in config.get("camera_groups", {}).items()
+            if group["cameras"]
+        }
+        role = request.headers.get("remote-role")
+        config["auth"]["roles"] = {
+            name: cameras
+            for name, cameras in config["auth"]["roles"].items()
+            if name in ("admin", "viewer", role)
+        }
+        for model in config.get("classification", {}).get("custom", {}).values():
+            state = model.get("state_config")
+            if state:
+                state["cameras"] = {
+                    name: settings
+                    for name, settings in state["cameras"].items()
+                    if name in allowed
+                }
 
     is_admin = request.headers.get("remote-role") == "admin"
     if not is_admin:
@@ -381,8 +418,8 @@ def config(request: Request):
                 genai_cfg.pop("base_url", None)
                 genai_cfg.pop("provider_options", None)
 
-    for camera_name, camera in request.app.frigate_config.cameras.items():
-        camera_dict = config["cameras"][camera_name]
+    for camera_name, camera_dict in config["cameras"].items():
+        camera = config_obj.cameras[camera_name]
 
         # redact onvif credentials
         onvif_dict = camera_dict.get("onvif", {})
@@ -447,7 +484,11 @@ def config(request: Request):
     else:
         webrtc = go2rtc.get("webrtc") or {}
         config["go2rtc"] = {
-            "streams": {name: [] for name in streams},
+            "streams": {
+                name: []
+                for name in streams
+                if full_access or _get_stream_owner_cameras(request, name) & allowed
+            },
             "webrtc": {"candidates": webrtc.get("candidates") or []},
         }
 
