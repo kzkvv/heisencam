@@ -86,8 +86,8 @@ export default function SearchFilterDialog({
       (currentFilter.time_range ||
         (currentFilter.min_score ?? 0) > 0.5 ||
         (currentFilter.min_speed ?? 1) > 1 ||
-        (currentFilter.has_snapshot ?? 0) === 1 ||
-        (currentFilter.has_clip ?? 0) === 1 ||
+        currentFilter.has_snapshot !== undefined ||
+        currentFilter.has_clip !== undefined ||
         (currentFilter.max_score ?? 1) < 1 ||
         (currentFilter.max_speed ?? 150) < 150 ||
         (currentFilter.zones?.length ?? 0) > 0 ||
@@ -213,7 +213,6 @@ export default function SearchFilterDialog({
               time_range: undefined,
               zones: undefined,
               sub_labels: undefined,
-              search_type: undefined,
               min_score: undefined,
               max_score: undefined,
               min_speed: undefined,
