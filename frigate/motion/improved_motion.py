@@ -7,7 +7,7 @@ from scipy.ndimage import gaussian_filter
 from frigate.camera import PTZMetrics
 from frigate.config.config import RuntimeMotionConfig
 from frigate.motion import MotionDetector
-from frigate.util.image import grab_cv2_contours
+from frigate.util.image import grab_cv2_contours, write_image
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +52,7 @@ class ImprovedMotionDetector(MotionDetector):
 
     def detect(self, frame: np.ndarray) -> list[tuple[int, int, int, int]]:
         motion_boxes: list[tuple[int, int, int, int]] = []
+        previously_skipped = self.motion_skipped
         self.motion_skipped = False
 
         if not self.config.enabled:
@@ -191,6 +192,11 @@ class ImprovedMotionDetector(MotionDetector):
         ):
             # force a recalibration so we transition to the new background
             self.calibrating = True
+            # Keep single-frame flashes out of the background. Blend persistent
+            # scene changes so skipped frames can eventually re-enter detection.
+            if previously_skipped:
+                cv2.accumulateWeighted(resized_frame, self.avg_frame, 0.2)
+            self.motion_frame_count = 0
             self.motion_skipped = True
             return []
 
@@ -226,7 +232,7 @@ class ImprovedMotionDetector(MotionDetector):
                 cv2.cvtColor(thresh, cv2.COLOR_GRAY2BGR),
                 thresh_dilated,
             ]
-            cv2.imwrite(
+            write_image(
                 f"debug/frames/{self.name}-{self.frame_counter}.jpg",
                 (
                     cv2.hconcat(frames)
