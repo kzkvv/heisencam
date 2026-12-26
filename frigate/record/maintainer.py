@@ -1,6 +1,7 @@
 """Maintain recording segments in cache."""
 
 import asyncio
+import contextlib
 import datetime
 import logging
 import os
@@ -328,8 +329,12 @@ class RecordingMaintainer(threading.Thread):
                     info.pop(0)
 
     def drop_segment(self, cache_path: str) -> None:
-        Path(cache_path).unlink(missing_ok=True)
-        self.end_time_cache.pop(cache_path, None)
+        try:
+            Path(cache_path).unlink(missing_ok=True)
+        except OSError:
+            logger.exception("Unable to remove cached segment %s", cache_path)
+        finally:
+            self.end_time_cache.pop(cache_path, None)
 
     async def validate_and_move_segment(
         self, camera: str, reviews: Any, recording: dict[str, Any]
@@ -619,13 +624,13 @@ class RecordingMaintainer(threading.Thread):
             camera,
         )
 
-        os.makedirs(directory, exist_ok=True)
-
         # file will be in utc due to start_time being in utc
         file_name = f"{start_time.strftime('%M.%S.mp4')}"
         file_path = os.path.join(directory, file_name)
+        temp_path = f"{file_path}.tmp.mp4"
 
         try:
+            os.makedirs(directory, exist_ok=True)
             if not os.path.exists(file_path):
                 start_frame = datetime.datetime.now().timestamp()
 
@@ -642,18 +647,19 @@ class RecordingMaintainer(threading.Thread):
                     "+faststart",
                     "-metadata",
                     f"creation_time={start_time.strftime('%Y-%m-%dT%H:%M:%S.%fZ')}",
-                    file_path,
+                    temp_path,
                     stderr=asyncio.subprocess.PIPE,
                     stdout=asyncio.subprocess.DEVNULL,
                 )
-                await p.wait()
+                _, stderr = await p.communicate()
 
                 if p.returncode != 0:
                     logger.error(f"Unable to convert {cache_path} to {file_path}")
-                    if p.stderr:
-                        logger.error((await p.stderr.read()).decode("ascii"))
+                    if stderr:
+                        logger.error(stderr.decode("utf-8", errors="replace"))
                     return None
                 else:
+                    os.replace(temp_path, file_path)
                     logger.debug(
                         f"Copied {file_path} in {datetime.datetime.now().timestamp() - start_frame} seconds."
                     )
@@ -667,7 +673,7 @@ class RecordingMaintainer(threading.Thread):
                 except OSError:
                     segment_size = 0
 
-                os.remove(cache_path)
+                self.drop_segment(cache_path)
 
                 rand_id = "".join(
                     random.choices(string.ascii_lowercase + string.digits, k=6)
@@ -688,13 +694,14 @@ class RecordingMaintainer(threading.Thread):
                     Recordings.segment_size.name: segment_size,
                     Recordings.motion_heatmap.name: segment_info.motion_heatmap,
                 }
-        except Exception as e:
-            logger.error(f"Unable to store recording segment {cache_path}")
-            Path(cache_path).unlink(missing_ok=True)
-            logger.error(e)
+        except Exception:
+            logger.exception(f"Unable to store recording segment {cache_path}")
+            return None
+        finally:
+            with contextlib.suppress(OSError):
+                Path(temp_path).unlink(missing_ok=True)
 
-        # clear end_time cache
-        self.end_time_cache.pop(cache_path, None)
+        self.drop_segment(cache_path)
         return None
 
     def run(self) -> None:
