@@ -1,9 +1,14 @@
 """Tests for the motion search hardware-accelerated decode helpers."""
 
+import subprocess as sp
 import unittest
+from collections.abc import Iterator
 from types import SimpleNamespace
 from unittest import mock
 
+import numpy as np
+
+from frigate.jobs.motion_search import MotionSearchRunner
 from frigate.jobs.motion_search_decode import (
     KEYFRAME_MAX_GAP_SECONDS,
     build_vod_decode_command,
@@ -140,6 +145,11 @@ class TestVodDecodeCommand(unittest.TestCase):
 
 
 class TestProbeVodKeyframePts(unittest.TestCase):
+    def _proc(self, stdout="", returncode=0):
+        proc = mock.Mock(returncode=returncode)
+        proc.communicate.return_value = (stdout, None)
+        return proc
+
     def test_parses_keyframe_packets(self):
         sample = (
             '{"packets":['
@@ -147,19 +157,37 @@ class TestProbeVodKeyframePts(unittest.TestCase):
             '{"pts_time":"1.000000","flags":"___"},'
             '{"pts_time":"2.000000","flags":"K__"}]}'
         )
-        completed = mock.Mock(stdout=sample, returncode=0)
         with mock.patch(
-            "frigate.jobs.motion_search_decode.sp.run", return_value=completed
+            "frigate.jobs.motion_search_decode.sp.Popen",
+            return_value=self._proc(sample),
         ):
-            pts = probe_vod_keyframe_pts("ffprobe", "http://x/index.m3u8")
+            pts = probe_vod_keyframe_pts(
+                "ffprobe", "http://x/index.m3u8", lambda: False
+            )
         self.assertEqual(pts, [0.0, 2.0])
 
     def test_returns_empty_on_failure(self):
         with mock.patch(
-            "frigate.jobs.motion_search_decode.sp.run",
+            "frigate.jobs.motion_search_decode.sp.Popen",
             side_effect=OSError("boom"),
         ):
-            self.assertEqual(probe_vod_keyframe_pts("ffprobe", "http://x"), [])
+            self.assertEqual(
+                probe_vod_keyframe_pts("ffprobe", "http://x", lambda: False), []
+            )
+
+    def test_stop_request_kills_probe(self):
+        proc = self._proc()
+        proc.communicate.side_effect = [
+            sp.TimeoutExpired("ffprobe", 0.5),
+            ("", None),
+        ]
+        with mock.patch(
+            "frigate.jobs.motion_search_decode.sp.Popen", return_value=proc
+        ):
+            self.assertEqual(
+                probe_vod_keyframe_pts("ffprobe", "http://x", lambda: True), []
+            )
+        proc.kill.assert_called_once()
 
 
 class TestProbeVideoDimensions(unittest.TestCase):
@@ -184,6 +212,35 @@ class TestProbeVideoDimensions(unittest.TestCase):
             "frigate.jobs.motion_search_decode.sp.run", return_value=completed
         ):
             self.assertIsNone(probe_video_dimensions("ffprobe", "/tmp/a.mp4"))
+
+
+class TestStreamingMotionSearch(unittest.TestCase):
+    def test_cadence_detects_frames_as_the_decoder_yields_them(self):
+        runner = MotionSearchRunner.__new__(MotionSearchRunner)
+        runner.fps_rate = 2.0
+        frame = np.zeros((2, 2), dtype=np.uint8)
+        seen = []
+
+        def decode() -> Iterator[np.ndarray]:
+            yield frame
+            self.assertEqual(seen, [0])
+            yield frame
+
+        def detect(frames, timestamp):
+            for index, decoded in enumerate(frames):
+                self.assertIs(decoded, frame)
+                self.assertEqual(timestamp(index), 100.0 + index / 2)
+                seen.append(index)
+            return [], len(seen)
+
+        with (
+            mock.patch.object(runner, "_decode_vod", return_value=decode()),
+            mock.patch.object(runner, "_detect_with_progress", side_effect=detect),
+        ):
+            results, frame_count = runner._process_run_cadence("vod", [(0, 100, 2)])
+
+        self.assertEqual(results, [])
+        self.assertEqual(frame_count, 2)
 
 
 if __name__ == "__main__":
