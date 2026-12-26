@@ -6,6 +6,7 @@
   "documentTitle": "Редактор конфигурации - HeisenCam",
   "toast": {
     "success": {
+      "saved": "Конфигурация сохранена.",
       "copyToClipboard": "Конфигурация скопирована в буфер обмена."
     },
     "error": {
