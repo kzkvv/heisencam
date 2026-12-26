@@ -1,10 +1,14 @@
 """configuration utils."""
 
 import asyncio
+import errno
 import logging
 import os
 import re
 import shutil
+import stat
+import tempfile
+from contextlib import suppress
 from typing import Any
 
 from ruamel.yaml import YAML
@@ -81,6 +85,35 @@ def find_config_file() -> str:
     return config_path
 
 
+def _write_migrated_config(config_file: str, yaml: YAML, config: dict) -> None:
+    config_file = os.path.realpath(config_file)
+    original = os.stat(config_file)
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", dir=os.path.dirname(config_file), delete=False
+        ) as temp:
+            temp_path = temp.name
+            yaml.dump(config, temp)
+            temp.flush()
+            with suppress(PermissionError):
+                os.fchown(temp.fileno(), original.st_uid, original.st_gid)
+            os.fchmod(temp.fileno(), stat.S_IMODE(original.st_mode))
+            os.fsync(temp.fileno())
+
+        try:
+            os.replace(temp_path, config_file)
+        except OSError as e:
+            if e.errno != errno.EBUSY:
+                raise
+            # File bind mounts reject replacement. The original backup is retained.
+            shutil.copyfile(temp_path, config_file)
+    finally:
+        if temp_path is not None:
+            with suppress(FileNotFoundError):
+                os.unlink(temp_path)
+
+
 def migrate_frigate_config(config_file: str):
     """handle migrating the frigate config."""
     logger.info("Checking if frigate config needs migration...")
@@ -107,11 +140,12 @@ def migrate_frigate_config(config_file: str):
     logger.info("copying config as backup...")
     shutil.copy(config_file, os.path.join(CONFIG_DIR, "backup_config.yaml"))
 
+    new_config = config
+
     if previous_version < "0.14":
         logger.info(f"Migrating frigate config from {previous_version} to 0.14...")
-        new_config = migrate_014(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_014(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.14"
 
         logger.info("Migrating export file names...")
@@ -127,37 +161,32 @@ def migrate_frigate_config(config_file: str):
 
     if previous_version < "0.15-0":
         logger.info(f"Migrating frigate config from {previous_version} to 0.15-0...")
-        new_config = migrate_015_0(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_015_0(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.15-0"
 
     if previous_version < "0.15-1":
         logger.info(f"Migrating frigate config from {previous_version} to 0.15-1...")
-        new_config = migrate_015_1(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_015_1(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.15-1"
 
     if previous_version < "0.16-0":
         logger.info(f"Migrating frigate config from {previous_version} to 0.16-0...")
-        new_config = migrate_016_0(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_016_0(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.16-0"
 
     if previous_version < "0.17-0":
         logger.info(f"Migrating frigate config from {previous_version} to 0.17-0...")
-        new_config = migrate_017_0(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_017_0(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.17-0"
 
     if previous_version < "0.18-0":
         logger.info(f"Migrating frigate config from {previous_version} to 0.18-0...")
-        new_config = migrate_018_0(config)
-        with open(config_file, "w") as f:
-            yaml.dump(new_config, f)
+        new_config = migrate_018_0(new_config)
+        _write_migrated_config(config_file, yaml, new_config)
         previous_version = "0.18-0"
 
     logger.info("Finished frigate config migration...")
