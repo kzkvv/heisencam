@@ -12,6 +12,14 @@ RUN export VITE_GIT_COMMIT_HASH="$(find public/locales -type f -print0 | sort -z
     && mv dist/BASE_PATH/monacoeditorwork/* dist/assets/ \
     && rm -rf dist/BASE_PATH
 
+FROM --platform=$BUILDPLATFORM debian:12-slim AS go2rtc
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates wget \
+    && rm -rf /var/lib/apt/lists/*
+ARG TARGETARCH
+COPY docker/main/install_go2rtc.sh /tmp/install_go2rtc.sh
+RUN bash /tmp/install_go2rtc.sh
+
 FROM ${FRIGATE_BASE}
 ARG HEISENCAM_REVISION=development
 ARG HEISENCAM_CHANNEL=development
@@ -30,6 +38,7 @@ COPY docker/main/rootfs/usr/local/nginx/conf/nginx.conf \
      docker/main/rootfs/usr/local/nginx/conf/proxy.conf \
      docker/main/rootfs/usr/local/nginx/conf/auth_location.conf \
      /usr/local/nginx/conf/
+COPY --from=go2rtc /rootfs/usr/local/go2rtc/bin/go2rtc /usr/local/go2rtc/bin/go2rtc
 COPY docker/main/rootfs/usr/local/go2rtc/create_config.py /usr/local/go2rtc/create_config.py
 COPY docker/main/rootfs/etc/s6-overlay/s6-rc.d/frigate/run /etc/s6-overlay/s6-rc.d/frigate/run
 COPY docker/main/rootfs/etc/s6-overlay/s6-rc.d/frigate/finish /etc/s6-overlay/s6-rc.d/frigate/finish

@@ -62,11 +62,8 @@ RUN --mount=type=bind,source=docker/main/build_intel_media_driver.sh,target=/dep
 
 FROM wget AS go2rtc
 ARG TARGETARCH
-WORKDIR /rootfs/usr/local/go2rtc/bin
-RUN wget --quiet --no-cache --timeout=30 --tries=3 \
-    --retry-on-http-error=500,502,503,504,618 \
-    -O go2rtc "https://github.com/AlexxIT/go2rtc/releases/download/v1.9.14/go2rtc_linux_${TARGETARCH}" \
-    && chmod 755 go2rtc
+COPY docker/main/install_go2rtc.sh /tmp/install_go2rtc.sh
+RUN bash /tmp/install_go2rtc.sh
 
 FROM wget AS tempio
 ARG TARGETARCH

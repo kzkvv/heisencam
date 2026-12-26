@@ -11,7 +11,7 @@ import NavPath from "@site/src/components/NavPath";
 
 HeisenCam can restream your video feed as an RTSP feed for other applications such as Home Assistant to utilize it at `rtsp://<frigate_host>:8554/<camera_name>`. Port 8554 must be open. [This allows you to use a video feed for detection in HeisenCam and Home Assistant live view at the same time without having to make two separate connections to the camera](#reduce-connections-to-camera). The video feed is copied from the original video feed directly to avoid re-encoding. This feed does not include any annotation by HeisenCam.
 
-HeisenCam uses [go2rtc](https://github.com/AlexxIT/go2rtc/tree/v1.9.14) to provide its restream and MSE/WebRTC capabilities. The go2rtc config is hosted at the `go2rtc` in the config, see [go2rtc docs](https://github.com/AlexxIT/go2rtc/tree/v1.9.14#configuration) for more advanced configurations and features.
+HeisenCam uses [go2rtc](https://github.com/AlexxIT/go2rtc/tree/v1.10.0) to provide its restream and MSE/WebRTC capabilities. The go2rtc config is hosted at the `go2rtc` in the config, see [go2rtc docs](https://github.com/AlexxIT/go2rtc/tree/v1.10.0#configuration) for more advanced configurations and features.
 
 :::note
 
@@ -223,6 +223,8 @@ For security reasons, the `echo:`, `expr:`, and `exec:` stream sources are disab
 
 go2rtc's `${VAR:default}` variable syntax is also disabled by default in stream sources, since its default can name one of those sources. Use HeisenCam's [`{FRIGATE_*}` substitution](./config.md#environment-variable-substitution) instead.
 
+The generated go2rtc configuration also limits the binaries available to `exec` and `echo` to HeisenCam’s FFmpeg and disables the ngrok command by default. These settings apply to the bundled go2rtc and keep the built-in Birdseye restream available.
+
 If you attempt to use these sources in your configuration, the streams will be removed and an error message will be printed in the logs.
 
 To enable these sources, you must set the environment variable `GO2RTC_ALLOW_ARBITRARY_EXEC=true`. This can be done in your Docker Compose file or container environment:
@@ -240,7 +242,7 @@ Enabling arbitrary exec sources allows execution of arbitrary commands through g
 
 ## Advanced Restream Configurations
 
-The [exec](https://github.com/AlexxIT/go2rtc/tree/v1.9.14#source-exec) source in go2rtc can be used for custom ffmpeg commands and other applications. An example is below:
+The [exec](https://github.com/AlexxIT/go2rtc/tree/v1.10.0#source-exec) source in go2rtc can be used for custom ffmpeg commands and other applications. An example is below:
 
 :::warning
 
