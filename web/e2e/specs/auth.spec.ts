@@ -33,6 +33,7 @@ test.describe("Guest live view @high @mobile", () => {
     await page.goto("/login.html");
     const guestLink = page.getByRole("link", { name: "Continue as guest" });
     await expect(guestLink).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
     page.on("request", (request) => {
       const path = new URL(request.url()).pathname;
       if (path.startsWith("/api/") && path !== "/api/guest/cameras") {
@@ -67,6 +68,36 @@ test.describe("Guest live view @high @mobile", () => {
     await expect(page.getByText("No live cameras are shared.")).toBeVisible();
     await expect(page.getByRole("combobox")).toHaveCount(0);
     expect(sockets).toEqual([]);
+  });
+
+  test("invalid camera data stays unavailable until a valid reload", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    const camera = { name: "entry", width: 640, height: 360 };
+    const sockets: string[] = [];
+    let catalog: unknown = { cameras: [camera] };
+    await page.route("**/api/guest/cameras", (route) =>
+      route.fulfill({ json: catalog }),
+    );
+    await page.routeWebSocket("**/live/**", (socket) => {
+      sockets.push(new URL(socket.url()).pathname);
+    });
+
+    await page.goto("/guest");
+    const unavailable = page.getByText("Guest live view is unavailable.");
+    await expect(unavailable).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    catalog = [{ ...camera, width: "640" }];
+    await page.reload();
+    await expect(unavailable).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await page.evaluate(() => document.fonts.ready.then(() => {}));
+    expect(sockets).toEqual([]);
+
+    catalog = [camera];
+    await page.reload();
+    await expect.poll(() => sockets).toEqual(["/live/guest/jsmpeg/entry"]);
   });
 });
 
