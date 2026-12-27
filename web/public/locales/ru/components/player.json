@@ -35,5 +35,6 @@
     },
     "decodedFrames": "Декодированные кадры:",
     "droppedFrameRate": "Частота пропущенных кадров:"
-  }
+  },
+  "videoUnavailable": "Видео недоступно"
 }

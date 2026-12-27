@@ -35,5 +35,6 @@
     },
     "decodedFrames": "Decoded Frames:",
     "droppedFrameRate": "Dropped Frame Rate:"
-  }
+  },
+  "videoUnavailable": "Video not available"
 }

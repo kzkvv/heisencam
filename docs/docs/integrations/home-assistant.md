@@ -57,6 +57,8 @@ To install the optional companion Lovelace card, please see the [separate
 installation instructions](https://github.com/dermotduffy/frigate-hass-card) for
 that card.
 
+Use the integration proxy for live video on Home Assistant dashboards. HeisenCam checks the browser origin on stream requests, so a dashboard on another host cannot open a direct WebSocket to the recorder.
+
 ## Configuration
 
 When configuring the integration, you will be asked for the `URL` of your Frigate instance which can be pointed at the internal unauthenticated port (`5000`) or the authenticated port (`8971`) for your instance. This may look like `http://<host>:5000/`.

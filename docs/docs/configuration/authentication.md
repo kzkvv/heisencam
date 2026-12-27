@@ -233,7 +233,11 @@ proxy:
 
 HeisenCam supports `admin`, `viewer`, and custom roles (see below). When using port `8971`, HeisenCam validates these headers and subsequent requests use the headers `remote-user` and `remote-role` for authorization.
 
-A default role can be provided. Any value in the mapped `role` header will override the default.
+HeisenCam uses `viewer` when you omit `proxy.default_role`. Set it to `none` to deny access when a proxy supplies no matching role. An explicit `null`, an invalid default, or a mapping to a deleted role denies access. Role names are matched without regard to case. Reserve `admin`, `viewer`, and `none` and give each custom role a distinct name.
+
+When a reverse proxy terminates TLS and connects to HeisenCam over HTTP, set `auth.cookie_secure: true`. HeisenCam sets the Secure flag automatically for its own HTTPS connections. Forward the original browser host using `Host` or `X-Forwarded-Host` for WebSocket and WebRTC requests. Configure your proxy to set these headers from the incoming host it serves.
+
+Changing a password or deleting a user invalidates their existing sessions. Role changes apply on the next authenticated request. Camera-scoped WebSocket commands use the current camera assignments for the connected role.
 
 <ConfigTabs>
 <TabItem value="ui">
@@ -281,7 +285,7 @@ In this example:
 - If the proxy passes a role header containing `sysadmins` or `access-level-security`, the user is assigned the `admin` role.
 - If the proxy passes a role header containing `camera-viewer`, the user is assigned the `viewer` role.
 - If the proxy passes a role header containing `operators`, the user is assigned the `operator` custom role.
-- If no mapping matches, HeisenCam falls back to `default_role` if configured.
+- If no mapping matches, the proxy default applies. A default of `none` denies access.
 - If `role_map` is not defined, HeisenCam assumes the role header directly contains `admin`, `viewer`, or a custom role name.
 
 **Note on matching semantics:**

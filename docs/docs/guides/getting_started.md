@@ -15,7 +15,7 @@ import NavPath from "@site/src/components/NavPath";
 
 If you already have an environment with Linux and Docker installed, you can continue to [Installing HeisenCam](#installing-frigate) below.
 
-If you already have HeisenCam installed through Docker or through a Home Assistant App, you can continue to [Configuring HeisenCam](#configuring-frigate) below.
+If HeisenCam is already running in Docker, you can continue to [Configuring HeisenCam](#configuring-frigate) below.
 
 :::
 
@@ -58,13 +58,7 @@ At this point, you can install the device in a permanent location. The remaining
 #### Finish setup via SSH
 
 1. Connect via SSH and login with your non-root user created during install
-1. Setup passwordless sudo so you don't have to type your password for each sudo command (change `blake` in the command below to your user)
-
-   ```bash
-   echo 'blake    ALL=(ALL) NOPASSWD:ALL' | sudo tee /etc/sudoers.d/user
-   ```
-
-1. Logout and login again to activate passwordless sudo
+1. Use `sudo` when a command requires administrator privileges. Keep your normal authentication settings.
 1. Setup automatic security updates for the OS (optional)
    1. Ensure everything is up to date by running
       ```bash
@@ -87,7 +81,7 @@ Now you have a minimal Debian server that requires very little maintenance.
 
 ## Installing HeisenCam {#installing-frigate}
 
-This section shows how to create a minimal directory structure for a Docker installation on Debian. If you have installed HeisenCam as a Home Assistant App or another way, you can continue to [Configuring HeisenCam](#configuring-frigate).
+This section shows how to create a minimal directory structure for a Docker installation on Debian. If you already have a running HeisenCam instance, you can continue to [Configuring HeisenCam](#configuring-frigate).
 
 ### Setup directories
 
@@ -196,7 +190,7 @@ cameras:
 
 ### Step 4: Configure detectors
 
-By default, HeisenCam will use a single OpenVINO detector running on the CPU.
+The new configuration template selects OpenVINO on CPU. An existing configuration without a `detectors` section falls back to the CPU detector. The six-camera sample specifies its CPU detector explicitly.
 
 In many cases, the integrated graphics on Intel CPUs provides sufficient performance for typical HeisenCam setups. If you have an Intel processor, you can follow the configuration below.
 
@@ -396,7 +390,7 @@ By default, HeisenCam will retain video of all tracked objects for 10 days. The 
 
 ### Step 7: Complete config
 
-At this point you have a complete config with basic functionality.
+Open **Recordings** for the camera you just added. Play a segment recorded after setup. If live video works but the timeline is empty, check the recording setting, the stream’s `record` role and the storage path.
 
 - View [common configuration examples](../configuration/config.md#common-configuration-examples) for a list of common configuration examples.
 - View [full config reference](../configuration/advanced/reference.md) for a complete list of configuration options.

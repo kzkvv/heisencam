@@ -1,6 +1,6 @@
 services:
   heisencam:
-    image: ${HEISENCAM_IMAGE:-ghcr.io/kzkvv/heisencam:candidate}
+    image: ${HEISENCAM_IMAGE:-ghcr.io/kzkvv/heisencam:2026.11.1}
     restart: unless-stopped
     shm_size: 512m
     environment:

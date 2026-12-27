@@ -105,9 +105,7 @@ class FrigateApp:
         self.log_queue: Queue = mp.Queue()
         self.camera_metrics: DictProxy = self.metrics_manager.dict()
 
-        self.embeddings_metrics = DataProcessorMetrics(
-            self.metrics_manager, list(config.classification.custom.keys())
-        )
+        self.embeddings_metrics = DataProcessorMetrics(self.metrics_manager)
         self.ptz_metrics: dict[str, PTZMetrics] = {}
         self.processes: dict[str, int] = {}
         self.embeddings: EmbeddingsContext | None = None
@@ -557,6 +555,7 @@ class FrigateApp:
                     username="admin",
                     role="admin",
                     password_hash=password_hash,
+                    password_changed_at=datetime.datetime.now(),
                     notification_tokens=[],
                 ).execute()
 

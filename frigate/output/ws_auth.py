@@ -11,7 +11,7 @@ def _get_valid_ws_roles(ws: Any, config: FrigateConfig) -> list[str]:
     role_header = ws.environ.get("HTTP_REMOTE_ROLE", "")
     roles = [
         role.strip()
-        for role in role_header.split(config.proxy.separator)
+        for role in role_header.split(config.proxy.separator or ",")
         if role.strip()
     ]
     return [role for role in roles if role in config.auth.roles]

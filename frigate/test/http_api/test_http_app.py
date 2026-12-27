@@ -1,3 +1,4 @@
+import copy
 from unittest.mock import Mock, patch
 
 import frigate.genai
@@ -56,6 +57,78 @@ class TestHttpApp(BaseTestHttp):
             viewer = {"remote-user": "viewer", "remote-role": "viewer"}
             self.assertEqual(client.get("/metrics", headers=viewer).status_code, 403)
             self.assertEqual(client.get("/metrics").status_code, 200)
+
+    def test_config_response_limits_cameras_to_role(self):
+        from frigate.api.auth import get_allowed_cameras_for_filter
+
+        back_yard = copy.deepcopy(self.minimal_config["cameras"]["front_door"])
+        self.minimal_config["cameras"]["back_yard"] = back_yard
+        self.minimal_config["go2rtc"] = {
+            "streams": {"front_door": [], "back_yard": [], "standalone": []},
+        }
+        self.minimal_config["auth"] = {
+            "roles": {"front_only": ["front_door"], "other": ["back_yard"]},
+            "guest_live_cameras": ["front_door", "back_yard"],
+        }
+        self.minimal_config["camera_groups"] = {
+            "mixed": {"cameras": ["front_door", "back_yard"]},
+            "other": {"cameras": ["back_yard"]},
+        }
+        app = super().create_app()
+        # resolve the allow-list from the configured roles
+        del app.dependency_overrides[get_allowed_cameras_for_filter]
+
+        with AuthTestClient(app) as client:
+            config = client.get(
+                "/config",
+                headers={"remote-user": "limited", "remote-role": "front_only"},
+            ).json()
+            assert list(config["cameras"]) == ["front_door"]
+            assert list(config["go2rtc"]["streams"]) == ["front_door"]
+            assert list(config["camera_groups"]) == ["mixed"]
+            assert config["camera_groups"]["mixed"]["cameras"] == ["front_door"]
+            assert "other" not in config["auth"]["roles"]
+            assert config["auth"]["guest_live_cameras"] == ["front_door"]
+            assert "back_yard" not in str(config)
+
+            for headers in ({"remote-user": "viewer", "remote-role": "viewer"}, {}):
+                with self.subTest(role=headers.get("remote-role", "admin")):
+                    config = client.get("/config", headers=headers).json()
+                    assert config["auth"]["guest_live_cameras"] == [
+                        "front_door",
+                        "back_yard",
+                    ]
+                    assert set(config["cameras"]) == {"front_door", "back_yard"}
+                    assert set(config["go2rtc"]["streams"]) == {
+                        "front_door",
+                        "back_yard",
+                        "standalone",
+                    }
+
+    def test_profile_reports_full_camera_access(self):
+        back_yard = copy.deepcopy(self.minimal_config["cameras"]["front_door"])
+        self.minimal_config["cameras"]["back_yard"] = back_yard
+        self.minimal_config["auth"] = {
+            "roles": {
+                "front_only": ["front_door"],
+                "both": ["front_door", "back_yard"],
+            }
+        }
+        app = super().create_app()
+
+        with AuthTestClient(app) as client:
+            for role, expected in (
+                ("front_only", False),
+                ("both", True),
+                ("viewer", True),
+                ("admin", True),
+            ):
+                with self.subTest(role=role):
+                    profile = client.get(
+                        "/profile",
+                        headers={"remote-user": "user", "remote-role": role},
+                    ).json()
+                    assert profile["full_camera_access"] is expected
 
     def test_viewer_config_keeps_live_stream_names(self):
         self.minimal_config["go2rtc"] = {
@@ -127,6 +200,37 @@ class TestHttpApp(BaseTestHttp):
     ####################################################################################################################
     ###################################  Credential redaction sentinel  ################################################
     ####################################################################################################################
+    def test_config_response_masks_nonstandard_camera_credentials(self):
+        """Usernames outside [a-zA-Z0-9_-] and reordered query credentials."""
+        secret = "hunter2"
+        paths = [
+            f"rtsp://a.b:{secret}@10.0.0.1/live",
+            f"rtsp://a%40b:{secret}@10.0.0.1/live",
+            f"rtsp://a+b:{secret}@10.0.0.1/live",
+            f"rtsp://a$b:{secret}@10.0.0.1/live",
+            f"http://10.0.0.1/snap?password={secret}&user=a",
+        ]
+        front_door = self.minimal_config["cameras"]["front_door"]
+        front_door["ffmpeg"]["inputs"][0]["path"] = paths[0]
+        for index, path in enumerate(paths[1:]):
+            camera = copy.deepcopy(front_door)
+            camera["ffmpeg"]["inputs"][0]["path"] = path
+            self.minimal_config["cameras"][f"cam_{index}"] = camera
+        self.minimal_config["go2rtc"] = {
+            "streams": {"list": paths, "single": paths[0]},
+        }
+        app = super().create_app()
+
+        with AuthTestClient(app) as client:
+            for headers in (
+                {"remote-user": "viewer", "remote-role": "viewer"},
+                {},
+            ):
+                with self.subTest(role=headers.get("remote-role", "admin")):
+                    response = client.get("/config", headers=headers)
+                    assert response.status_code == 200
+                    assert secret not in response.text
+
     def test_config_response_redacts_mqtt_password_with_sentinel(self):
         self.minimal_config["mqtt"]["user"] = "mqttuser"
         self.minimal_config["mqtt"]["password"] = "supersecret"

@@ -27,7 +27,7 @@ from frigate.api.defs.query.recordings_query_parameters import (
 )
 from frigate.api.defs.response.generic_response import GenericResponse
 from frigate.api.defs.tags import Tags
-from frigate.const import RECORD_DIR
+from frigate.const import MAX_SEGMENT_DURATION, RECORD_DIR
 from frigate.models import Event, Recordings
 from frigate.util.time import get_dst_transitions
 
@@ -239,6 +239,11 @@ async def recordings(
 ):
     """Return camera recordings in the requested window, defaulting to the last hour."""
     after, before = _recording_window(after, before)
+    if not (math.isfinite(after) and math.isfinite(before)):
+        return JSONResponse(
+            {"message": "Use a finite recording window"}, status_code=422
+        )
+
     recordings = (
         Recordings.select(
             Recordings.id,
@@ -252,6 +257,7 @@ async def recordings(
         )
         .where(
             Recordings.camera == camera_name,
+            Recordings.start_time >= after - MAX_SEGMENT_DURATION,
             Recordings.end_time >= after,
             Recordings.start_time <= before,
         )
@@ -344,13 +350,18 @@ def no_recordings(
     Recordings can be filtered by cameras and kept based on motion, objects, or audio attributes.
     """,
 )
-async def delete_recordings(
+def delete_recordings(
     start: float = PathParam(..., description="Start timestamp (unix)"),
     end: float = PathParam(..., description="End timestamp (unix)"),
     params: RecordingsDeleteQueryParams = Depends(),
     allowed_cameras: list[str] = Depends(get_allowed_cameras_for_filter),
 ):
     """Delete recordings in the specified time range."""
+    if not (math.isfinite(start) and math.isfinite(end)):
+        return JSONResponse(
+            {"message": "Use a finite recording window"}, status_code=422
+        )
+
     if start >= end:
         return JSONResponse(
             content={

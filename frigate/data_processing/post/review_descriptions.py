@@ -31,7 +31,7 @@ from frigate.genai.manager import GenAIClientManager
 from frigate.models import Recordings, ReviewSegment
 from frigate.output.preview import is_camera_preview_frame
 from frigate.util.builtin import EventsPerSecond, InferenceSpeed
-from frigate.util.image import get_image_from_recording
+from frigate.util.image import get_image_from_recording, read_image
 
 from ..post.api import PostProcessorApi
 from ..types import DataProcessorMetrics
@@ -509,10 +509,10 @@ class ReviewDescriptionProcessor(PostProcessorApi):
 
         thumbs = []
         for idx, thumb_path in enumerate(frame_paths):
-            thumb_data = cv2.imread(thumb_path)
+            thumb_data = read_image(thumb_path)
 
             if thumb_data is None:
-                logger.warning(  # type: ignore[unreachable]
+                logger.warning(
                     "Could not read preview frame at %s, skipping", thumb_path
                 )
                 continue

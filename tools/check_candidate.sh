@@ -4,6 +4,7 @@ set -euo pipefail
 image="${1:?Pass the image under test}"
 revision="${2:?Pass its source revision}"
 test "$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$revision"
+docker run --rm --network none --entrypoint cat "$image" /opt/frigate/LICENSE | cmp - LICENSE
 docker run --rm --network none --entrypoint python3 \
   -e EXPECTED_VERSION="$(cat VERSION)-${revision:0:7}" "$image" \
   -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
@@ -22,7 +23,8 @@ docker run --rm --network none --entrypoint python3 "$image" -m unittest \
   frigate.test.test_detection_evidence frigate.test.test_debug_replay \
   frigate.test.test_video frigate.test.test_performance \
   frigate.test.test_review_fixes frigate.test.test_person_detection_latency \
-  frigate.test.http_api.test_http_event frigate.test.http_api.test_http_media \
+  frigate.test.http_api.test_http_event frigate.test.http_api.test_http_event_metadata \
+  frigate.test.test_media_auth frigate.test.http_api.test_http_media \
   frigate.test.http_api.test_http_latest_frame
 docker run --rm --network none --entrypoint python3 "$image" -c \
   'from importlib.util import find_spec; assert find_spec("frigate.plus") is None'
@@ -46,6 +48,7 @@ trap cleanup EXIT
 started=$(date +%s)
 "${compose[@]}" up -d --wait --wait-timeout 120
 container=$("${compose[@]}" ps -q heisencam)
+docker exec "$container" nginx -t
 ffmpeg=$(docker exec "$container" python3 /usr/local/ffmpeg/get_ffmpeg_path.py)
 python3 tools/check_demo_capture.py --base-url "http://127.0.0.1:$HEISENCAM_PORT" \
   --started "$started" --container "$container" --ffmpeg "$ffmpeg"

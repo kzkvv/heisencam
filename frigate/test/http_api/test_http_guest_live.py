@@ -62,6 +62,39 @@ class TestGuestLive(BaseTestHttp):
                     )
                     self.assertEqual(response.status_code, 403)
 
+    def test_guest_video_uses_the_same_origin_policy_on_both_ports(self):
+        headers = {
+            "x-original-url": "/live/guest/jsmpeg/front_door",
+            "x-original-method": "GET",
+            "x-original-upgrade": "websocket",
+            "x-original-host": "recorder.local",
+            "x-forwarded-host": "cameras.example",
+            "x-guest-live": "1",
+        }
+        with self._client() as client:
+            for port in ("8971", "5000"):
+                for origin, expected in (
+                    ("https://recorder.local", 202),
+                    ("https://cameras.example", 202),
+                    ("https://other.example", 403),
+                ):
+                    with self.subTest(port=port, origin=origin):
+                        response = client.get(
+                            "/auth",
+                            headers={
+                                **headers,
+                                "x-server-port": port,
+                                "origin": origin,
+                            },
+                        )
+                        self.assertEqual(response.status_code, expected)
+                        if expected == 202:
+                            self.assertEqual(
+                                response.headers["remote-role"], GUEST_LIVE_ROLE
+                            )
+                        else:
+                            self.assertNotIn("remote-role", response.headers)
+
     def test_normal_routes_still_require_login(self):
         with self._client() as client:
             for path, method in (

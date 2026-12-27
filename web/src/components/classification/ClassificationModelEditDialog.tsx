@@ -113,7 +113,7 @@ export default function ClassificationModelEditDialog({
     const sharedFields = {
       enabled: z.boolean(),
       saveAttempts: z.coerce
-        .number({ message: t("edit.errors.saveAttemptsInvalid") })
+        .number<number>({ message: t("edit.errors.saveAttemptsInvalid") })
         .int(t("edit.errors.saveAttemptsInvalid"))
         .min(0, t("edit.errors.saveAttemptsInvalid")),
     };
@@ -132,10 +132,10 @@ export default function ClassificationModelEditDialog({
         ...sharedFields,
         motion: z.boolean(),
         interval: z.preprocess(
-          (val) =>
+          (val: string | number | null | undefined) =>
             val === "" || val === null || val === undefined ? undefined : val,
           z.coerce
-            .number({ message: t("edit.errors.intervalInvalid") })
+            .number<number>({ message: t("edit.errors.intervalInvalid") })
             .int(t("edit.errors.intervalInvalid"))
             .positive(t("edit.errors.intervalInvalid"))
             .optional(),
@@ -162,7 +162,11 @@ export default function ClassificationModelEditDialog({
     }
   }, [isObjectModel, t]);
 
-  const form = useForm<ObjectFormData | StateFormData>({
+  const form = useForm<
+    z.input<typeof formSchema>,
+    unknown,
+    z.output<typeof formSchema>
+  >({
     resolver: zodResolver(formSchema),
     defaultValues: isObjectModel
       ? ({

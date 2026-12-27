@@ -5,7 +5,7 @@ from threading import Lock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from frigate.config import FrigateConfig
+from frigate.config import AuthConfig, FrigateConfig
 from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.output.output import OutputProcess
 from frigate.output.ws_auth import ws_has_camera_access
@@ -80,7 +80,7 @@ class TestWsHasCameraAccess(unittest.TestCase):
         self.config.auth.guest_live_cameras = ["front_door", "back_door"]
         self.config.birdseye.enabled = False
         stop = Mock()
-        stop.is_set.side_effect = [False, False, True]
+        stop.is_set.side_effect = [False, False, False, True]
         process = OutputProcess(self.config, stop)
         camera = self.config.cameras["front_door"]
 
@@ -104,6 +104,22 @@ class TestWsHasCameraAccess(unittest.TestCase):
             (None, None),
             ("config/cameras/front_door/add", camera),
             (None, None),
+            (None, None),
+        ]
+        birdseye_updates = Mock()
+        birdseye_updates.check_for_update.return_value = (None, None)
+        auth_updates = Mock()
+        # A role edit can carry an older guest list after the camera was replaced.
+        role_edit = AuthConfig(
+            roles={"limited_user": ["back_door"]},
+            guest_live_enabled=True,
+            guest_live_cameras=["front_door"],
+        )
+        auth_updates.check_for_update.side_effect = [
+            (None, None),
+            (None, None),
+            ("config/auth", role_edit),
+            (None, None),
         ]
         grants = []
 
@@ -115,7 +131,10 @@ class TestWsHasCameraAccess(unittest.TestCase):
         with (
             patch.object(process, "pre_run_setup"),
             patch("frigate.output.output.make_server", return_value=server),
-            patch("frigate.output.output.ConfigSubscriber") as birdseye_updates,
+            patch(
+                "frigate.output.output.ConfigSubscriber",
+                side_effect=[birdseye_updates, auth_updates],
+            ),
             patch(
                 "frigate.config.camera.updater.ConfigSubscriber", return_value=updates
             ),
@@ -124,11 +143,23 @@ class TestWsHasCameraAccess(unittest.TestCase):
             patch("frigate.output.output.PreviewRecorder"),
             patch("frigate.output.output.move_preview_frames"),
         ):
-            birdseye_updates.return_value.check_for_update.return_value = (None, None)
             detections.return_value.check_for_update.side_effect = capture_grants
             process.run()
 
-        self.assertEqual(grants, [["back_door"], ["back_door"]])
+        self.assertEqual(grants, [["back_door"], ["back_door"], ["back_door"]])
+        self.assertFalse(ws_has_camera_access(removed_guest, "front_door", self.config))
+        self.assertTrue(ws_has_camera_access(other_guest, "back_door", self.config))
+        limited = self._make_ws("limited_user")
+        self.assertFalse(ws_has_camera_access(limited, "front_door", self.config))
+        self.assertTrue(ws_has_camera_access(limited, "back_door", self.config))
         removed_guest.close.assert_called_once()
         other_guest.close.assert_not_called()
         viewer.close.assert_not_called()
+
+    def test_replaced_auth_config_revokes_camera(self):
+        ws = self._make_ws("limited_user")
+        self.assertTrue(ws_has_camera_access(ws, "front_door", self.config))
+
+        self.config.auth = AuthConfig(roles={"limited_user": ["back_door"]})
+        self.assertFalse(ws_has_camera_access(ws, "front_door", self.config))
+        self.assertTrue(ws_has_camera_access(ws, "back_door", self.config))

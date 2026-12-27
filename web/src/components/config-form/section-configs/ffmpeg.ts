@@ -15,6 +15,8 @@ const ffmpegArgsWidget = (
   "ui:widget": "FfmpegArgsWidget",
   "ui:options": {
     suppressMultiSchema: true,
+    // A list value renders through a different anyOf branch and layout
+    forceSplitLayout: true,
     ffmpegPresetField: presetField,
     ...extraOptions,
   },
@@ -38,7 +40,9 @@ const ffmpeg: SectionConfigOverrides = {
             return value.length > 0;
           }
           if (typeof value === "string") {
-            return !value.startsWith("preset-");
+            return (
+              value !== "" && value !== "auto" && !value.startsWith("preset-")
+            );
           }
           return false;
         },
@@ -135,13 +139,11 @@ const ffmpeg: SectionConfigOverrides = {
           hwaccel_args: ffmpegArgsWidget("hwaccel_args", {
             allowInherit: true,
             hideDescription: true,
-            forceSplitLayout: true,
             showArrayItemDescription: true,
           }),
           input_args: ffmpegArgsWidget("input_args", {
             allowInherit: true,
             hideDescription: true,
-            forceSplitLayout: true,
             showArrayItemDescription: true,
           }),
           output_args: {

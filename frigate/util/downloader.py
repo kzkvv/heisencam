@@ -49,29 +49,43 @@ class ModelDownloader:
         self.download_thread.start()
 
     def _download_models(self):
-        for file_name in self.file_names:
+        try:
+            self._download_files()
+        finally:
+            self.download_complete.set()
+            self.requestor.stop()
+
+    def _download_files(self):
+        for index, file_name in enumerate(self.file_names):
             path = os.path.join(self.download_path, file_name)
-            lock_path = f"{path}.lock"
-            lock = FileLock(lock_path, cleanup_stale_on_init=True)
 
-            if not os.path.exists(path):
-                with lock:
-                    if not os.path.exists(path):
-                        self.download_func(path)
+            try:
+                if not os.path.exists(path):
+                    with FileLock(f"{path}.lock", cleanup_stale_on_init=True):
+                        if not os.path.exists(path):
+                            self.download_func(path)
 
-            self.requestor.send_data(
-                UPDATE_MODEL_STATE,
-                {
-                    "model": f"{self.model_name}-{file_name}",
-                    "state": ModelStatusTypesEnum.downloaded,
-                },
+                if not os.path.exists(path):
+                    raise FileNotFoundError(path)
+            except Exception:
+                logger.exception("Failed to download model file %s", file_name)
+                self.mark_files_state(
+                    self.requestor,
+                    self.model_name,
+                    self.file_names[index:],
+                    ModelStatusTypesEnum.error,
+                )
+                return
+
+            self.mark_files_state(
+                self.requestor,
+                self.model_name,
+                [file_name],
+                ModelStatusTypesEnum.downloaded,
             )
 
         if self.complete_func:
             self.complete_func()
-
-        self.requestor.stop()
-        self.download_complete.set()
 
     @staticmethod
     def download_from_url(url: str, save_path: str, silent: bool = False) -> Path:

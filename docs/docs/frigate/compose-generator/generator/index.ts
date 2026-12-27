@@ -74,7 +74,7 @@ function buildImage(device: DeviceConfig, releaseImage: string, releaseRef: stri
     `      context: https://github.com/kzkvv/heisencam.git#${releaseRef}`,
     "      dockerfile: docker/classic/Dockerfile",
     "      args:",
-    '        FRIGATE_BASE: "${HEISENCAM_HARDWARE_BASE:?Set the matching 0.18.3 hardware base image}"',
+    '        FRIGATE_BASE: "${HEISENCAM_HARDWARE_BASE:?Set the matching 0.18.4 hardware base image}"',
   ];
 }
 

@@ -61,7 +61,7 @@ export default function DockerComposeGenerator() {
         {needsLocalHardwareImage(device, image) && (
           <Admonition type="info" title="Hardware-specific build">
             This option builds HeisenCam from a compatible base image. Set
-            <code>HEISENCAM_HARDWARE_BASE</code> to the matching 0.18.3 hardware
+            <code>HEISENCAM_HARDWARE_BASE</code> to the matching 0.18.4 hardware
             variant, preferably pinned by digest, before running Compose.
           </Admonition>
         )}

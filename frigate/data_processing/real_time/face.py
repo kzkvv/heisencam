@@ -27,7 +27,7 @@ from frigate.data_processing.common.face.model import (
 )
 from frigate.types import TrackedObjectUpdateTypesEnum
 from frigate.util.builtin import EventsPerSecond, InferenceSpeed
-from frigate.util.image import area
+from frigate.util.image import area, read_image, write_image
 from frigate.util.path import safe_join, sanitize_path_component
 
 from ..types import DataProcessorMetrics
@@ -440,10 +440,10 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
             id = f"{id_time}-{id_rand}"
 
             if current_file:
-                img = cv2.imread(current_file)
+                img = read_image(current_file)
 
             if img is None:
-                return {  # type: ignore[unreachable]
+                return {
                     "message": "Invalid image file.",
                     "success": False,
                 }
@@ -566,7 +566,7 @@ class FaceRealTimeProcessor(RealTimeProcessorApi):
                 folder, f"{event_id}-{timestamp}-{sub_label}-{score}.webp"
             )
             os.makedirs(folder, exist_ok=True)
-            cv2.imwrite(file, frame)
+            write_image(file, frame)
 
             files = sorted(
                 filter(lambda f: f.endswith(".webp"), os.listdir(folder)),
