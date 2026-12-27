@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 
 from frigate.camera.maintainer import CameraMaintainer
+from frigate.config import FrigateConfig
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
     CameraConfigUpdateSubscriber,
@@ -35,6 +36,49 @@ class TestCameraLifecycleBatch(unittest.TestCase):
         ]
         receiver.return_value.check_for_update.side_effect = [*messages, (None, None)]
         return subscriber
+
+    def test_capture_drain_cannot_erase_the_tracker_replacement(self):
+        boot = FrigateConfig(mqtt={"enabled": False}, cameras={})
+        old, replacement = object(), object()
+        with (
+            patch("frigate.config.camera.updater.ConfigSubscriber"),
+            patch("frigate.track.object_processing.InterProcessRequestor"),
+            patch("frigate.track.object_processing.DetectionPublisher"),
+            patch("frigate.track.object_processing.EventUpdatePublisher"),
+            patch("frigate.track.object_processing.EventEndSubscriber"),
+            patch("frigate.track.object_processing.EventMetadataSubscriber"),
+        ):
+            tracker = TrackedObjectProcessor(boot, Mock(), Mock(), Mock(), Mock())
+            capture = CameraConfigUpdateSubscriber(
+                boot, {}, [CameraConfigUpdateEnum.add, CameraConfigUpdateEnum.remove]
+            )
+        remove = ("config/cameras/front/remove", old)
+        add = ("config/cameras/front/add", replacement)
+        capture.subscriber = Mock()
+        capture.subscriber.check_for_update.side_effect = [
+            remove,
+            (None, None),
+            add,
+            (None, None),
+        ]
+        changes = iter([remove, add])
+
+        def drain_tracker():
+            message = next(changes, None)
+            if message:
+                return message
+            # Capture drains its first message after the tracker received both.
+            self.assertEqual(capture.check_for_updates(), {"remove": ["front"]})
+            return None, None
+
+        updates = tracker.camera_config_subscriber
+        updates.subscriber.check_for_update.side_effect = drain_tracker
+        self.assertEqual(
+            updates.check_for_updates(), {"remove": ["front"], "add": ["front"]}
+        )
+        self.assertIs(tracker.config.cameras["front"], replacement)
+        self.assertEqual(capture.check_for_updates(), {"add": ["front"]})
+        self.assertIs(capture.camera_configs["front"], replacement)
 
     def test_only_surviving_adds_start_after_the_old_source_stops(self):
         for actions, survives in (

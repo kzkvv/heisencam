@@ -64,7 +64,9 @@ class TrackedObjectProcessor(threading.Thread):
         stop_event: MpEvent,
     ) -> None:
         super().__init__(name="detected_frames_processor")
-        self.config = config
+        # Capture and tracking drain lifecycle messages independently. A later
+        # removal in the capture thread must not erase our pending replacement.
+        self.config = config.model_copy(update={"cameras": config.cameras.copy()})
         self.dispatcher = dispatcher
         self.tracked_objects_queue = tracked_objects_queue
         self.stop_event: MpEvent = stop_event
@@ -78,6 +80,7 @@ class TrackedObjectProcessor(threading.Thread):
             self.config.cameras,
             [
                 CameraConfigUpdateEnum.add,
+                CameraConfigUpdateEnum.detect,
                 CameraConfigUpdateEnum.enabled,
                 CameraConfigUpdateEnum.motion,
                 CameraConfigUpdateEnum.objects,
@@ -733,9 +736,6 @@ class TrackedObjectProcessor(threading.Thread):
                 self.requestor.send_data(UPDATE_CAMERA_ACTIVITY, self.camera_activity)
 
             for camera in updated_topics.get("add", []):
-                self.config.cameras[camera] = (
-                    self.camera_config_subscriber.camera_configs[camera]
-                )
                 self.create_camera_state(camera)
 
             # manage camera disabled state
