@@ -35,6 +35,61 @@ for name, orig in _originals.items():
 
 
 class TestMaintainer(unittest.IsolatedAsyncioTestCase):
+    async def test_failed_remux_removes_partial_output_and_retries(self):
+        config = MagicMock(spec=FrigateConfig)
+        config.cameras = {}
+        config.ffmpeg = SimpleNamespace(ffmpeg_path="ffmpeg")
+        maintainer = RecordingMaintainer(config, MagicMock())
+        start = datetime.datetime(2026, 12, 27, tzinfo=datetime.UTC)
+        end = start + datetime.timedelta(seconds=10)
+        info = SimpleNamespace(
+            motion_count=0,
+            active_object_count=0,
+            region_count=0,
+            average_dBFS=0,
+            motion_heatmap=None,
+        )
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            cache = root / "cache.mp4"
+            cache.write_bytes(b"source")
+            maintainer.end_time_cache[str(cache)] = (end, 10)
+            archive = root / "archive"
+
+            async def remux(*args, **kwargs):
+                path = Path(args[-1])
+                path.write_bytes(b"partial" if process.returncode else b"complete")
+                return process
+
+            process = SimpleNamespace(
+                returncode=1, communicate=AsyncMock(return_value=(None, b"failure\xff"))
+            )
+            with (
+                patch("frigate.record.maintainer.RECORD_DIR", str(archive)),
+                patch(
+                    "frigate.record.maintainer.asyncio.create_subprocess_exec",
+                    side_effect=remux,
+                ),
+            ):
+                self.assertIsNone(
+                    await maintainer.move_segment(
+                        "cam", start, end, 10, str(cache), info
+                    )
+                )
+                self.assertEqual(list(archive.rglob("*.mp4")), [])
+                self.assertTrue(cache.exists())
+                self.assertIn(str(cache), maintainer.end_time_cache)
+
+                process.returncode = 0
+                recording = await maintainer.move_segment(
+                    "cam", start, end, 10, str(cache), info
+                )
+
+            self.assertEqual(Path(recording["path"]).read_bytes(), b"complete")
+            self.assertFalse(cache.exists())
+            self.assertNotIn(str(cache), maintainer.end_time_cache)
+
     async def test_move_files_survives_bad_filename(self):
         config = MagicMock(spec=FrigateConfig)
         config.cameras = {}

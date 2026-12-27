@@ -151,7 +151,8 @@
     "ID": "ID",
     "all": "Все",
     "none": "Ничего",
-    "other": "Другой"
+    "other": "Другой",
+    "notAvailable": "Н/Д"
   },
   "unit": {
     "speed": {

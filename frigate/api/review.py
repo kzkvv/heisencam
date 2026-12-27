@@ -160,14 +160,12 @@ async def review(
     elif reviewed == 1:
         review_query = review_query.where(UserReviewStatus.has_been_reviewed == True)
 
-    # Apply ordering and limit
-    review_query = (
-        review_query.order_by(ReviewSegment.severity.asc())
-        .order_by(ReviewSegment.start_time.desc())
-        .limit(limit)
-        .dicts()
-        .iterator()
-    )
+    if params.sort == "date_asc":
+        ordering = (ReviewSegment.start_time.asc(), ReviewSegment.id.asc())
+    else:
+        ordering = (ReviewSegment.start_time.desc(), ReviewSegment.id.desc())
+
+    review_query = review_query.order_by(*ordering).limit(limit).dicts().iterator()
 
     return JSONResponse(content=[r for r in review_query])
 

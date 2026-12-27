@@ -141,6 +141,7 @@ class StorageMaintainer(threading.Thread):
 
         retained_events = (
             Event.select(
+                Event.camera,
                 Event.start_time,
                 Event.end_time,
             )
@@ -156,7 +157,7 @@ class StorageMaintainer(threading.Thread):
         deleted_recordings = []
         for recording in recordings:
             # check if 1 hour of storage has been reclaimed
-            if deleted_segments_size > hourly_bandwidth:
+            if deleted_segments_size >= hourly_bandwidth:
                 break
 
             keep = False
@@ -173,7 +174,9 @@ class StorageMaintainer(threading.Thread):
 
                 # if the event is in progress or ends after the recording starts, keep it
                 # and stop looking at events
-                if event.end_time is None or event.end_time >= recording.start_time:
+                if event.camera == recording.camera and (
+                    event.end_time is None or event.end_time >= recording.start_time
+                ):
                     keep = True
                     break
 
@@ -181,8 +184,12 @@ class StorageMaintainer(threading.Thread):
                 # this event and check the next event for an overlap.
                 # since the events and recordings are sorted, we can skip events
                 # that end before the previous recording segment started on future segments
-                if event.end_time < recording.start_time:
-                    event_start = idx
+                if (
+                    idx == event_start
+                    and event.end_time is not None
+                    and event.end_time < recording.start_time
+                ):
+                    event_start = idx + 1
 
             # Delete recordings not retained indefinitely
             if not keep:
@@ -214,7 +221,7 @@ class StorageMaintainer(threading.Thread):
             )
 
             for recording in recordings:
-                if deleted_segments_size > hourly_bandwidth:
+                if deleted_segments_size >= hourly_bandwidth:
                     break
 
                 try:
@@ -230,6 +237,12 @@ class StorageMaintainer(threading.Thread):
         logger.debug(f"Expiring {len(deleted_recordings)} recordings")
         # delete up to 100,000 at a time
         max_deletes = 100000
+
+        deleted_recordings_list = [r.id for r in deleted_recordings]
+        for i in range(0, len(deleted_recordings_list), max_deletes):
+            Recordings.delete().where(
+                Recordings.id << deleted_recordings_list[i : i + max_deletes]
+            ).execute()
 
         # Update has_clip for events that overlap with deleted recordings
         if deleted_recordings:
@@ -254,11 +267,18 @@ class StorageMaintainer(threading.Thread):
             # Find all events that overlap with deleted recordings time range per camera
             events_to_update = []
             for camera, time_range in camera_recordings.items():
+                surviving_recordings = Recordings.select(Recordings.id).where(
+                    Recordings.camera == Event.camera,
+                    Recordings.end_time > Event.start_time,
+                    Event.end_time.is_null() | (Recordings.start_time < Event.end_time),
+                )
                 overlapping_events = Event.select(Event.id).where(
                     Event.camera == camera,
                     Event.has_clip == True,
                     Event.start_time < time_range["max_end"],
-                    Event.end_time > time_range["min_start"],
+                    Event.end_time.is_null()
+                    | (Event.end_time > time_range["min_start"]),
+                    ~fn.EXISTS(surviving_recordings),
                 )
 
                 for event in overlapping_events:
@@ -272,12 +292,6 @@ class StorageMaintainer(threading.Thread):
                 logger.debug(
                     f"Updated has_clip to False for {len(events_to_update)} events"
                 )
-
-        deleted_recordings_list = [r.id for r in deleted_recordings]
-        for i in range(0, len(deleted_recordings_list), max_deletes):
-            Recordings.delete().where(
-                Recordings.id << deleted_recordings_list[i : i + max_deletes]
-            ).execute()
 
     def run(self) -> None:
         """Check every 5 minutes if storage needs to be cleaned up."""

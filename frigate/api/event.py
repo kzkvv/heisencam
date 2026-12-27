@@ -15,7 +15,7 @@ import numpy as np
 from fastapi import APIRouter, Request
 from fastapi.params import Depends
 from fastapi.responses import JSONResponse
-from peewee import JOIN, DoesNotExist, fn, operator
+from peewee import DoesNotExist, fn, operator
 from playhouse.shortcuts import model_to_dict
 
 from frigate.api.auth import (
@@ -54,7 +54,7 @@ from frigate.comms.event_metadata_updater import EventMetadataTypeEnum
 from frigate.config.classification import ObjectClassificationType
 from frigate.const import CLIPS_DIR
 from frigate.embeddings import EmbeddingsContext
-from frigate.models import Event, ReviewSegment, Timeline, Trigger
+from frigate.models import Event, Timeline, Trigger
 from frigate.track.object_processing import TrackedObject
 from frigate.util.file import get_event_thumbnail_bytes
 from frigate.util.path import get_trigger_thumbnail_path, safe_join
@@ -194,18 +194,14 @@ def events(
             sub_label_clauses.append(Event.sub_label.is_null())
 
         for label in filtered_sub_labels:
-            lowered = label.lower()
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) == lowered
-            )  # include exact matches (case-insensitive)
+            # SQLite LOWER() only folds ASCII, so lower both sides in SQL to
+            # keep non-ASCII names matching exactly
+            stored = fn.LOWER(Event.sub_label.cast("text"))
+            sub_label_clauses.append(stored == fn.LOWER(label))
 
-            # include this label when part of a list (LIKE is case-insensitive in sqlite for ASCII)
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) % f"*{lowered},*"
-            )
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) % f"*, {lowered}*"
-            )
+            # include this label when part of a list
+            sub_label_clauses.append(stored % fn.LOWER(f"*{label},*"))
+            sub_label_clauses.append(stored % fn.LOWER(f"*, {label}*"))
 
         sub_label_clause = reduce(operator.or_, sub_label_clauses)
         clauses.append(sub_label_clause)
@@ -580,7 +576,6 @@ def events_search(
         Event.has_snapshot,
         Event.top_score,
         Event.data,
-        ReviewSegment.thumb_path,
     ]
 
     if include_thumbnails:
@@ -613,18 +608,14 @@ def events_search(
             sub_label_clauses.append(Event.sub_label.is_null())
 
         for label in filtered_sub_labels:
-            lowered = label.lower()
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) == lowered
-            )  # include exact matches (case-insensitive)
+            # SQLite LOWER() only folds ASCII, so lower both sides in SQL to
+            # keep non-ASCII names matching exactly
+            stored = fn.LOWER(Event.sub_label.cast("text"))
+            sub_label_clauses.append(stored == fn.LOWER(label))
 
-            # include this label when part of a list (LIKE is case-insensitive in sqlite for ASCII)
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) % f"*{lowered},*"
-            )
-            sub_label_clauses.append(
-                fn.LOWER(Event.sub_label.cast("text")) % f"*, {lowered}*"
-            )
+            # include this label when part of a list
+            sub_label_clauses.append(stored % fn.LOWER(f"*{label},*"))
+            sub_label_clauses.append(stored % fn.LOWER(f"*, {label}*"))
 
         event_filters.append(reduce(operator.or_, sub_label_clauses))
 
@@ -806,11 +797,7 @@ def events_search(
         return JSONResponse(content=[])
 
     # Fetch events in a single query
-    events_query = Event.select(*selected_columns).join(
-        ReviewSegment,
-        JOIN.LEFT_OUTER,
-        on=(fn.json_extract(ReviewSegment.data, "$.detections").contains(Event.id)),
-    )
+    events_query = Event.select(*selected_columns)
 
     # Apply filters, if any
     if event_filters:
@@ -925,7 +912,13 @@ def events_summary(
 
     grouped: dict[tuple, dict] = {}
 
-    for period_start, period_end, period_offset in dst_periods:
+    for index, (period_start, period_end, period_offset) in enumerate(dst_periods):
+        # A transition timestamp belongs to the period with the new offset.
+        period_end_filter = (
+            Event.start_time <= period_end
+            if index == len(dst_periods) - 1
+            else Event.start_time < period_end
+        )
         hours_offset = int(period_offset / 60 / 60)
         minutes_offset = int(period_offset / 60 - hours_offset * 60)
         period_hour_modifier = f"{hours_offset} hour"
@@ -936,7 +929,6 @@ def events_summary(
                 Event.camera,
                 Event.label,
                 Event.sub_label,
-                Event.data,
                 fn.strftime(
                     "%Y-%m-%d",
                     fn.datetime(
@@ -953,13 +945,12 @@ def events_summary(
                 reduce(operator.and_, clauses)
                 & (Event.camera << allowed_cameras)
                 & (Event.start_time >= period_start)
-                & (Event.start_time <= period_end)
+                & period_end_filter
             )
             .group_by(
                 Event.camera,
                 Event.label,
                 Event.sub_label,
-                Event.data,
                 (Event.start_time + period_offset).cast("int") / (3600 * 24),
                 Event.zones,
             )
@@ -971,7 +962,6 @@ def events_summary(
                 g.camera,
                 g.label,
                 g.sub_label,
-                json.dumps(g.data, sort_keys=True) if g.data is not None else None,
                 g.day,
                 json.dumps(g.zones, sort_keys=True) if g.zones is not None else None,
             )
@@ -983,7 +973,6 @@ def events_summary(
                     "camera": g.camera,
                     "label": g.label,
                     "sub_label": g.sub_label,
-                    "data": g.data,
                     "day": g.day,
                     "zones": g.zones,
                     "count": int(g.count or 0),
@@ -1563,6 +1552,7 @@ def create_event(
             "api",
             body.draw,
             body.pre_capture,
+            body.path_data,
         ),
         EventMetadataTypeEnum.manual_event_create.value,
     )

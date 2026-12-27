@@ -620,6 +620,15 @@ class FrigateConfig(FrigateBaseModel):
 
     @model_validator(mode="after")
     def post_validation(self) -> Self:
+        default_role = (self.proxy.default_role or "").lower()
+        if default_role != "none" and default_role not in {
+            r.lower() for r in self.auth.roles
+        }:
+            logger.warning(
+                "proxy.default_role '%s' is not a configured role, so proxy users without a matching role are denied",
+                self.proxy.default_role,
+            )
+
         # set notifications state
         self.notifications.enabled_in_config = self.notifications.enabled
 

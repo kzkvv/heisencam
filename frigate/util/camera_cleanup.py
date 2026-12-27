@@ -3,6 +3,7 @@
 import glob
 import logging
 import os
+import re
 import shutil
 
 from frigate.const import CLIPS_DIR, RECORD_DIR, THUMB_DIR
@@ -112,11 +113,28 @@ def cleanup_camera_files(
         export_paths: Optional list of export file paths to remove
     """
     dirs_to_clean = [
-        os.path.join(RECORD_DIR, camera_name),
-        os.path.join(CLIPS_DIR, camera_name),
         os.path.join(THUMB_DIR, camera_name),
         os.path.join(CLIPS_DIR, "previews", camera_name),
+        os.path.join(CLIPS_DIR, "lpr", camera_name),
+        os.path.join(CLIPS_DIR, "triggers", camera_name),
     ]
+
+    # Recordings use UTC date and hour directories.
+    if (
+        not camera_name
+        or camera_name in {".", ".."}
+        or os.path.basename(camera_name) != camera_name
+    ):
+        return
+    digits = "[0-9]"
+    date = f"{digits * 4}-{digits * 2}-{digits * 2}"
+    for hour_path in glob.glob(
+        os.path.join(glob.escape(RECORD_DIR), date, "[0-2][0-9]")
+    ):
+        if not os.path.islink(hour_path) and not os.path.islink(
+            os.path.dirname(hour_path)
+        ):
+            dirs_to_clean.append(os.path.join(hour_path, camera_name))
 
     for dir_path in dirs_to_clean:
         if os.path.exists(dir_path):
@@ -126,33 +144,23 @@ def cleanup_camera_files(
             except Exception as e:
                 logger.error("Failed to remove %s: %s", dir_path, e)
 
-    # Remove event snapshot files
-    for snapshot in glob.glob(os.path.join(CLIPS_DIR, f"{camera_name}-*.jpg")):
-        try:
-            os.remove(snapshot)
-        except Exception as e:
-            logger.error("Failed to remove snapshot %s: %s", snapshot, e)
-
-    for snapshot in glob.glob(os.path.join(CLIPS_DIR, f"{camera_name}-*-clean.webp")):
-        try:
-            os.remove(snapshot)
-        except Exception as e:
-            logger.error("Failed to remove snapshot %s: %s", snapshot, e)
-
-    for snapshot in glob.glob(os.path.join(CLIPS_DIR, f"{camera_name}-*-clean.png")):
-        try:
-            os.remove(snapshot)
-        except Exception as e:
-            logger.error("Failed to remove snapshot %s: %s", snapshot, e)
-
-    # Remove review thumbnail files
-    for thumb in glob.glob(
-        os.path.join(CLIPS_DIR, "review", f"thumb-{camera_name}-*.webp")
+    # Event IDs start with a timestamp. Match the entire suffix so a camera
+    # called "door-side" cannot match the prefix of a "door" snapshot.
+    event_id = r"[0-9]+(?:\.[0-9]+)?-[a-zA-Z0-9]+"
+    for directory, prefix, extension in (
+        (CLIPS_DIR, camera_name, r"(?:\.jpg|-clean\.(?:webp|png))"),
+        (os.path.join(CLIPS_DIR, "review"), f"thumb-{camera_name}", r"\.webp"),
     ):
-        try:
-            os.remove(thumb)
-        except Exception as e:
-            logger.error("Failed to remove review thumbnail %s: %s", thumb, e)
+        for path in glob.glob(
+            os.path.join(glob.escape(directory), f"{glob.escape(prefix)}-*")
+        ):
+            if re.fullmatch(
+                f"{re.escape(prefix)}-{event_id}{extension}", os.path.basename(path)
+            ):
+                try:
+                    os.remove(path)
+                except OSError:
+                    logger.exception("Failed to remove %s", path)
 
     # Remove export files if requested
     if export_paths:

@@ -327,6 +327,7 @@ For example, in Nginx:
 
 ```
 location /frigate {
+    proxy_set_header Host $host;
     proxy_set_header X-Ingress-Path /frigate;
     proxy_pass http://frigate_backend;
 }
@@ -368,7 +369,7 @@ To do this:
 
 ### Custom go2rtc version
 
-HeisenCam currently includes go2rtc v1.9.14, there may be certain cases where you want to run a different version of go2rtc.
+HeisenCam currently includes go2rtc v1.10.0, there may be certain cases where you want to run a different version of go2rtc.
 
 To do this:
 

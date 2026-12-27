@@ -113,7 +113,7 @@ proxy:
   # Optional: Auth secret that is checked against the X-Proxy-Secret header sent from
   # the proxy. If not set, all requests are trusted regardless of origin.
   auth_secret: None
-  # Optional: The default role to use for proxy auth. Must be "admin" or "viewer"
+  # Optional fallback for proxy auth. Use a configured role or "none" to deny access.
   default_role: viewer
   # Optional: The character used to separate multiple values in the proxy headers. (default: shown below)
   separator: ","
@@ -127,8 +127,8 @@ auth:
   reset_admin_password: False
   # Optional: Cookie to store the JWT token for native auth (default: shown below)
   cookie_name: frigate_token
-  # Optional: Set secure flag on cookie. (default: shown below)
-  # NOTE: This should be set to True if you are using TLS
+  # Enable when a reverse proxy terminates TLS and connects over HTTP.
+  # The HTTPS listener sets Secure automatically.
   cookie_secure: False
   # Optional: Session length in seconds (default: shown below)
   session_length: 86400 # 24 hours
@@ -824,7 +824,7 @@ classification:
         interval: None
 
 # Optional: Restream configuration
-# Uses https://github.com/AlexxIT/go2rtc (v1.9.14)
+# Uses https://github.com/AlexxIT/go2rtc (v1.10.0)
 # NOTE: The default go2rtc API port (1984) must be used,
 #       changing this port for the integrated go2rtc instance is not supported.
 go2rtc:

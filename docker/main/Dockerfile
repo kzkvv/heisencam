@@ -62,11 +62,8 @@ RUN --mount=type=bind,source=docker/main/build_intel_media_driver.sh,target=/dep
 
 FROM wget AS go2rtc
 ARG TARGETARCH
-WORKDIR /rootfs/usr/local/go2rtc/bin
-RUN wget --quiet --no-cache --timeout=30 --tries=3 \
-    --retry-on-http-error=500,502,503,504,618 \
-    -O go2rtc "https://github.com/AlexxIT/go2rtc/releases/download/v1.9.14/go2rtc_linux_${TARGETARCH}" \
-    && chmod 755 go2rtc
+COPY docker/main/install_go2rtc.sh /tmp/install_go2rtc.sh
+RUN bash /tmp/install_go2rtc.sh
 
 FROM wget AS tempio
 ARG TARGETARCH
@@ -318,18 +315,21 @@ COPY docker/main/fake_frigate_run /etc/s6-overlay/s6-rc.d/frigate/run
 RUN mkdir -p /opt/frigate \
     && ln -svf /workspace/frigate/frigate /opt/frigate/frigate
 
-# Install Node 20
+# Install Node 22
 RUN curl -SLO https://deb.nodesource.com/nsolid_setup_deb.sh && \
     chmod 500 nsolid_setup_deb.sh && \
-    ./nsolid_setup_deb.sh 20 && \
+    ./nsolid_setup_deb.sh 22 && \
     apt-get install nodejs -y \
     && rm -rf /var/lib/apt/lists/* \
     && npm install -g npm@10
 
 WORKDIR /workspace/frigate
 
+# Chromium libraries for web E2E tests on the Bookworm package sources.
 RUN apt-get update \
-    && apt-get install make -y \
+    && apt-get install -y make \
+    libnspr4 libnss3 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 \
+    libxcomposite1 libxdamage1 libxrandr2 libgbm1 libxkbcommon0 libasound2 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN --mount=type=bind,source=./docker/main/requirements-dev.txt,target=/workspace/frigate/requirements-dev.txt \
@@ -342,7 +342,7 @@ CMD ["sleep", "infinity"]
 
 # Frigate web build
 # This should be architecture agnostic, so speed up the build on multiarch by not using QEMU.
-FROM --platform=$BUILDPLATFORM node:20 AS web-build
+FROM --platform=$BUILDPLATFORM node:22 AS web-build
 
 ENV NODE_OPTIONS=--max-old-space-size=4096
 WORKDIR /work
@@ -359,6 +359,7 @@ RUN npm run build \
 FROM scratch AS rootfs
 
 WORKDIR /opt/frigate/
+COPY LICENSE ./
 COPY frigate frigate/
 COPY migrations migrations/
 COPY tools/quality_replay.py tools/

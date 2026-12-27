@@ -167,7 +167,7 @@ class TrackedObjectProcessor(threading.Thread):
 
             # write the snapshot to disk
             if obj.has_snapshot:
-                obj.write_snapshot_to_disk()
+                obj.has_snapshot = obj.write_snapshot_to_disk()
 
             if not obj.false_positive:
                 message = {
@@ -522,9 +522,21 @@ class TrackedObjectProcessor(threading.Thread):
             cv2.IMREAD_COLOR,
         )
 
-        self.camera_states[camera].save_manual_event_image(
-            img, event_id, "license_plate", {}
-        )
+        camera_state = self.camera_states.get(camera)
+        if (
+            img is not None
+            and camera_state
+            and camera_state.save_manual_event_image(img, event_id, "license_plate", {})
+        ):
+            self.event_sender.publish(
+                (
+                    EventTypeEnum.api,
+                    EventStateEnum.update,
+                    camera,
+                    "",
+                    {"id": event_id, "camera": camera, "has_snapshot": True},
+                )
+            )
 
     def create_manual_event(self, payload: tuple) -> None:
         (
@@ -539,10 +551,11 @@ class TrackedObjectProcessor(threading.Thread):
             source_type,
             draw,
             pre_capture,
+            *optional_path,
         ) = payload
 
         # save the snapshot image
-        self.camera_states[camera_name].save_manual_event_image(
+        has_snapshot = self.camera_states[camera_name].save_manual_event_image(
             None, event_id, label, draw
         )
         end_time = frame_time + duration if duration is not None else None
@@ -569,11 +582,12 @@ class TrackedObjectProcessor(threading.Thread):
                     "end_time": end_time,
                     "has_clip": self.config.cameras[camera_name].record.enabled
                     and include_recording,
-                    "has_snapshot": True,
+                    "has_snapshot": has_snapshot,
                     "snapshot_clean": True,
                     "snapshot_frame_time": frame_time,
                     "type": source_type,
                     "draw": draw,
+                    "path_data": optional_path[0] if optional_path else None,
                 },
             )
         )
@@ -628,7 +642,7 @@ class TrackedObjectProcessor(threading.Thread):
                     "end_time": None,
                     "has_clip": self.config.cameras[camera_name].record.enabled
                     and include_recording,
-                    "has_snapshot": True,
+                    "has_snapshot": False,
                     "snapshot_clean": True,
                     "type": "api",
                     "recognized_license_plate": plate,

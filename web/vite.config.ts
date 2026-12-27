@@ -1,10 +1,14 @@
-/// <reference types="vitest" />
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path, { resolve } from "path";
 import { load } from "js-yaml";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
-import monacoEditorPlugin from "vite-plugin-monaco-editor";
+
+// The CommonJS package exposes the plugin as exports.default.
+const { default: monacoEditorPlugin } = createRequire(import.meta.url)(
+  "vite-plugin-monaco-editor",
+) as typeof import("vite-plugin-monaco-editor");
 
 const proxyHost = process.env.PROXY_HOST || "localhost:5000";
 
@@ -58,7 +62,6 @@ export default defineConfig(({ mode }) => ({
       },
       "/live": {
         target: `ws://${proxyHost}`,
-        changeOrigin: true,
         ws: true,
       },
     },
@@ -76,7 +79,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     react(),
-    monacoEditorPlugin.default({
+    monacoEditorPlugin({
       customWorkers: [{ label: "yaml", entry: "monaco-yaml/yaml.worker" }],
       languageWorkers: ["editorWorkerService"], // we don't use any of the default languages
     }),
@@ -88,14 +91,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: "jsdom",
-    alias: {
-      "testing-library": path.resolve(
-        __dirname,
-        "./__test__/testing-library.js",
-      ),
-    },
-    setupFiles: ["./__test__/test-setup.ts"],
-    includeSource: ["src/**/*.{js,jsx,ts,tsx}"],
+    include: ["src/**/*.{test,spec}.{js,jsx,ts,tsx}"],
     coverage: {
       reporter: ["text-summary", "text"],
     },

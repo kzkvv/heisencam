@@ -30,7 +30,7 @@ If HeisenCam is already running, continue to [camera configuration](../guides/ge
 
 HeisenCam runs best with Docker installed on bare metal Debian-based distributions. For ideal performance, HeisenCam needs low overhead access to underlying hardware for the Coral and GPU devices. Running HeisenCam in a VM on top of Proxmox, ESXi, Virtualbox, etc. is not recommended though [some users have had success with Proxmox](#proxmox).
 
-Windows is not officially supported, but some users have had success getting it to run under WSL or Virtualbox. Getting the GPU and/or Coral devices properly passed to HeisenCam may be difficult or impossible. Search previous discussions or issues for help.
+Windows is not officially supported. Some users run HeisenCam under WSL or VirtualBox, but GPU and Coral passthrough can be difficult. If you use WSL, store recordings on its Linux filesystem. Files on Windows drives mounted under `/mnt/` may fail to play back.
 
 ### Storage
 
@@ -405,7 +405,7 @@ I recommend [Armbian](https://www.armbian.com/download/?arch=aarch64), if your b
 
 #### Setup
 
-Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.3 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
+Use the Rockchip image <ReleaseImage variant="rk" />. For a candidate build with the HeisenCam interface, use a matching 0.18.4 hardware image as the base in the <ReleaseLink href="https://github.com/kzkvv/heisencam/blob/{branch}/docker/classic/README.md">fork build guide</ReleaseLink>.
 
 Next, you need to grant docker permissions to access your hardware:
 

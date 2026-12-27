@@ -160,7 +160,7 @@ python3 -u -m mypy --config-file frigate/mypy.ini frigate
 ### Prerequisites
 
 - All [core](#core) prerequisites _or_ another running Frigate instance locally available
-- Node.js 20
+- Node.js 22.22.2 or newer in the 22.x line, or Node.js 24.15 or newer in the 24.x line
 
 ### Making changes
 
@@ -175,7 +175,7 @@ If you won't be making any changes to the Frigate HTTP API, you can attach the w
 #### 2. Install dependencies
 
 ```console
-cd web && npm install
+cd web && npm ci
 ```
 
 #### 3. Run the development server
@@ -205,10 +205,9 @@ npm run lint
 ```
 
 - Add to unit tests and ensure they pass. As much as possible, you should strive to _increase_ test coverage whenever making changes. This will help ensure features do not accidentally become broken in the future.
-- If you run into error messages like "TypeError: Cannot read properties of undefined (reading 'context')" when running tests, this may be due to these issues (https://github.com/vitest-dev/vitest/issues/1910, https://github.com/vitest-dev/vitest/issues/1652) in vitest, but I haven't been able to resolve them.
 
 ```console
-npm run test
+npm test -- --run
 ```
 
 - Test in different browsers. Firefox, Chrome, and Safari all have different quirks that make them unique targets to interact with.

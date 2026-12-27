@@ -5,6 +5,7 @@ import json
 import logging
 import operator
 import time
+import uuid
 from datetime import datetime
 from functools import reduce
 from typing import Any, Literal
@@ -1016,6 +1017,11 @@ def _execute_get_recap(
         return {"error": "Failed to fetch recap data."}
 
 
+def _with_server_ids(tool_calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Keep each tool result associated with a distinct model call."""
+    return [{**call, "id": uuid.uuid4().hex[:9]} for call in tool_calls]
+
+
 async def _execute_pending_tools(
     pending_tool_calls: list[dict[str, Any]],
     request: Request,
@@ -1280,6 +1286,7 @@ async def chat_completion(
                             return
                         pending = msg.get("tool_calls")
                         if pending:
+                            pending = _with_server_ids(pending)
                             stream_iterations += 1
                             conversation.append(
                                 build_assistant_message_for_conversation(
@@ -1318,7 +1325,18 @@ async def chat_completion(
                             yield (json.dumps({"type": "done"}).encode("utf-8") + b"\n")
                             return
             else:
-                yield _emit_chain()
+                logger.warning(
+                    "Max tool iterations (%d) reached in chat stream", max_iterations
+                )
+                yield (
+                    json.dumps(
+                        {
+                            "type": "error",
+                            "error": "I reached the maximum number of tool call iterations. Please try rephrasing your question.",
+                        }
+                    ).encode("utf-8")
+                    + b"\n"
+                )
                 yield json.dumps({"type": "done"}).encode("utf-8") + b"\n"
 
         return StreamingResponse(
@@ -1349,13 +1367,13 @@ async def chat_completion(
                     status_code=500,
                 )
 
+            pending_tool_calls = _with_server_ids(response.get("tool_calls") or [])
             conversation.append(
                 build_assistant_message_for_conversation(
-                    response.get("content"), response.get("tool_calls")
+                    response.get("content"), pending_tool_calls
                 )
             )
 
-            pending_tool_calls = response.get("tool_calls")
             if not pending_tool_calls:
                 logger.debug(
                     f"Chat completion finished with final answer (iterations: {tool_iterations})"
@@ -1368,12 +1386,6 @@ async def chat_completion(
                     chain = list(conversation)
 
                     async def stream_body() -> Any:
-                        yield (
-                            json.dumps({"type": "messages", "messages": chain}).encode(
-                                "utf-8"
-                            )
-                            + b"\n"
-                        )
                         # Emit the full reasoning trace up front when the
                         # underlying client did not stream it
                         if final_reasoning:
@@ -1391,6 +1403,12 @@ async def chat_completion(
                                 )
                                 + b"\n"
                             )
+                        yield (
+                            json.dumps({"type": "messages", "messages": chain}).encode(
+                                "utf-8"
+                            )
+                            + b"\n"
+                        )
                         yield json.dumps({"type": "done"}).encode("utf-8") + b"\n"
 
                     return StreamingResponse(

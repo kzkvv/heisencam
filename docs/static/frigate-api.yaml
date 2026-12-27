@@ -62,6 +62,8 @@ paths:
                 type: string
         '401':
           description: Authentication Failed
+        '403':
+          description: Access denied by proxy role or stream policy
       security: []
       x-required-role: public
   /profile:
@@ -72,7 +74,7 @@ paths:
       description: |-
         **Access:** Any authenticated user.
 
-        Returns the current authenticated user's profile including username, role, and allowed cameras. This endpoint requires authentication and returns information about the user's permissions.
+        Returns the current authenticated user's profile including username, role, allowed cameras, and whether the user can access every enabled camera. This endpoint requires authentication and returns information about the user's permissions.
       operationId: profile_profile_get
       responses:
         '200':
@@ -2001,6 +2003,12 @@ paths:
           schema:
             type: number
             title: After
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            title: Sort
       responses:
         '200':
           description: Successful Response
@@ -3455,7 +3463,7 @@ paths:
       description: |-
         **Access:** Any authenticated user.
 
-        Gets all export cases from the database.
+        Lists export cases visible to the caller.
       operationId: get_export_cases_cases_get
       responses:
         '200':
@@ -3509,7 +3517,7 @@ paths:
       description: |-
         **Access:** Any authenticated user.
 
-        Gets a specific export case by ID.
+        Gets a visible export case by ID.
       operationId: get_export_case_cases__case_id__get
       parameters:
         - name: case_id
@@ -5332,6 +5340,7 @@ paths:
           required: false
           schema:
             type: integer
+            minimum: 1
             default: 3
             title: Fps
         - name: height
@@ -5339,6 +5348,8 @@ paths:
           required: false
           schema:
             type: integer
+            maximum: 4096
+            minimum: 1
             default: 360
             title: Height
         - name: bbox
@@ -5592,7 +5603,11 @@ paths:
           in: query
           required: false
           schema:
-            type: integer
+            anyOf:
+              - type: integer
+                maximum: 4096
+                minimum: 1
+              - type: 'null'
             title: Height
       responses:
         '200':
@@ -5966,6 +5981,8 @@ paths:
           schema:
             anyOf:
               - type: integer
+                maximum: 4096
+                minimum: 1
               - type: 'null'
             title: Height
         - name: quality
@@ -7783,6 +7800,39 @@ components:
             - type: integer
             - type: 'null'
           title: Pre Capture
+        path_data:
+          anyOf:
+            - items:
+                prefixItems:
+                  - prefixItems:
+                      - type: number
+                        maximum: 1.0
+                        minimum: 0.0
+                      - type: number
+                        maximum: 1.0
+                        minimum: 0.0
+                    type: array
+                    maxItems: 2
+                    minItems: 2
+                  - type: number
+                    minimum: 0.0
+                type: array
+                maxItems: 2
+                minItems: 2
+              type: array
+              maxItems: 1000
+              examples:
+                -   -   -   - 0.42
+                            - 0.1
+                        - 1797946943.0
+                    -   -   - 0.43
+                            - 0.55
+                        - 1797946943.4
+            - type: 'null'
+          title: Object path
+          description: |-
+            Ordered points [[x, y], Unix time in seconds].
+            Frame coordinates x and y range from 0 to 1.
       type: object
       title: EventsCreateBody
     EventsDeleteBody:

@@ -37,6 +37,7 @@ from frigate.const import (
 from frigate.models import User
 from frigate.output.ws_auth import ws_has_camera_access
 from frigate.util.builtin import scope_stats_for_non_admin
+from frigate.util.origin import origin_allowed
 
 logger = logging.getLogger(__name__)
 
@@ -325,7 +326,9 @@ def _ws_valid_roles(ws: Any, config: FrigateConfig) -> list[str]:
     header = _ws_role_header(ws)
     if not header:
         return []
-    roles = [r.strip() for r in header.split(config.proxy.separator) if r.strip()]
+    roles = [
+        r.strip() for r in header.split(config.proxy.separator or ",") if r.strip()
+    ]
     return [r for r in roles if r in config.auth.roles]
 
 
@@ -440,6 +443,28 @@ def _materialize_for_ws(
     return None
 
 
+class OriginCheckedWebSocketApplication(WebSocketWSGIApplication):  # type: ignore[misc]
+    """ws4py application that rejects cross-origin browser handshakes."""
+
+    def __call__(self, environ: dict[str, Any], start_response: Callable) -> Any:
+        if not origin_allowed(
+            environ.get("HTTP_ORIGIN"),
+            environ.get("HTTP_HOST"),
+            environ.get("HTTP_X_FORWARDED_HOST"),
+        ):
+            logger.warning(
+                "Rejected cross-origin websocket handshake: origin=%s, host=%s, "
+                "x-forwarded-host=%s",
+                environ.get("HTTP_ORIGIN"),
+                environ.get("HTTP_HOST"),
+                environ.get("HTTP_X_FORWARDED_HOST"),
+            )
+            start_response("403 Forbidden", [("Content-Length", "0")])
+            return []
+
+        return super().__call__(environ, start_response)
+
+
 class WebSocket(WebSocket_):  # type: ignore[misc]
     def unhandled_error(self, error: Any) -> None:
         """
@@ -466,11 +491,10 @@ class WebSocketClient(Communicator):
     def start(self) -> None:
         """Start the websocket client."""
 
+        client = self
+
         class _WebSocketHandler(WebSocket):
             receiver = self._dispatcher
-            role_separator = self.config.proxy.separator or ","
-            roles_config = self.config.auth.roles
-            camera_names = set(self.config.cameras.keys())
 
             def received_message(self, message: WebSocket.received_message) -> None:  # type: ignore[name-defined]
                 try:
@@ -491,12 +515,15 @@ class WebSocketClient(Communicator):
                 role_header = (
                     self.environ.get("HTTP_REMOTE_ROLE") if self.environ else None
                 )
+                # Read the config on every message: runtime updates (such as
+                # role edits) rebind client.config without a restart.
+                config = client.config
                 if self.environ is not None and not _check_ws_authorization(
                     topic,
                     role_header,
-                    self.role_separator,
-                    self.roles_config,
-                    self.camera_names,
+                    config.proxy.separator or ",",
+                    config.auth.roles,
+                    set(config.cameras.keys()),
                 ):
                     logger.warning(
                         "Blocked unauthorized WebSocket message: topic=%s, role=%s",
@@ -518,7 +545,7 @@ class WebSocketClient(Communicator):
             5002,
             server_class=WSGIServer,
             handler_class=WebSocketWSGIRequestHandler,
-            app=WebSocketWSGIApplication(handler_cls=_WebSocketHandler),
+            app=OriginCheckedWebSocketApplication(handler_cls=_WebSocketHandler),
         )
         self.websocket_server.initialize_websockets_manager()
         self.websocket_thread = threading.Thread(

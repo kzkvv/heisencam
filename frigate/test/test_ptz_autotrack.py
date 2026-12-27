@@ -16,7 +16,7 @@ import unittest
 from unittest.mock import MagicMock
 
 from frigate.camera import PTZMetrics
-from frigate.config import FrigateConfig
+from frigate.config import FrigateConfig, ZoomingModeEnum
 from frigate.ptz.autotrack import PtzAutoTracker
 
 CAMERA = "ptz_cam"
@@ -124,6 +124,20 @@ class TestAutotrackerMetricSync(unittest.TestCase):
         }
 
         tracker.check_for_updates()
+
+
+class TestAutotrackerInitialZoom(unittest.TestCase):
+    def test_initial_absolute_move_does_not_restore_stale_zoom(self):
+        tracker = _make_tracker()
+        tracker.config.cameras[
+            CAMERA
+        ].onvif.autotracking.zooming = ZoomingModeEnum.absolute
+        tracker.ptz_metrics[CAMERA].zoom_level.value = 0.55
+        tracker.tracked_object_metrics = {CAMERA: {}}
+        box = (900, 400, 1000, 600)
+        obj = MagicMock(obj_data={"box": box})
+
+        self.assertEqual(tracker._get_zoom_amount(CAMERA, obj, box, 0), 0)
 
 
 if __name__ == "__main__":

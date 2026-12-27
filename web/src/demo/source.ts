@@ -259,7 +259,16 @@ export async function installDemoSource() {
   const api = new URL("api/", baseUrl);
   const routes = new Map<string, unknown>([
     ["config", config],
-    ["profile", { username: "demo", role, allowed_cameras: cameras }],
+    [
+      "profile",
+      {
+        username: "demo",
+        role,
+        allowed_cameras: cameras,
+        full_camera_access:
+          cameras.length > 0 && cameras.length === catalog.cameras.length,
+      },
+    ],
     ["stats", stats],
     ["stats/history", [stats]],
     ["version", "0.18.3"],

@@ -294,13 +294,13 @@ class OnvifController:
             logger.debug(f"Imaging service not supported for {camera_name}: {e}")
             imaging = None
         self.cams[camera_name]["imaging"] = imaging
+        self.cams[camera_name]["video_source_token"] = None
         try:
             video_sources = await media.GetVideoSources()
             if video_sources and len(video_sources) > 0:
                 self.cams[camera_name]["video_source_token"] = video_sources[0].token
         except (Fault, ONVIFError, TransportError, Exception) as e:
             logger.debug(f"Unable to get video sources for {camera_name}: {e}")
-            self.cams[camera_name]["video_source_token"] = None
 
         # setup continuous moving request
         move_request = ptz.create_type("ContinuousMove")
@@ -451,6 +451,10 @@ class OnvifController:
             presets = []
 
         for preset in presets:
+            # zeep returns None for an empty preset element
+            if preset is None:
+                continue
+
             preset_name = getattr(preset, "Name") or f"preset {preset['token']}"
             # Some cameras (e.g. Reolink) return UTF-8 bytes that zeep decodes
             # as latin-1, producing mojibake. Detect that and repair it by
@@ -703,12 +707,15 @@ class OnvifController:
         move_request = self.cams[camera_name]["move_request"]
         preset_token = self.cams[camera_name]["presets"][preset]
 
-        await self.cams[camera_name]["ptz"].GotoPreset(
-            {
-                "ProfileToken": move_request.ProfileToken,
-                "PresetToken": preset_token,
-            }
-        )
+        try:
+            await self.cams[camera_name]["ptz"].GotoPreset(
+                {
+                    "ProfileToken": move_request.ProfileToken,
+                    "PresetToken": preset_token,
+                }
+            )
+        except Exception as e:
+            logger.warning(f"Onvif sending preset request to {camera_name} failed: {e}")
 
         self.cams[camera_name]["active"] = False
 
@@ -731,7 +738,11 @@ class OnvifController:
         elif command == OnvifCommandEnum.zoom_out:
             move_request.Velocity = {"Zoom": {"x": -0.5}}
 
-        await self.cams[camera_name]["ptz"].ContinuousMove(move_request)
+        try:
+            await self.cams[camera_name]["ptz"].ContinuousMove(move_request)
+        except Exception as e:
+            logger.warning(f"Onvif sending zoom request to {camera_name} failed: {e}")
+            self.cams[camera_name]["active"] = False
 
     async def _zoom_absolute(self, camera_name: str, zoom, speed) -> None:
         if "zoom-a" not in self.cams[camera_name]["features"]:
@@ -772,7 +783,14 @@ class OnvifController:
 
         logger.debug(f"{camera_name}: Absolute zoom: {zoom}")
 
-        await self.cams[camera_name]["ptz"].AbsoluteMove(move_request)
+        try:
+            await self.cams[camera_name]["ptz"].AbsoluteMove(move_request)
+        except Exception as e:
+            logger.warning(
+                f"Onvif sending absolute zoom request to {camera_name} failed: {e}"
+            )
+            self.ptz_metrics[camera_name].start_time.value = 0
+            self.ptz_metrics[camera_name].motor_stopped.set()
 
         self.cams[camera_name]["active"] = False
 
