@@ -32,22 +32,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useResizeObserver } from "@/hooks/resize-observer";
 import { isEqual } from "lodash";
 import useSWR from "swr";
-import { isDesktop, isMobile } from "react-device-detect";
 import BirdseyeLivePlayer from "@/components/player/BirdseyeLivePlayer";
 import LivePlayer from "@/components/player/LivePlayer";
-import { IoClose } from "react-icons/io5";
-import { LuLayoutDashboard } from "react-icons/lu";
 import { cn } from "@/lib/utils";
-import { FaCompress, FaExpand } from "react-icons/fa";
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import LiveContextMenu from "@/components/menu/LiveContextMenu";
 import { useStreamingSettings } from "@/context/streaming-settings-provider";
-import { useTranslation } from "react-i18next";
 
 type DraggableGridLayoutProps = {
   cameras: CameraConfig[];
@@ -60,8 +50,7 @@ type DraggableGridLayoutProps = {
   visibleCameras: string[];
   isEditMode: boolean;
   setIsEditMode: React.Dispatch<React.SetStateAction<boolean>>;
-  fullscreen: boolean;
-  toggleFullscreen: () => void;
+  adaptiveCards: boolean;
   preferredLiveModes: { [key: string]: LivePlayerMode };
   setPreferredLiveModes: React.Dispatch<
     React.SetStateAction<{ [key: string]: LivePlayerMode }>
@@ -84,8 +73,7 @@ export default function DraggableGridLayout({
   visibleCameras,
   isEditMode,
   setIsEditMode,
-  fullscreen,
-  toggleFullscreen,
+  adaptiveCards,
   preferredLiveModes,
   setPreferredLiveModes,
   resetPreferredLiveMode,
@@ -93,7 +81,6 @@ export default function DraggableGridLayout({
   supportsAudioOutputStates,
   streamMetadata,
 }: DraggableGridLayoutProps) {
-  const { t } = useTranslation(["views/live"]);
   const { data: config } = useSWR<FrigateConfig>("config");
   const birdseyeConfig = useMemo(() => config?.birdseye, [config]);
 
@@ -318,14 +305,6 @@ export default function DraggableGridLayout({
     () => (scrollBarWidth ? containerWidth + scrollBarWidth : containerWidth),
     [containerWidth, scrollBarWidth],
   );
-
-  const hasScrollbar = useMemo(() => {
-    if (containerHeight && containerRef.current) {
-      return (
-        containerRef.current.offsetHeight < containerRef.current.scrollHeight
-      );
-    }
-  }, [containerRef, containerHeight]);
 
   const cellHeight = useMemo(() => {
     const aspectRatio = 16 / 9;
@@ -590,7 +569,14 @@ export default function DraggableGridLayout({
                   ?.compatibilityMode || false;
               return (
                 <GridLiveContextMenu
-                  className={grow}
+                  contentClassName={adaptiveCards ? undefined : grow}
+                  className={cn(
+                    adaptiveCards &&
+                      "flex items-center justify-center [container-type:size]",
+                    isEditMode &&
+                      showCircles &&
+                      "rounded-lg outline outline-2 outline-muted-foreground hover:cursor-grab hover:outline-4 active:cursor-grabbing md:rounded-2xl",
+                  )}
                   key={camera.name}
                   camera={camera.name}
                   streamName={streamName}
@@ -629,12 +615,10 @@ export default function DraggableGridLayout({
                     useWebGL={useWebGL}
                     cameraRef={cameraRef}
                     className={cn(
-                      "rounded-lg bg-black md:rounded-2xl",
-                      grow,
-                      isEditMode &&
-                        showCircles &&
-                        "outline-2 outline-muted-foreground hover:cursor-grab hover:outline-4 active:cursor-grabbing",
+                      "rounded-lg md:rounded-2xl",
+                      adaptiveCards ? "mx-auto" : grow,
                     )}
+                    adaptiveSizing={adaptiveCards ? "grid" : "fixed"}
                     windowVisible={
                       windowVisible && visibleCameras.includes(camera.name)
                     }
@@ -665,62 +649,6 @@ export default function DraggableGridLayout({
               );
             })}
           </Responsive>
-          {isDesktop && (
-            <div
-              className={cn(
-                "fixed",
-                isDesktop && "bottom-12 lg:bottom-9",
-                isMobile && "bottom-12 lg:bottom-16",
-                hasScrollbar && isDesktop ? "right-6" : "right-3",
-                "z-50 flex flex-row gap-2",
-              )}
-            >
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div
-                    className="cursor-pointer rounded-lg bg-secondary text-secondary-foreground opacity-60 transition-all duration-300 hover:bg-muted hover:opacity-100"
-                    onClick={() =>
-                      setIsEditMode((prevIsEditMode) => !prevIsEditMode)
-                    }
-                  >
-                    {isEditMode ? (
-                      <IoClose className="size-5 md:m-[6px]" />
-                    ) : (
-                      <LuLayoutDashboard className="size-5 md:m-[6px]" />
-                    )}
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  {isEditMode
-                    ? t("editLayout.exitEdit")
-                    : t("editLayout.label")}
-                </TooltipContent>
-              </Tooltip>
-              {!isEditMode && (
-                <>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <div
-                        className="cursor-pointer rounded-lg bg-secondary text-secondary-foreground opacity-60 transition-all duration-300 hover:bg-muted hover:opacity-100"
-                        onClick={toggleFullscreen}
-                      >
-                        {fullscreen ? (
-                          <FaCompress className="size-5 md:m-[6px]" />
-                        ) : (
-                          <FaExpand className="size-5 md:m-[6px]" />
-                        )}
-                      </div>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      {fullscreen
-                        ? t("button.exitFullscreen", { ns: "common" })
-                        : t("button.fullscreen", { ns: "common" })}
-                    </TooltipContent>
-                  </Tooltip>
-                </>
-              )}
-            </div>
-          )}
         </div>
       )}
     </>
@@ -793,6 +721,7 @@ const BirdseyeLivePlayerGridItem = React.forwardRef<
 
 type GridLiveContextMenuProps = {
   className?: string;
+  contentClassName?: string;
   style?: React.CSSProperties;
   onMouseDown?: React.MouseEventHandler<HTMLDivElement>;
   onMouseUp?: React.MouseEventHandler<HTMLDivElement>;
@@ -824,6 +753,7 @@ const GridLiveContextMenu = React.forwardRef<
   (
     {
       className,
+      contentClassName,
       style,
       onMouseDown,
       onMouseUp,
@@ -858,9 +788,10 @@ const GridLiveContextMenu = React.forwardRef<
         onMouseUp={onMouseUp}
         onTouchEnd={onTouchEnd}
         {...props}
+        className={className}
       >
         <LiveContextMenu
-          className={className}
+          className={contentClassName}
           camera={camera}
           streamName={streamName}
           cameraGroup={cameraGroup}

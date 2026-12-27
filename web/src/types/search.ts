@@ -44,6 +44,7 @@ export type SearchResult = {
   thumb_path?: string;
   has_snapshot: boolean;
   has_clip: boolean;
+  retain_indefinitely?: boolean;
   zones: string[];
   search_source: SearchSource;
   search_distance: number;
@@ -83,6 +84,7 @@ export type SearchFilter = {
   max_speed?: number;
   has_snapshot?: number;
   has_clip?: number;
+  favorites?: number;
   time_range?: string;
   search_type?: SearchSource[];
   event_id?: string;
@@ -93,6 +95,7 @@ export const DEFAULT_TIME_RANGE_AFTER = "00:00";
 export const DEFAULT_TIME_RANGE_BEFORE = "23:59";
 
 export type SearchQueryParams = {
+  favorites?: number;
   cameras?: string[];
   labels?: string[];
   sub_labels?: string[];
