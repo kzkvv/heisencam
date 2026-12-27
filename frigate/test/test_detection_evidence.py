@@ -193,6 +193,88 @@ class TestDetectionEvidence(unittest.TestCase):
         self.assertFalse(self.obj.false_positive)
         self.assertFalse(self.obj.shadow_only_confirmation)
 
+    def _still_track(self, *, mode="enabled", strong_hits=4, median=0.62):
+        camera = self.obj.camera_config
+        camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode=mode,
+            min_hits=3,
+            window_seconds=2.0,
+            motion=FreshConfirmationMotionConfig(
+                min_score=0.6,
+                min_span_seconds=0.5,
+                min_strong_hits=strong_hits,
+            ),
+        )
+        return TrackedObject(
+            self.model,
+            camera,
+            None,
+            {},
+            {**self.initial, "score_history": [median] * 10},
+        )
+
+    def _observe(self, obj, frame, score=0.74, *, fresh=True):
+        return obj.update(
+            frame,
+            {
+                **self.initial,
+                "frame_time": frame,
+                "score": score,
+                "detector_evidence": fresh,
+            },
+            False,
+        )
+
+    def test_strong_hits_can_confirm_a_slow_track_when_configured(self):
+        for mode, hits in (("enabled", None), ("shadow", 4), ("enabled", 4)):
+            with self.subTest(mode=mode, hits=hits):
+                obj = self._still_track(mode=mode, strong_hits=hits)
+                for frame in (1.0, 1.25, 1.5):
+                    self._observe(obj, frame)
+                self.assertTrue(obj.false_positive)
+                self.assertFalse(obj.shadow_only_confirmation)
+                _, changed, *_ = self._observe(obj, 1.75, score=0.7)
+                self.assertLess(obj.top_score, 0.7)
+                enabled = mode == "enabled" and hits is not None
+                self.assertEqual(changed, enabled)
+                self.assertEqual(obj.false_positive, not enabled)
+                self.assertEqual(obj.shadow_only_confirmation, mode == "shadow")
+
+    def test_strong_hits_require_fresh_spaced_evidence_and_the_median_floor(self):
+        for reason, times, scores, median in (
+            ("short span", (1, 1.1, 1.2, 1.3), (0.74,) * 4, 0.62),
+            ("expired hit", (1, 2, 2.5, 3.1), (0.74,) * 4, 0.62),
+            ("weak median", (1, 1.25, 1.5, 1.75), (0.74,) * 4, 0.55),
+            ("one weak hit", (1, 1.25, 1.5, 2), (0.74, 0.65, 0.74, 0.74), 0.62),
+            ("duplicate", (1, 1.25, 1.25, 1.75), (0.74,) * 4, 0.62),
+        ):
+            with self.subTest(reason=reason):
+                obj = self._still_track(median=median)
+                for t, score in zip(times, scores, strict=True):
+                    self._observe(obj, t, score)
+                self._observe(obj, times[-1] + 0.1, fresh=False)
+                self.assertTrue(obj.false_positive)
+
+    def test_strong_hits_use_the_configured_threshold_and_their_own_span(self):
+        obj = self._still_track(strong_hits=2)
+        obj.camera_config.objects.filters["person"].threshold = 0.8
+        self._observe(obj, 1.0, 0.76)
+        self._observe(obj, 1.75, 0.81)
+        self._observe(obj, 2.0, 0.82)
+        self.assertTrue(obj.false_positive)
+        self._observe(obj, 2.25, 0.80)
+        self.assertFalse(obj.false_positive)
+
+    def test_changing_strong_hit_count_resets_pending_observations(self):
+        obj = self._still_track()
+        self._observe(obj, 1)
+        self._observe(obj, 1.25)
+        obj.camera_config.objects.fresh_confirmation[
+            "person"
+        ].motion.min_strong_hits = 3
+        self._observe(obj, 1.5)
+        self.assertTrue(obj.false_positive)
+
     def test_motion_confirmation_uses_fresh_movement_and_the_weak_median(self):
         self.obj.camera_config.objects.fresh_confirmation["person"] = (
             FreshConfirmationConfig(

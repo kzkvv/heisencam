@@ -13,6 +13,12 @@ DEFAULT_TRACKED_OBJECTS = ["person"]
 
 class FreshConfirmationMotionConfig(FrigateBaseModel):
     min_score: float = Field(ge=0, le=1, title="Minimum score with movement")
+    min_strong_hits: int | None = Field(
+        default=None,
+        ge=2,
+        title="Strong observations without displacement",
+        description="Optionally accept this many fresh observations at or above the label threshold without requiring displacement. The time window, minimum span and median score floor still apply.",
+    )
     min_span_seconds: float = Field(
         default=0.39, ge=0, allow_inf_nan=False, title="Minimum observation span"
     )
@@ -43,7 +49,7 @@ class FreshConfirmationConfig(FrigateBaseModel):
         default=2,
         ge=2,
         title="Minimum fresh observations",
-        description="Number of distinct detector frames at or above the confidence threshold required to confirm a track.",
+        description="Required number of distinct detector frames. With movement validation, this count applies to observations that meet the movement score floor.",
     )
     window_seconds: float = Field(
         default=2.0,
@@ -55,7 +61,7 @@ class FreshConfirmationConfig(FrigateBaseModel):
     motion: FreshConfirmationMotionConfig | None = Field(
         default=None,
         title="Movement validation",
-        description="Use a separate score floor and require consistent movement before confirming a weak track.",
+        description="Confirm weak tracks with consistent movement and a separate score floor. Optionally accept repeated strong observations without displacement.",
     )
 
 
@@ -99,7 +105,7 @@ class FilterConfig(FrigateBaseModel):
     threshold: float = Field(
         default=0.7,
         title="Confidence threshold",
-        description="Average detection confidence threshold required for the object to be considered a true positive.",
+        description="Minimum median track score for standard confirmation.",
     )
     min_score: float = Field(
         default=0.5,

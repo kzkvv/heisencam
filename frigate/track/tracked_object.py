@@ -6,7 +6,7 @@ import os
 from collections import defaultdict, deque
 from itertools import pairwise
 from statistics import median
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 import cv2
 import numpy as np
@@ -31,10 +31,20 @@ from frigate.util.velocity import calculate_real_world_speed
 
 logger = logging.getLogger(__name__)
 
-ConfirmationSettings = tuple[
-    str, int, float, float, FreshConfirmationMotionConfig | None
-]
-ConfirmationFrame = tuple[float, tuple[int, int, int, int] | None]
+
+class ConfirmationSettings(NamedTuple):
+    mode: str
+    min_hits: int
+    window_seconds: float
+    threshold: float
+    motion: FreshConfirmationMotionConfig | None
+
+
+class ConfirmationFrame(NamedTuple):
+    time: float
+    score: float
+    box: tuple[int, int, int, int] | None
+
 
 # In most cases objects that loiter in a loitering zone should alert,
 # but can still be expected to stay stationary for extended periods of time
@@ -145,13 +155,11 @@ class TrackedObject:
         object_filter = objects.filters.get(label)
         if object_filter is None:
             return None
-        return (
+        return ConfirmationSettings(
             confirmation.mode,
             confirmation.min_hits,
             confirmation.window_seconds,
-            confirmation.motion.min_score
-            if confirmation.motion is not None
-            else object_filter.threshold,
+            object_filter.threshold,
             confirmation.motion,
         )
 
@@ -175,9 +183,14 @@ class TrackedObject:
 
         settings = self._get_fresh_confirmation_settings()
         if settings != self._fresh_confirmation_settings:
-            self._fresh_confirmation_settings = settings
+            # Keep a snapshot so an in-place settings edit starts a new window.
+            self._fresh_confirmation_settings = (
+                settings._replace(motion=settings.motion.model_copy())
+                if settings and settings.motion
+                else settings
+            )
             self._fresh_confirmation_frames = (
-                deque(maxlen=settings[1] if settings[4] is None else None)
+                deque(maxlen=settings.min_hits if settings.motion is None else None)
                 if settings
                 else None
             )
@@ -185,39 +198,62 @@ class TrackedObject:
         if settings is None:
             return False
 
-        mode, min_hits, window_seconds, threshold, motion = settings
+        motion = settings.motion
+        min_score = motion.min_score if motion else settings.threshold
         frames = self._fresh_confirmation_frames
+        score = obj_data["score"]
         if (
             frames is None
-            or not math.isfinite(obj_data["score"])
-            or obj_data["score"] < threshold
-            or (frames and frame_time <= frames[-1][0])
+            or not math.isfinite(score)
+            or score < min_score
+            or (frames and frame_time <= frames[-1].time)
         ):
             return False
 
-        frames.append((frame_time, obj_data["box"] if motion is not None else None))
+        frames.append(
+            ConfirmationFrame(frame_time, score, obj_data["box"] if motion else None)
+        )
+        while frame_time - frames[0].time > settings.window_seconds:
+            frames.popleft()
+
+        matched = len(frames) >= settings.min_hits
         if motion is not None:
-            while frame_time - frames[0][0] > window_seconds:
-                frames.popleft()
-        if len(frames) < min_hits or frame_time - frames[0][0] > window_seconds:
+            if self.computed_score < min_score:
+                return False
+            matched = (matched and self._has_confirming_motion(frames, motion)) or (
+                self._has_strong_observations(frames, settings.threshold, motion)
+            )
+        if not matched:
             return False
-        if motion is not None and (
-            self.computed_score < threshold
-            or not self._has_confirming_motion(frames, motion)
-        ):
-            return False
-        if mode == "shadow":
+        if settings.mode == "shadow":
             self._fresh_confirmation_shadow_match = True
             return False
         return True
 
     @staticmethod
+    def _has_strong_observations(
+        frames: deque[ConfirmationFrame],
+        threshold: float,
+        motion: FreshConfirmationMotionConfig,
+    ) -> bool:
+        required = motion.min_strong_hits
+        if required is None or len(frames) < required or frames[-1].score < threshold:
+            return False
+
+        # Weak hits can support movement but cannot extend the strong evidence span.
+        strong = [frame.time for frame in frames if frame.score >= threshold]
+        return (
+            len(strong) >= required
+            and strong[-1] - strong[0] >= motion.min_span_seconds
+        )
+
+    @staticmethod
     def _has_confirming_motion(
         frames: deque[ConfirmationFrame], motion: FreshConfirmationMotionConfig
     ) -> bool:
-        if frames[-1][0] - frames[0][0] < motion.min_span_seconds:
+        if frames[-1].time - frames[0].time < motion.min_span_seconds:
             return False
-        boxes = [box for _, box in frames if box is not None]
+        boxes = [frame.box for frame in frames if frame.box is not None]
         positions = [((left + right) / 2, bottom) for left, _, right, bottom in boxes]
         displacement = math.dist(positions[0], positions[-1])
         required = max(

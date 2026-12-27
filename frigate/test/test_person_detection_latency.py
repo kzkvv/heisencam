@@ -244,6 +244,39 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertIn(5, self.review_frames)
         self.assertEqual([update[3] for update in updates], ["5"])
 
+    def test_slow_person_reaches_review_on_the_fourth_strong_frame(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            min_hits=3,
+            motion=FreshConfirmationMotionConfig(min_score=0.6, min_strong_hits=4),
+        )
+        event_sender = self._capture_events()
+
+        # The subject enters and stops. Only the last four scores are strong.
+        for index in range(1, 13):
+            box = PERSON_PATH[min(index, 3) - 1]
+            self._track_frame(index, box, 0.62 if index <= 8 else 0.74)
+
+        self.assertEqual(self.review_frames, [12])
+        updates = [
+            call.args[0]
+            for call in event_sender.publish.call_args_list
+            if call.args[0][1] == EventStateEnum.update
+            and not call.args[0][-1]["false_positive"]
+        ]
+        self.assertEqual([update[3] for update in updates], ["12"])
+        self.assertLess(updates[0][-1]["computed_score"], 0.7)
+
+    def test_strong_hits_do_not_bypass_the_review_movement_requirement(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            motion=FreshConfirmationMotionConfig(min_score=0.6, min_strong_hits=4),
+        )
+        for index in range(1, 13):
+            self._track_frame(index, PERSON_PATH[0], 0.62 if index <= 8 else 0.74)
+        self.assertFalse(next(iter(self.state.tracked_objects.values())).false_positive)
+        self.assertEqual(self.review_frames, [])
+
     def test_shadow_confirmation_reports_only_at_track_end(self) -> None:
         self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
             mode="shadow"

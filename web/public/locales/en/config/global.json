@@ -843,7 +843,7 @@
       },
       "threshold": {
         "label": "Confidence threshold",
-        "description": "Average detection confidence threshold required for the object to be considered a true positive."
+        "description": "Minimum median track score for standard confirmation."
       },
       "min_score": {
         "label": "Minimum confidence",
@@ -866,7 +866,7 @@
       },
       "min_hits": {
         "label": "Minimum fresh observations",
-        "description": "Number of distinct detector frames at or above the confidence threshold required to confirm a track."
+        "description": "Required number of distinct detector frames. With movement validation, this count applies to observations that meet the movement score floor."
       },
       "window_seconds": {
         "label": "Fresh confirmation window",
@@ -874,9 +874,13 @@
       },
       "motion": {
         "label": "Movement validation",
-        "description": "Use a separate score floor and require consistent movement before confirming a weak track.",
+        "description": "Confirm weak tracks with consistent movement and a separate score floor. Optionally accept repeated strong observations without displacement.",
         "min_score": {
           "label": "Minimum score with movement"
+        },
+        "min_strong_hits": {
+          "label": "Strong observations without displacement",
+          "description": "Optionally accept this many fresh observations at or above the label threshold without requiring displacement. The time window, minimum span and median score floor still apply."
         },
         "min_span_seconds": {
           "label": "Minimum observation span"
@@ -972,7 +976,7 @@
       },
       "threshold": {
         "label": "Confidence threshold",
-        "description": "Average detection confidence threshold required for the attribute to be considered a true positive."
+        "description": "Minimum median track score for standard confirmation."
       },
       "min_score": {
         "label": "Minimum confidence",

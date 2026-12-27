@@ -11,24 +11,24 @@ There are several types of object filters that can be used to reduce [false posi
 
 ## Object Scores
 
-For object filters, any single detection below `min_score` will be ignored as a false positive. `threshold` is based on the median of the history of scores (padded to 3 values) for a tracked object. Consider the following frames when `min_score` is set to 0.6 and threshold is set to 0.85:
+The detector reports a score for each box. The tracker ignores boxes below `min_score`. Standard confirmation compares the median of up to ten recent track scores with `threshold`. A missed observation adds a zero. Reusing a cached box adds no new score.
 
-| Frame | Current Score | Score History                     | Computed Score | Detected Object |
-| ----- | ------------- | --------------------------------- | -------------- | --------------- |
-| 1     | 0.7           | 0.0, 0, 0.7                       | 0.0            | No              |
-| 2     | 0.55          | 0.0, 0.7, 0.0                     | 0.0            | No              |
-| 3     | 0.85          | 0.7, 0.0, 0.85                    | 0.7            | No              |
-| 4     | 0.90          | 0.7, 0.85, 0.95, 0.90             | 0.875          | Yes             |
-| 5     | 0.88          | 0.7, 0.85, 0.95, 0.90, 0.88       | 0.88           | Yes             |
-| 6     | 0.95          | 0.7, 0.85, 0.95, 0.90, 0.88, 0.95 | 0.89           | Yes             |
+For example, consider an unconfirmed track with a score history of 0.62, 0.74 and 0.68. Set `min_score` to 0.60 and `threshold` to 0.75. With fresh confirmation off, the next six frames produce these results.
 
-In frame 2, the score is below the `min_score` value, so HeisenCam ignores it and it becomes a 0.0. The computed score is the median of the score history (padding to at least 3 values), and only when that computed score crosses the `threshold` is the object marked as a true positive. That happens in frame 4 in the example.
+| Frame | Observation                 | Score added | Median | Confirmed |
+| ----- | --------------------------- | ----------- | ------ | --------- |
+| 1     | New box                     | 0.82        | 0.71   | No        |
+| 2     | Only box scores 0.55, below the filter | 0.00 | 0.68   | No        |
+| 3     | Cached box                  | None        | 0.68   | No        |
+| 4     | New box                     | 0.90        | 0.71   | No        |
+| 5     | New box                     | 0.87        | 0.74   | No        |
+| 6     | New box                     | 0.86        | 0.78   | Yes       |
 
-The **top score** is the highest computed score the tracked object has ever reached during its lifetime. Because the computed score rises and falls as new frames come in, the top score can be thought of as the peak confidence HeisenCam had in the object. In HeisenCam's UI (such as the Tracking Details pane in Explore), you may see all three values:
+The tracking details show three different scores.
 
-- **Score**: the raw detector score for that single frame.
-- **Computed Score**: the median of the most recent score history at that moment. This is the value compared against `threshold`.
-- **Top Score**: the highest computed score reached so far for the tracked object.
+- **Score** is the detector score for a single frame.
+- **Computed Score** is the current median.
+- **Top Score** is the highest computed score reached during the track.
 
 ### Minimum Score
 
@@ -36,7 +36,7 @@ Any detection below `min_score` will be immediately thrown out and never tracked
 
 ### Threshold
 
-`threshold` is used to determine that the object is a true positive. Once an object is detected with a score >= `threshold` object is considered a true positive. If `threshold` is too low then some higher scoring false positives may create a tracked object. If `threshold` is too high then true positive tracked objects may be missed due to the object never scoring high enough.
+Standard confirmation occurs when the computed score reaches or exceeds `threshold`. A confirmed track stays confirmed even if later frames have lower scores. A lower threshold can admit false positives, while a higher one can miss distant or partially obscured subjects. The optional [fresh confirmation rule](#fresh-track-confirmation) can also confirm a track.
 
 ## Configuring Object Scores
 
@@ -98,6 +98,29 @@ cameras:
 This rule uses detector observations already collected for the track. The computed and top scores still use the standard score history, so a track confirmed by fresh observations can have a top score below `threshold`.
 
 For movement-backed confirmation, set `motion.min_score` under the label in `fresh_confirmation`. That floor applies to each qualifying detector observation and the current median track score. The rule also requires the observations to span `motion.min_span_seconds` and the bottom center of the box to move by at least the larger of `motion.min_displacement_px` and `motion.min_displacement_height_ratio` times the median box height. The net displacement must be at least `motion.min_path_efficiency` times the total distance traveled. Use `mode: shadow` to evaluate these settings before enabling them.
+
+#### Subjects that pause or move slowly
+
+A subject can stop behind a car or another obstacle while the detector continues to see it. To allow confirmation without the displacement and path checks, set `motion.min_strong_hits`. This optional count is independent of `min_hits`, which still controls the movement rule. Only fresh observations at or above both the label's `threshold` and `motion.min_score` count toward `min_strong_hits`. They must fit in the same `window_seconds` and span at least `min_span_seconds`. The current observation must also reach `threshold`, and the median must reach `motion.min_score`. Omitting `min_strong_hits` leaves the movement rule unchanged.
+
+Start in shadow mode on one camera and check both real passages and stationary objects that the detector sometimes mislabels. The example uses existing detector results. It adds no model calls. The normal movement, zone and recording requirements for review items still apply.
+
+```yaml
+cameras:
+  front_door:
+    objects:
+      filters:
+        person:
+          threshold: 0.7
+      fresh_confirmation:
+        person:
+          mode: shadow
+          min_hits: 3
+          window_seconds: 2.0
+          motion:
+            min_score: 0.6
+            min_strong_hits: 4
+```
 
 ## Object Shape
 
