@@ -72,10 +72,7 @@ def is_better_thumbnail(
     new_obj: dict[str, Any],
     frame_shape: tuple[int, int],
 ) -> bool:
-    # larger is better
-    # cutoff images are less ideal, but they should also be smaller?
-    # better scores are obviously better too
-
+    """Prefer more confident frames and use size to break close ties."""
     for attr_label in label_attributes:
         if has_better_attr(current_thumb, new_obj, attr_label):
             return True
@@ -90,15 +87,15 @@ def is_better_thumbnail(
     ):
         return False
 
-    # if the score is better by more than 5%
-    if new_obj["score"] > current_thumb["score"] + 0.05:
+    # A growing box can include an obstruction as the subject leaves view.
+    score_margin = 0.05
+    if new_obj["score"] > current_thumb["score"] + score_margin:
         return True
 
-    # if the area is 10% larger
-    if new_obj["area"] > current_thumb["area"] * 1.1:
-        return True
-
-    return False
+    return (
+        new_obj["score"] + score_margin >= current_thumb["score"]
+        and new_obj["area"] > current_thumb["area"] * 1.1
+    )
 
 
 def draw_timestamp(

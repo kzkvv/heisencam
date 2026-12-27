@@ -11,6 +11,7 @@ from frigate.config.camera.objects import (
 )
 from frigate.config.camera.review import ReviewConfig
 from frigate.track.tracked_object import TrackedObject
+from frigate.util.image import is_better_thumbnail
 from frigate.util.object import is_object_filtered
 from frigate.video.detect import idle_scan_regions
 
@@ -38,6 +39,7 @@ class TestDetectionEvidence(unittest.TestCase):
         )
         camera = SimpleNamespace(
             name="test",
+            frame_shape=(480, 640),
             objects=SimpleNamespace(
                 filters={"person": FilterConfig(threshold=0.7)}, fresh_confirmation={}
             ),
@@ -70,6 +72,58 @@ class TestDetectionEvidence(unittest.TestCase):
             )
         self.assertFalse(self.obj.false_positive)
         self.assertAlmostEqual(self.obj.top_score, 0.9)
+
+    def test_weak_larger_box_does_not_replace_a_clear_thumbnail(self):
+        for frame in range(2, 8):
+            self.obj.update(frame, {**self.initial, "frame_time": frame}, True)
+        before = self.obj.to_dict()["snapshot"].copy()
+        self.assertEqual(before["box"], self.initial["box"])
+        larger = {
+            **self.initial,
+            "frame_time": 8,
+            "box": (20, 20, 100, 160),
+            "area": 11200,
+            "centroid": (60, 90),
+            "score": 0.52,
+        }
+        changed, *_ = self.obj.update(8, larger, True)
+        event = self.obj.to_dict()
+        self.assertFalse(changed)
+        self.assertEqual(event["snapshot"], before)
+        self.assertEqual(event["box"], larger["box"])
+        self.assertEqual(event["score"], 0.52)
+        self.assertFalse(event["false_positive"])
+
+    def test_thumbnail_size_only_breaks_close_score_ties(self):
+        current = {**self.initial, "score": 0.8, "area": 1000}
+        for score, area, expected in (
+            (0.75, 1200, True),
+            (0.74, 1200, False),
+            (0.8, 1100, False),
+            (0.8, 1101, True),
+            (0.86, 900, True),
+        ):
+            with self.subTest(score=score, area=area):
+                candidate = {**current, "score": score, "area": area}
+                self.assertEqual(
+                    is_better_thumbnail([], current, candidate, (480, 640)), expected
+                )
+
+    def test_thumbnail_keeps_attribute_and_frame_edge_priorities(self):
+        clipped = {**self.initial, "score": 0.99, "box": (0, 0, 90, 160)}
+        self.assertFalse(is_better_thumbnail([], self.initial, clipped, (480, 640)))
+
+        with_attribute = {
+            **self.initial,
+            "score": 0.55,
+            "attributes": [{"label": "face", "box": (10, 10, 25, 30)}],
+        }
+        self.assertTrue(
+            is_better_thumbnail(["face"], self.initial, with_attribute, (480, 640))
+        )
+        self.assertFalse(
+            is_better_thumbnail(["face"], with_attribute, self.initial, (480, 640))
+        )
 
     def test_missed_observation_still_counts_as_zero(self):
         self.obj.update(2.0, self.initial.copy(), False)
