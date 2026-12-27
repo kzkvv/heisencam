@@ -130,11 +130,8 @@ class OutputProcess(FrigateProcess):
         preview_recorders[camera] = PreviewRecorder(camera_config)
         preview_write_times[camera] = 0
 
-        if (
-            birdseye is not None
-            and self.config.birdseye.enabled
-            and camera_config.birdseye.enabled
-        ):
+        # Match the startup registry. Birdseye checks visibility on every frame.
+        if birdseye is not None:
             birdseye.add_camera(camera)
 
     def run(self) -> None:

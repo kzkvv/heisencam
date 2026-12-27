@@ -2,9 +2,13 @@
 
 import multiprocessing as mp
 import unittest
+from unittest.mock import Mock, patch
+
+import numpy as np
 
 from frigate.config import FrigateConfig
 from frigate.output.birdseye import BirdsEyeFrameManager, get_canvas_shape
+from frigate.output.output import OutputProcess
 
 
 class TestBirdseye(unittest.TestCase):
@@ -266,3 +270,38 @@ class TestBirdseyeCameraOrder(unittest.TestCase):
 
         assert not layout_changed
         assert self.layout_order() == ["back", "front", "side"]
+
+    def test_removal_refreshes_capped_layout_on_next_frame(self):
+        self.config.birdseye.layout.max_cameras = 2
+        self.manager.update_frame()
+        self.assertEqual(len(self.layout_order()), 2)
+        removed = self.layout_order()[0]
+        del self.config.cameras[removed]
+        self.manager.remove_camera(removed)
+
+        survivor = next(iter(self.config.cameras))
+        frame = np.zeros(self.config.cameras[survivor].frame_shape_yuv, np.uint8)
+        _, changed = self.manager.update(survivor, 0, 0, 2.0, frame)
+        self.assertTrue(changed)
+        self.assertEqual(set(self.layout_order()), set(self.config.cameras))
+        self.assertNotIn(removed, self.manager.canvas.aspect_cache)
+
+    def test_readded_camera_can_join_birdseye_after_being_disabled(self):
+        self.manager.remove_camera("front")
+        camera = self.config.cameras["front"]
+        camera.birdseye.enabled = False
+        frame = np.zeros(camera.frame_shape_yuv, np.uint8)
+        process = OutputProcess(self.config, mp.Event())
+        birdseye = Mock()
+        birdseye.add_camera.side_effect = self.manager.add_camera
+        with (
+            patch("frigate.output.output.JsmpegCamera"),
+            patch("frigate.output.output.PreviewRecorder"),
+        ):
+            process.add_camera("front", Mock(), {}, {}, {}, birdseye)
+
+        self.assertEqual(self.manager.update("front", 0, 0, 2.0, frame), (False, False))
+        self.assertNotIn("front", self.layout_order())
+        camera.birdseye.enabled = True
+        self.manager.update("front", 0, 0, 3.0, frame)
+        self.assertIn("front", self.layout_order())
