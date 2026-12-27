@@ -8,6 +8,7 @@ FileExistsError and falls back to reopening the existing segment at the
 frames into.
 """
 
+import pickle
 import queue
 import unittest
 from types import SimpleNamespace
@@ -17,7 +18,9 @@ from frigate.camera.maintainer import CameraMaintainer
 from frigate.config import FrigateConfig
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
+    CameraConfigUpdatePublisher,
     CameraConfigUpdateSubscriber,
+    CameraConfigUpdateTopic,
 )
 from frigate.track.object_processing import TrackedObjectProcessor
 
@@ -137,7 +140,11 @@ class TestCameraLifecycleBatch(unittest.TestCase):
     def test_late_event_for_removed_camera_does_not_stop_remaining_camera(self):
         processor = MagicMock()
         processor.config = SimpleNamespace(
-            cameras={"back": SimpleNamespace(enabled=True, enabled_in_config=True)}
+            cameras={
+                "back": SimpleNamespace(
+                    enabled=True, enabled_in_config=True, source_key=("back", 0)
+                )
+            }
         )
         processor.camera_states = {
             "back": Mock(tracked_objects={"current-event": Mock()})
@@ -155,7 +162,7 @@ class TestCameraLifecycleBatch(unittest.TestCase):
         }
         processor.sub_label_subscriber.check_for_update.return_value = None
         processor.tracked_objects_queue.get.return_value = (
-            "back",
+            ("back", 0),
             "frame",
             1.0,
             {},
@@ -172,6 +179,50 @@ class TestCameraLifecycleBatch(unittest.TestCase):
         processor.camera_states["back"].finished.assert_called_once_with(
             "current-event"
         )
+
+    def test_queued_detection_does_not_belong_to_same_name_replacement(self):
+        config = FrigateConfig(
+            mqtt={"enabled": False},
+            cameras={
+                "front": {
+                    "ffmpeg": {
+                        "inputs": [
+                            {"path": "rtsp://example.invalid/live", "roles": ["detect"]}
+                        ]
+                    },
+                    "detect": {"height": 360, "width": 640},
+                }
+            },
+        )
+        with patch("frigate.config.camera.updater.ConfigPublisher") as transport:
+            publisher = CameraConfigUpdatePublisher()
+            topic = CameraConfigUpdateTopic(CameraConfigUpdateEnum.add, "front")
+            source = config.cameras["front"]
+            original_config = source.model_dump()
+            publisher.publish_update(topic, source)
+            old_key = source.source_key
+            publisher.publish_update(topic, source)
+            current = pickle.loads(
+                pickle.dumps(transport.return_value.publish.call_args.args[1])
+            )
+        self.assertNotEqual(old_key, current.source_key)
+        self.assertEqual(original_config, current.model_dump())
+        processor = MagicMock()
+        processor.config = SimpleNamespace(cameras={"front": current})
+        state = Mock(tracked_objects={})
+        processor.camera_states = {"front": state}
+        processor.camera_config_subscriber.check_for_updates.return_value = {}
+        processor.sub_label_subscriber.check_for_update.return_value = None
+        processor.event_end_subscriber.check_for_update.return_value = None
+        processor.stop_event.is_set.side_effect = lambda: (
+            processor.tracked_objects_queue.get.call_count == 2
+        )
+        processor.tracked_objects_queue.get.side_effect = [
+            (old_key, "old_frame", 1.0, {}, [], []),
+            (current.source_key, "new_frame", 2.0, {}, [], []),
+        ]
+        TrackedObjectProcessor.run(processor)
+        state.update.assert_called_once_with("new_frame", 2.0, {}, [], [])
 
 
 class TestMaintainerUnlinkFrameSlotsOnRemove(unittest.TestCase):

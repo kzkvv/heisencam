@@ -55,6 +55,10 @@ class CameraConfigUpdatePublisher:
         self.publisher = ConfigPublisher()
 
     def publish_update(self, topic: CameraConfigUpdateTopic, config: Any) -> None:
+        if topic.update_type == CameraConfigUpdateEnum.add and isinstance(
+            config, CameraConfig
+        ):
+            config.mark_added()
         self.publisher.publish(topic.topic, config)
 
     def stop(self) -> None:

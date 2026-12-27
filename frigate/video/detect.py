@@ -607,7 +607,7 @@ def process_frames(
             camera_metrics.process_fps.value = fps_tracker.eps()
             detected_objects_queue.put(
                 (
-                    camera_config.name,
+                    camera_config.source_key,
                     frame_name,
                     frame_time,
                     detections,

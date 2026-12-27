@@ -790,7 +790,7 @@ class TrackedObjectProcessor(threading.Thread):
 
             try:
                 (
-                    camera,
+                    source_key,
                     frame_name,
                     frame_time,
                     current_tracked_objects,
@@ -800,8 +800,10 @@ class TrackedObjectProcessor(threading.Thread):
             except queue.Empty:
                 continue
 
+            camera = source_key[0]
             camera_config = self.config.cameras.get(camera)
-            if camera_config is None:
+            # A queued detection can outlive the camera that produced it.
+            if camera_config is None or camera_config.source_key != source_key:
                 continue
 
             if not camera_config.enabled:
