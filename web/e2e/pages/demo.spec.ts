@@ -100,3 +100,70 @@ test("legacy demo bookmarks open the intended view", async ({ page }) => {
     page.getByText("Caltrans", { exact: false }).first(),
   ).toBeVisible();
 });
+
+test("recorded events can be filtered by car and person, reset and played", async ({
+  page,
+}) => {
+  await page.goto("demo/events/");
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  const labels = page
+    .getByRole("button", { name: "Labels", exact: true })
+    .first();
+  const dialog = page.getByRole("dialog");
+  await expect(play).toHaveCount(8);
+
+  for (const [label, count] of [
+    ["Car", 5],
+    ["Person", 3],
+  ] as const) {
+    await labels.click();
+    await dialog.getByRole("switch", { name: label, exact: true }).click();
+    await dialog.getByRole("button", { name: "Apply" }).click();
+    await expect(play).toHaveCount(count);
+    await expect(
+      page.getByRole("button", { name: new RegExp(`^${label} `) }),
+    ).toHaveCount(count);
+    await labels.click();
+    await dialog.getByRole("button", { name: "Reset" }).click();
+    await page.keyboard.press("Escape");
+    await expect(play).toHaveCount(8);
+  }
+
+  await play.first().click();
+  await expect
+    .poll(() => page.locator("video").evaluate((video) => video.currentTime))
+    .toBeGreaterThan(0);
+});
+
+for (const role of ["viewer", "admin"] as const) {
+  test(`${role} only sees sample events from the selected cameras`, async ({
+    page,
+  }) => {
+    await page.addInitScript((selectedRole) => {
+      Object.assign(window, {
+        __HEISENCAM_DEMO_ROLE__: selectedRole,
+        __HEISENCAM_DEMO_CAMERAS__: ["twelfth_avenue", "bay_bridge"],
+      });
+    }, role);
+    await page.goto("demo/events/");
+    const play = page.getByRole("button", { name: "Play", exact: true });
+    await expect(play).toHaveCount(2);
+    await expect(
+      page.getByRole("button", { name: /^Car twelfth avenue/i }),
+    ).toHaveCount(1);
+    await expect(
+      page.getByRole("button", { name: /^Person twelfth avenue/i }),
+    ).toHaveCount(1);
+    await expect(page.getByRole("link", { name: "Birdseye" })).toHaveCount(0);
+    await expect(
+      page.getByRole("link", { name: "Config", exact: true }),
+    ).toHaveCount(role === "admin" ? 1 : 0);
+    await page.goto("demo/events/?labels=car");
+    await expect(play).toHaveCount(1);
+    await play.click();
+    await expect(page.locator("video")).toHaveAttribute(
+      "src",
+      /\/media\/twelfth_avenue\.mp4$/,
+    );
+  });
+}

@@ -6,6 +6,19 @@ import type { SearchResult } from "@/types/search";
 import configSnapshot from "../../e2e/fixtures/mock-data/config-snapshot.json";
 import { BASE_STATS } from "../../e2e/fixtures/mock-data/stats";
 
+declare const __DEMO_TRACKED_LABELS__: string[];
+
+declare global {
+  interface Window {
+    __HEISENCAM_DEMO_ROLE__?: "viewer" | "admin";
+    __HEISENCAM_DEMO_CAMERAS__?: string[];
+    __HEISENCAM_DEMO_READ__?: (
+      path: string,
+      query: URLSearchParams,
+    ) => Promise<unknown>;
+  }
+}
+
 type DemoCamera = {
   id: string;
   name: string;
@@ -39,6 +52,7 @@ function makeConfig(cameras: DemoCamera[]): FrigateConfig {
   return {
     ...snapshot,
     camera_controls_locked: true,
+    objects: { ...snapshot.objects, track: __DEMO_TRACKED_LABELS__ },
     go2rtc: { ...snapshot.go2rtc, streams: {} },
     camera_groups: {},
     birdseye: { ...snapshot.birdseye, enabled: true, width: 1152, height: 496 },
@@ -49,6 +63,7 @@ function makeConfig(cameras: DemoCamera[]): FrigateConfig {
           ...template,
           name: id,
           friendly_name: name,
+          objects: { ...template.objects, track: __DEMO_TRACKED_LABELS__ },
           enabled: true,
           enabled_in_config: true,
           ui: { ...template.ui, order, dashboard: true },
@@ -128,7 +143,14 @@ export async function installDemoSource() {
   if (!response.ok) throw new Error("Demo catalog unavailable");
   catalog = (await response.json()) as DemoCatalog;
 
-  const cameras = catalog.cameras.map((camera) => camera.id);
+  const selection = window.__HEISENCAM_DEMO_CAMERAS__;
+  const cameras = catalog.cameras
+    .map((camera) => camera.id)
+    .filter((id) => !selection || selection.includes(id));
+  const role = window.__HEISENCAM_DEMO_ROLE__ ?? "viewer";
+  catalog.events = catalog.events.filter((event) =>
+    cameras.includes(event.camera),
+  );
   const legacyCamera = location.hash.match(/^#camera\/(.+)$/)?.[1];
   if (legacyCamera && cameras.includes(legacyCamera)) {
     history.replaceState(history.state, "", `#${legacyCamera}`);
@@ -237,12 +259,12 @@ export async function installDemoSource() {
   const api = new URL("api/", baseUrl);
   const routes = new Map<string, unknown>([
     ["config", config],
-    ["profile", { username: "demo", role: "viewer", allowed_cameras: cameras }],
+    ["profile", { username: "demo", role, allowed_cameras: cameras }],
     ["stats", stats],
     ["stats/history", [stats]],
     ["version", "0.18.3"],
     ["profiles", { profiles: [], active_profile: null, last_activated: {} }],
-    ["labels", ["person", "car"]],
+    ["labels", __DEMO_TRACKED_LABELS__],
     ["sub_labels", []],
     ["recognized_license_plates", []],
     ["review", []],
@@ -281,6 +303,11 @@ export async function installDemoSource() {
     if (path.startsWith("preview/") || path.endsWith("/attributes"))
       return result([]);
     if (path.startsWith("go2rtc/streams/")) return result({ producers: [] });
+    const fixture = await window.__HEISENCAM_DEMO_READ__?.(
+      path,
+      url.searchParams,
+    );
+    if (fixture !== undefined) return result(fixture);
     throw new AxiosError(
       "Endpoint unavailable in the demo",
       AxiosError.ERR_BAD_REQUEST,
