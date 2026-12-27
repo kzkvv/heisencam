@@ -174,6 +174,17 @@ class CameraConfigUpdateSubscriber:
 
                 self.__update_config(camera, update_type, update_config)
 
+        if "remove" in updated_topics:
+            # Consumers see the final camera map. Retire each old source once
+            # before starting any replacement that survived the whole batch.
+            updated_topics["remove"] = list(dict.fromkeys(updated_topics["remove"]))
+            added = updated_topics.pop("add", [])
+            surviving = [
+                name for name in dict.fromkeys(added) if name in self.camera_configs
+            ]
+            if surviving:
+                updated_topics["add"] = surviving
+
         return updated_topics
 
     def stop(self) -> None:

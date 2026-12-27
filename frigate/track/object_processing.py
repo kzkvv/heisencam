@@ -717,14 +717,8 @@ class TrackedObjectProcessor(threading.Thread):
             # check for config updates
             updated_topics = self.camera_config_subscriber.check_for_updates()
 
-            # a single drain can carry several topics at once, so add and
-            # remove are handled independently rather than as exclusive branches
-            for camera in updated_topics.get("add", []):
-                self.config.cameras[camera] = (
-                    self.camera_config_subscriber.camera_configs[camera]
-                )
-                self.create_camera_state(camera)
-
+            # A replacement can use the same ID in this batch. Retire the
+            # previous state before constructing the replacement.
             if "remove" in updated_topics:
                 for camera in updated_topics["remove"]:
                     camera_state = self.camera_states.get(camera)
@@ -737,6 +731,12 @@ class TrackedObjectProcessor(threading.Thread):
                     self.last_motion_detected.pop(camera, None)
 
                 self.requestor.send_data(UPDATE_CAMERA_ACTIVITY, self.camera_activity)
+
+            for camera in updated_topics.get("add", []):
+                self.config.cameras[camera] = (
+                    self.camera_config_subscriber.camera_configs[camera]
+                )
+                self.create_camera_state(camera)
 
             # manage camera disabled state
             for camera, config in self.config.cameras.items():
@@ -845,7 +845,10 @@ class TrackedObjectProcessor(threading.Thread):
                     break
 
                 event_id, camera, _ = update
-                self.camera_states[camera].finished(event_id)
+                # Completion may arrive after the source was removed or replaced.
+                state = self.camera_states.get(camera)
+                if state is not None and event_id in state.tracked_objects:
+                    state.finished(event_id)
 
         # shut down camera states
         for state in self.camera_states.values():

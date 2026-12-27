@@ -8,10 +8,126 @@ FileExistsError and falls back to reopening the existing segment at the
 frames into.
 """
 
+import queue
 import unittest
-from unittest.mock import MagicMock, patch
+from types import SimpleNamespace
+from unittest.mock import MagicMock, Mock, patch
 
 from frigate.camera.maintainer import CameraMaintainer
+from frigate.config.camera.updater import (
+    CameraConfigUpdateEnum,
+    CameraConfigUpdateSubscriber,
+)
+from frigate.track.object_processing import TrackedObjectProcessor
+
+
+class TestCameraLifecycleBatch(unittest.TestCase):
+    def _subscriber(self, config, changes):
+        with patch("frigate.config.camera.updater.ConfigSubscriber") as receiver:
+            subscriber = CameraConfigUpdateSubscriber(
+                config,
+                config.cameras,
+                [CameraConfigUpdateEnum.add, CameraConfigUpdateEnum.remove],
+            )
+        messages = [
+            (f"config/cameras/{name}/{action}", value)
+            for name, action, value in changes
+        ]
+        receiver.return_value.check_for_update.side_effect = [*messages, (None, None)]
+        return subscriber
+
+    def test_only_surviving_adds_start_after_the_old_source_stops(self):
+        for actions, survives in (
+            (("add", "remove"), False),
+            (("remove", "add", "remove"), False),
+            (("remove", "add"), True),
+            (("add", "remove", "add"), True),
+        ):
+            with self.subTest(actions=actions):
+                maintainer = MagicMock()
+                maintainer.config = SimpleNamespace(cameras={})
+                changes = [("front", action, object()) for action in actions]
+                changes.insert(1, ("back", "add", object()))
+                maintainer.update_subscriber = self._subscriber(
+                    maintainer.config, changes
+                )
+                maintainer.stop_event.wait.side_effect = [False, True]
+                maintainer.camera_processes = {}
+                maintainer.capture_processes = {}
+
+                def start(camera, config, runtime):
+                    maintainer.capture_processes[camera] = config
+
+                maintainer._CameraMaintainer__start_camera_capture.side_effect = start
+                CameraMaintainer.run(maintainer)
+                expected = {"back": changes[1][2]}
+                if survives:
+                    expected["front"] = changes[-1][2]
+                self.assertEqual(maintainer.capture_processes, expected)
+                maintainer._CameraMaintainer__unlink_camera_frame_slots.assert_called_once_with(
+                    "front"
+                )
+
+    def test_object_processing_retires_old_state_before_recreating_the_same_id(self):
+        old_state = Mock()
+        replacement = SimpleNamespace(enabled_in_config=False)
+        processor = MagicMock()
+        processor.config = SimpleNamespace(cameras={"front": object()})
+        processor.camera_states = {"front": old_state}
+        processor.camera_config_subscriber = self._subscriber(
+            processor.config,
+            [("front", "remove", object()), ("front", "add", replacement)],
+        )
+        processor.stop_event.is_set.side_effect = [False, True]
+        processor.sub_label_subscriber.check_for_update.return_value = None
+        processor.tracked_objects_queue.get.side_effect = queue.Empty
+        replacement_state = Mock()
+        processor.create_camera_state.side_effect = lambda name: (
+            processor.camera_states.update({name: replacement_state})
+        )
+        TrackedObjectProcessor.run(processor)
+        old_state.shutdown.assert_called_once()
+        self.assertIs(processor.camera_states["front"], replacement_state)
+        self.assertIs(processor.config.cameras["front"], replacement)
+
+    def test_late_event_for_removed_camera_does_not_stop_remaining_camera(self):
+        processor = MagicMock()
+        processor.config = SimpleNamespace(
+            cameras={"back": SimpleNamespace(enabled=True, enabled_in_config=True)}
+        )
+        processor.camera_states = {
+            "back": Mock(tracked_objects={"current-event": Mock()})
+        }
+        processor.stop_event.is_set.side_effect = [
+            False,
+            False,
+            False,
+            False,
+            False,
+            True,
+        ]
+        processor.camera_config_subscriber.check_for_updates.return_value = {
+            "remove": ["front"]
+        }
+        processor.sub_label_subscriber.check_for_update.return_value = None
+        processor.tracked_objects_queue.get.return_value = (
+            "back",
+            "frame",
+            1.0,
+            {},
+            [],
+            [],
+        )
+        processor.event_end_subscriber.check_for_update.side_effect = [
+            ("retired-event", "front", None),
+            ("previous-generation", "back", None),
+            ("current-event", "back", None),
+            None,
+        ]
+        TrackedObjectProcessor.run(processor)
+        processor.camera_states["back"].finished.assert_called_once_with(
+            "current-event"
+        )
 
 
 class TestMaintainerUnlinkFrameSlotsOnRemove(unittest.TestCase):
