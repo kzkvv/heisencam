@@ -1,15 +1,17 @@
 """Tests for JSMPEG websocket authorization."""
 
+import multiprocessing as mp
 import socket
 import unittest
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
+from threading import Event, Lock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 from frigate.comms.ws import WebSocket
 from frigate.config import AuthConfig, FrigateConfig
 from frigate.config.auth import GUEST_LIVE_ROLE
+from frigate.output.camera import JsmpegCamera
 from frigate.output.output import OutputProcess
 from frigate.output.ws_auth import ws_has_camera_access
 
@@ -78,18 +80,23 @@ class TestWsHasCameraAccess(unittest.TestCase):
         ws.environ["PATH_INFO"] = "/birdseye"
         self.assertFalse(ws_has_camera_access(ws, "birdseye", self.config))
 
-    def test_guest_revocation_does_not_wait_for_a_slow_reader(self):
+    def test_removal_does_not_wait_for_slow_guest_or_viewer(self):
+        for role in (GUEST_LIVE_ROLE, "viewer"):
+            with self.subTest(role=role):
+                self._check_slow_reader(role)
+
+    def _check_slow_reader(self, role):
         self.config.auth.guest_live_enabled = True
-        self.config.auth.guest_live_cameras = ["front_door", "back_door"]
-        process = OutputProcess(self.config, Mock())
+        self.config.auth.guest_live_cameras = ["back_door"]
+        if role == GUEST_LIVE_ROLE:
+            self.config.auth.guest_live_cameras.append("front_door")
+        stop = mp.Event()
+        process = OutputProcess(self.config, stop)
         sender, reader = socket.socketpair()
         with sender, reader, ThreadPoolExecutor(max_workers=1) as pool:
             ws = WebSocket(
                 sender,
-                environ={
-                    "HTTP_REMOTE_ROLE": GUEST_LIVE_ROLE,
-                    "PATH_INFO": "/front_door",
-                },
+                environ={"HTTP_REMOTE_ROLE": role, "PATH_INFO": "/front_door"},
             )
             server = Mock()
             server.manager.lock = Lock()
@@ -100,15 +107,37 @@ class TestWsHasCameraAccess(unittest.TestCase):
                 for _ in range(64):
                     sender.send(bytes(4096))
             sender.setblocking(True)
-            try:
-                pool.submit(process.revoke_guest_camera, "front_door", server).result(
-                    timeout=2
+            sending = Event()
+            send = ws.send
+
+            def signal_send(*args, **kwargs):
+                sending.set()
+                send(*args, **kwargs)
+
+            with (
+                patch.object(ws, "send", side_effect=signal_send),
+                patch("frigate.output.camera.FFMpegConverter") as converter,
+            ):
+                converter.return_value.read.side_effect = [b"video", b""]
+                converter.return_value.process.poll.return_value = 0
+                stream = JsmpegCamera(
+                    self.config.cameras["front_door"], self.config, stop, server
                 )
+                self.assertTrue(sending.wait(timeout=2))
+
+            def remove_stream():
+                process.retire_camera_connections("front_door", server)
+                stream.stop()
+
+            try:
+                pool.submit(remove_stream).result(timeout=2)
+                self.assertFalse(stream.broadcaster.is_alive())
                 self.assertEqual(self.config.auth.guest_live_cameras, ["back_door"])
                 with self.assertRaises(OSError):
                     reader.send(b"x")
             finally:
                 reader.close()
+                stream.broadcaster.join(timeout=2)
 
     def test_guest_grant_is_revoked_when_camera_is_removed(self):
         self.config.auth.guest_live_enabled = True
@@ -128,10 +157,13 @@ class TestWsHasCameraAccess(unittest.TestCase):
         viewer = Mock(
             environ={"HTTP_REMOTE_ROLE": "viewer", "PATH_INFO": "/front_door"}
         )
+        other_viewer = Mock(
+            environ={"HTTP_REMOTE_ROLE": "viewer", "PATH_INFO": "/back_door"}
+        )
         server = Mock()
         server.manager.lock = Lock()
         server.manager.websockets = dict(
-            enumerate((removed_guest, other_guest, viewer))
+            enumerate((removed_guest, other_guest, viewer, other_viewer))
         )
         updates = Mock()
         updates.check_for_update.side_effect = [
@@ -206,7 +238,8 @@ class TestWsHasCameraAccess(unittest.TestCase):
         old_preview.stop.assert_called_once()
         removed_guest.sock.shutdown.assert_called_once_with(socket.SHUT_RDWR)
         other_guest.sock.shutdown.assert_not_called()
-        viewer.sock.shutdown.assert_not_called()
+        viewer.sock.shutdown.assert_called_once_with(socket.SHUT_RDWR)
+        other_viewer.sock.shutdown.assert_not_called()
 
     def test_replaced_auth_config_revokes_camera(self):
         ws = self._make_ws("limited_user")

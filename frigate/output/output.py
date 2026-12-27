@@ -19,7 +19,6 @@ from frigate.comms.config_updater import ConfigSubscriber
 from frigate.comms.detections_updater import DetectionSubscriber, DetectionTypeEnum
 from frigate.comms.ws import OriginCheckedWebSocketApplication, WebSocket
 from frigate.config import AuthConfig, FrigateConfig
-from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
     CameraConfigUpdateSubscriber,
@@ -93,23 +92,21 @@ class OutputProcess(FrigateProcess):
     def is_debug_replay_camera(self, camera: str) -> bool:
         return camera.startswith(REPLAY_CAMERA_PREFIX)
 
-    def revoke_guest_camera(self, camera: str, websocket_server: WSGIServer) -> None:
-        if camera not in self.config.auth.guest_live_cameras:
-            return
-
+    def retire_camera_connections(
+        self, camera: str, websocket_server: WSGIServer
+    ) -> None:
+        """Disconnect all clients of this source before joining its broadcaster."""
         self.config.auth.guest_live_cameras = [
             name for name in self.config.auth.guest_live_cameras if name != camera
         ]
         manager = websocket_server.manager
         with manager.lock:
-            guests = [
+            clients = [
                 ws
                 for ws in manager.websockets.values()
-                if (environ := ws.environ)
-                and environ.get("HTTP_REMOTE_ROLE") == GUEST_LIVE_ROLE
-                and environ.get("PATH_INFO") == f"/{camera}"
+                if (environ := ws.environ) and environ.get("PATH_INFO") == f"/{camera}"
             ]
-        for ws in guests:
+        for ws in clients:
             # A close frame can block the shared output loop on a full socket.
             # Interrupt pending I/O and let ws4py unregister and close the socket.
             sock = ws.sock
@@ -118,7 +115,7 @@ class OutputProcess(FrigateProcess):
             try:
                 sock.shutdown(socket.SHUT_RDWR)
             except OSError:
-                logger.debug("Guest WebSocket already disconnected for %s", camera)
+                logger.debug("WebSocket already disconnected for %s", camera)
 
     def add_camera(
         self,
@@ -231,7 +228,7 @@ class OutputProcess(FrigateProcess):
             updates = config_subscriber.check_for_updates()
 
             for camera in updates.get("remove", []):
-                self.revoke_guest_camera(camera, websocket_server)
+                self.retire_camera_connections(camera, websocket_server)
                 preview_write_times.pop(camera, None)
                 failed_frame_requests.pop(camera, None)
                 if preview := preview_recorders.pop(camera, None):
@@ -249,7 +246,8 @@ class OutputProcess(FrigateProcess):
                     ):
                         # A newly added camera must not inherit sharing from
                         # a deleted camera with the same name.
-                        self.revoke_guest_camera(camera, websocket_server)
+                        if camera in self.config.auth.guest_live_cameras:
+                            self.retire_camera_connections(camera, websocket_server)
                         self.add_camera(
                             camera,
                             websocket_server,
