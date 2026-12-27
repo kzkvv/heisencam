@@ -1,5 +1,6 @@
 import { useContext } from "react";
 import { AuthContext } from "@/context/auth-context";
+import { demoBuild } from "@/env";
 import useSWR from "swr";
 import { FrigateConfig } from "@/types/frigateConfig";
 import { isReplayCamera } from "@/utils/cameraUtil";
@@ -9,6 +10,9 @@ export function useAllowedCameras() {
   const { data: config } = useSWR<FrigateConfig>("config", {
     revalidateOnFocus: false,
   });
+
+  // The demo toolbar can restrict the sample cameras for either simulated role.
+  if (demoBuild) return auth.allowedCameras;
 
   if (
     auth.user?.role === "viewer" ||
