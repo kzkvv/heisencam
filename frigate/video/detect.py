@@ -87,8 +87,8 @@ class CameraTracker(FrigateProcess):
     def run(self) -> None:
         self.pre_run_setup(self.log_config)
 
-        # OpenCV only sees small images here, and its default per-core thread
-        # pool burns ~5x the CPU of running them inline
+        # Each camera already has its own tracking process. Avoid creating a
+        # separate pool of OpenCV workers for its small image operations.
         cv2.setNumThreads(1)
 
         frame_queue = self.camera_metrics.frame_queue
