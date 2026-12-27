@@ -122,14 +122,21 @@ class TestWsHasCameraAccess(unittest.TestCase):
             (None, None),
         ]
         grants = []
+        old_stream, remaining_stream, replacement_stream = Mock(), Mock(), Mock()
+        old_preview, remaining_preview, replacement_preview = Mock(), Mock(), Mock()
 
         def capture_grants(*, timeout):
             if timeout == 1:
                 grants.append(list(self.config.auth.guest_live_cameras))
+                if len(grants) == 1:
+                    # The next frame for a surviving camera triggers the offline check.
+                    return "video", ("back_door", "frame", 7.0, [], [], [])
             return None
 
         with (
             patch.object(process, "pre_run_setup"),
+            patch("frigate.output.output.datetime") as clock,
+            patch("frigate.output.output.SharedMemoryFrameManager") as frames,
             patch("frigate.output.output.make_server", return_value=server),
             patch(
                 "frigate.output.output.ConfigSubscriber",
@@ -139,10 +146,18 @@ class TestWsHasCameraAccess(unittest.TestCase):
                 "frigate.config.camera.updater.ConfigSubscriber", return_value=updates
             ),
             patch("frigate.output.output.DetectionSubscriber") as detections,
-            patch("frigate.output.output.JsmpegCamera"),
-            patch("frigate.output.output.PreviewRecorder"),
+            patch(
+                "frigate.output.output.JsmpegCamera",
+                side_effect=[old_stream, remaining_stream, replacement_stream],
+            ),
+            patch(
+                "frigate.output.output.PreviewRecorder",
+                side_effect=[old_preview, remaining_preview, replacement_preview],
+            ),
             patch("frigate.output.output.move_preview_frames"),
         ):
+            clock.datetime.now.return_value.timestamp.side_effect = [0, 7, 7]
+            frames.return_value.get.return_value = None
             detections.return_value.check_for_update.side_effect = capture_grants
             process.run()
 
@@ -152,6 +167,8 @@ class TestWsHasCameraAccess(unittest.TestCase):
         limited = self._make_ws("limited_user")
         self.assertFalse(ws_has_camera_access(limited, "front_door", self.config))
         self.assertTrue(ws_has_camera_access(limited, "back_door", self.config))
+        old_stream.stop.assert_called_once()
+        old_preview.stop.assert_called_once()
         removed_guest.close.assert_called_once()
         other_guest.close.assert_not_called()
         viewer.close.assert_not_called()

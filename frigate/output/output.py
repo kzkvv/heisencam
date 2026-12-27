@@ -229,6 +229,12 @@ class OutputProcess(FrigateProcess):
 
             for camera in updates.get("remove", []):
                 self.revoke_guest_camera(camera, websocket_server)
+                preview_write_times.pop(camera, None)
+                failed_frame_requests.pop(camera, None)
+                if preview := preview_recorders.pop(camera, None):
+                    preview.stop()
+                if stream := jsmpeg_cameras.pop(camera, None):
+                    stream.stop()
                 if birdseye is not None:
                     birdseye.remove_camera(camera)
 
