@@ -34,7 +34,7 @@ If you already have HeisenCam installed as a Home Assistant App, check out the [
 
 HeisenCam runs best with Docker installed on bare metal Debian-based distributions. For ideal performance, HeisenCam needs low overhead access to underlying hardware for the Coral and GPU devices. Running HeisenCam in a VM on top of Proxmox, ESXi, Virtualbox, etc. is not recommended though [some users have had success with Proxmox](#proxmox).
 
-Windows is not officially supported, but some users have had success getting it to run under WSL or Virtualbox. Getting the GPU and/or Coral devices properly passed to HeisenCam may be difficult or impossible. Search previous discussions or issues for help.
+Windows is not officially supported. Some users run HeisenCam under WSL or VirtualBox, but GPU and Coral passthrough can be difficult. If you use WSL, store recordings on its Linux filesystem. Files on Windows drives mounted under `/mnt/` may fail to play back.
 
 ### Storage
 
