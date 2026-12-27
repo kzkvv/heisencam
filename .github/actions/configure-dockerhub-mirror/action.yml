@@ -1,0 +1,29 @@
+name: Configure Docker Hub mirror
+description: Use the public Docker Hub cache on the GitHub-hosted Docker runner
+runs:
+  using: composite
+  steps:
+    - name: Configure Docker registry mirrors
+      if: runner.environment == 'github-hosted' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        mirror=https://mirror.gcr.io
+        daemon_config=/etc/docker/daemon.json
+        updated_config=$(mktemp "$RUNNER_TEMP/docker-daemon.XXXXXX")
+        trap 'rm -f -- "$updated_config"' EXIT
+
+        if sudo -n test -f "$daemon_config"; then
+          sudo -n cat "$daemon_config"
+        else
+          printf '%s\n' '{}'
+        fi | jq -e --arg mirror "$mirror" '
+          .["registry-mirrors"] = ([$mirror] + (
+            (.["registry-mirrors"] // []) | map(select(. != $mirror))
+          ))
+        ' > "$updated_config"
+
+        sudo -n dockerd --validate --config-file "$updated_config"
+        sudo -n install -D -m 0600 "$updated_config" "$daemon_config"
+        sudo -n systemctl restart docker
+        docker info --format '{{json .RegistryConfig.Mirrors}}' |
+          jq -e --arg mirror "$mirror" '(.[0] | rtrimstr("/")) == $mirror'
