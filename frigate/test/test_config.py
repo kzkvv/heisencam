@@ -399,6 +399,37 @@ class TestConfig(unittest.TestCase):
                 filters["min_confirmation_area"] = invalid
                 settings()
 
+    def test_max_confirmation_area_uses_the_camera_frame(self):
+        bounds = {"min_confirmation_area": 200}
+        self.minimal["cameras"]["back"]["objects"] = {"filters": {"person": bounds}}
+
+        def settings():
+            camera = FrigateConfig.parse_object(self.minimal).cameras["back"]
+            return camera.objects.filters["person"]
+
+        self.assertEqual(settings().max_confirmation_area, 0)
+        for area, pixels in ((0, 0), (200, 200), (0.25, 518400)):
+            with self.subTest(area=area):
+                bounds["max_confirmation_area"] = area
+                person = settings()
+                self.assertEqual(person.max_confirmation_area, pixels)
+                self.assertFalse(
+                    is_object_filtered(
+                        ("person", 0.8, (0, 0, 800, 800), 640000, 1.0),
+                        ["person"],
+                        {"person": person},
+                        1920 * 1080,
+                    )
+                )
+        for invalid in (-1, 1.5, float("inf"), 199, 0.00001):
+            with self.subTest(area=invalid), self.assertRaises(ValidationError):
+                bounds["max_confirmation_area"] = invalid
+                settings()
+
+        bounds.update(min_area=600, max_confirmation_area=500)
+        with self.assertRaisesRegex(ValidationError, "max_confirmation_area"):
+            settings()
+
     def test_fresh_area_ceiling_is_optional_and_validated(self):
         rule = {"mode": "shadow"}
         self.minimal["cameras"]["back"]["objects"] = {

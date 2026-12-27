@@ -225,6 +225,45 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self._track_frame(5, (312, 150, 352, 250))
         self.assertEqual(self.review_frames, [4, 5])
 
+    def test_confirmation_ceiling_keeps_the_track_and_delays_the_snapshot(self) -> None:
+        self.camera.objects.filters["person"].max_confirmation_area = 3500
+        sender = self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        start = sender.publish.call_args_list[0].args[0][-1]
+        self.assertIsNone(start["snapshot"])
+        self.assertEqual(self.review_frames, [])
+
+        self._track_frame(4, (296, 150, 331, 250))
+        update = sender.publish.call_args_list[-1].args[0][-1]
+        self.assertEqual(update["id"], start["id"])
+        self.assertEqual(update["snapshot"]["area"], 3500)
+        self.assertTrue(update["has_clip"])
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(self.review_frames, [4, 5])
+
+    def test_confirmation_ceiling_applies_on_zone_entry(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.4,0.4,0.6,0.4,0.6,0.6,0.4,0.6",
+            filters={"person": {"max_confirmation_area": 3500}},
+            inertia=1,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.review.alerts.required_zones = ["entry_zone"]
+        self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertFalse(person.false_positive)
+        self.assertEqual(person.entered_zones, [])
+
+        self._track_frame(4, (296, 150, 331, 250))
+        self.assertEqual(person.entered_zones, ["entry_zone"])
+        self.assertTrue(person.has_clip)
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(person.current_zones, ["entry_zone"])
+
     def test_zone_confirmation_area_checks_the_entry_frame(self) -> None:
         zone = ZoneConfig(
             coordinates="0.4,0.4,0.6,0.4,0.6,0.6,0.4,0.6",

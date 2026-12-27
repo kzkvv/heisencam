@@ -136,11 +136,13 @@ False positives can also be reduced by filtering a detection based on its shape.
 
 The detector discards boxes smaller than `min_area` or larger than `max_area` before tracking. Use an integer for pixels or a fraction of the detection frame, such as `0.01` for 1%.
 
-To keep tracking a distant subject until it gets closer, set `min_confirmation_area` for that camera and label. Smaller boxes still contribute to the standard score history. First confirmation requires a fresh detection at or above the specified area. Only boxes that meet this limit can count toward [fresh confirmation](#fresh-track-confirmation), including in shadow mode. Once confirmed, a track stays confirmed as it moves away.
+Use `min_confirmation_area` to wait for a distant subject to get closer before confirming it. If glare produces very large false detections, use `max_confirmation_area` to limit the size of the box that can first confirm a track. Both bounds are inclusive. Set either one in pixels or as a fraction of the detection frame. Each defaults to `0` (disabled).
 
-The default is `0` (disabled). This filter runs after tracking, so it can suppress alerts without saving detector work. Choose a value using the smallest real subjects in your recordings. A subject that stays below the limit for the entire track can be missed. Setting `min_confirmation_area` also affects standard confirmation while `fresh_confirmation` is in shadow mode.
+The tracker still sees boxes outside these bounds and keeps their scores in its history. First confirmation requires a fresh, in-range box. Only in-range boxes count toward [fresh confirmation](#fresh-track-confirmation). The bounds also affect standard confirmation in shadow mode. Once confirmed, a track stays confirmed as its size changes.
 
-In a zone filter, `min_confirmation_area` applies only to entry into that zone. Area, aspect ratio and location are checked on the same frame. A smaller box inside the zone does not by itself cause an exit.
+Choose the bounds using both distant subjects and close-ups. A subject that stays outside the range can be missed. These checks run after tracking and do not reduce detector work. To limit only the additional rule, use `fresh_confirmation.<label>.max_frame_area`.
+
+In a zone filter, the confirmation bounds apply only to entry into that zone. Area, aspect ratio and location are checked on the same frame. A change in area alone does not cause an exit.
 
 ### Object Proportions
 
@@ -194,6 +196,7 @@ cameras:
         person:
           min_area: 5000
           min_confirmation_area: 7500
+          max_confirmation_area: 90000
           max_area: 100000
 ```
 

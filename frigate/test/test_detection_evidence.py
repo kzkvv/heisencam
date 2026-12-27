@@ -287,6 +287,32 @@ class TestDetectionEvidence(unittest.TestCase):
             False,
         )
 
+    def test_confirmation_ceiling_bounds_fresh_hits_and_resets_the_window(self):
+        obj = self._still_track(strong_hits=2)
+        settings = obj.camera_config.objects.filters["person"]
+        settings.max_confirmation_area = 3081
+        large = {**self.initial, "area": 3160, "box": (1, 1, 41, 80)}
+        obj.update(1.0, large, False)
+        self._observe(obj, 1.5)
+        self.assertTrue(obj.false_positive)
+
+        settings.max_confirmation_area = 3500
+        self._observe(obj, 2.0)
+        self.assertTrue(obj.false_positive)
+        self._observe(obj, 2.5)
+        self.assertFalse(obj.false_positive)
+        self.assertLess(obj.computed_score, 0.7)
+
+    def test_confirmation_ceiling_requires_a_current_detection(self):
+        self.obj.camera_config.objects.filters["person"].max_confirmation_area = 3081
+        self.obj.score_history = [0.8] * 5
+        self._observe(self.obj, 1.5, fresh=False)
+        self.obj.update(2.0, self.initial.copy(), False)
+        self.assertTrue(self.obj.false_positive)
+
+        self._observe(self.obj, 2.5)
+        self.assertFalse(self.obj.false_positive)
+
     def test_fresh_area_ceiling_preserves_standard_confirmation(self):
         obj = self._still_track(strong_hits=2)
         rule = obj.camera_config.objects.fresh_confirmation["person"]

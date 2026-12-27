@@ -39,6 +39,7 @@ class ConfirmationSettings(NamedTuple):
     window_seconds: float
     threshold: float
     min_confirmation_area: int | float
+    max_confirmation_area: int | float
     max_frame_area: float | None
     motion: FreshConfirmationMotionConfig | None
 
@@ -146,7 +147,7 @@ class TrackedObject:
     def meets_confirmation_area(
         self, frame_time: float, obj_data: dict[str, Any]
     ) -> bool:
-        """Keep small detections in the tracker until a fresh box qualifies."""
+        """Keep tracking until a fresh box is within the confirmation bounds."""
         settings = self.camera_config.objects.filters.get(obj_data["label"])
         return settings is None or _meets_confirmation_area(
             settings, obj_data, current=obj_data["frame_time"] == frame_time
@@ -167,6 +168,7 @@ class TrackedObject:
             confirmation.window_seconds,
             object_filter.threshold,
             object_filter.min_confirmation_area,
+            object_filter.max_confirmation_area,
             confirmation.max_frame_area,
             confirmation.motion,
         )
@@ -312,7 +314,7 @@ class TrackedObject:
         self.computed_score = self.compute_score()
         if self.computed_score > self.top_score:
             self.top_score = self.computed_score
-        # A confirmed track stays confirmed as it moves away from the camera.
+        # Later changes in area do not undo confirmation.
         if self.false_positive and self.meets_confirmation_area(
             current_frame_time, obj_data
         ):
@@ -729,12 +731,16 @@ class TrackedObject:
 def _meets_confirmation_area(
     settings: FilterConfig, obj_data: dict[str, Any], *, current: bool
 ) -> bool:
-    if not settings.min_confirmation_area:
+    if not settings.min_confirmation_area and not settings.max_confirmation_area:
         return True
     return bool(
         current
         and obj_data.get("detector_evidence", True)
         and obj_data["area"] >= settings.min_confirmation_area
+        and (
+            not settings.max_confirmation_area
+            or obj_data["area"] <= settings.max_confirmation_area
+        )
     )
 
 

@@ -96,6 +96,13 @@ class FilterConfig(FrigateBaseModel):
         title="Minimum confirmation area",
         description="Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check.",
     )
+    max_confirmation_area: int | float = Field(
+        default=0,
+        ge=0,
+        allow_inf_nan=False,
+        title="Maximum confirmation area",
+        description="Require a fresh detection at or below this area to confirm a track or enter a zone. Larger boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check.",
+    )
     max_area: int | float = Field(
         default=24000000,
         title="Maximum object area",

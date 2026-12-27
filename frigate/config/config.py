@@ -211,11 +211,23 @@ class RuntimeFilterConfig(FilterConfig):
             config["mask"] = processed_mask
             config["raw_mask"] = processed_mask
 
-        for key in ("min_area", "min_confirmation_area", "max_area"):
+        for key in (
+            "min_area",
+            "min_confirmation_area",
+            "max_confirmation_area",
+            "max_area",
+        ):
             if key in config:
                 config[key] = convert_area_to_pixels(config[key], frame_shape)
 
         super().__init__(**config)
+
+        if self.max_confirmation_area and self.max_confirmation_area < max(
+            self.min_area, self.min_confirmation_area
+        ):
+            raise ValueError(
+                "max_confirmation_area must be at least min_area and min_confirmation_area"
+            )
 
         # Rasterize only enabled masks
         enabled_coords = []

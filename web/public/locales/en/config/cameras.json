@@ -332,6 +332,10 @@
         "label": "Minimum confirmation area",
         "description": "Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
       },
+      "max_confirmation_area": {
+        "label": "Maximum confirmation area",
+        "description": "Require a fresh detection at or below this area to confirm a track or enter a zone. Larger boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
       "max_area": {
         "label": "Maximum object area",
         "description": "Maximum bounding box area (pixels or percentage) allowed for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99)."
@@ -960,6 +964,10 @@
       "min_confirmation_area": {
         "label": "Minimum confirmation area",
         "description": "Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
+      "max_confirmation_area": {
+        "label": "Maximum confirmation area",
+        "description": "Require a fresh detection at or below this area to confirm a track or enter a zone. Larger boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
       },
       "max_area": {
         "label": "Maximum object area",

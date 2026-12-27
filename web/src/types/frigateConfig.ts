@@ -157,6 +157,7 @@ export interface CameraConfig {
         max_ratio: number;
         min_area: number;
         min_confirmation_area?: number;
+        max_confirmation_area?: number;
         min_ratio: number;
         min_score: number;
         threshold: number;
@@ -558,6 +559,7 @@ export interface FrigateConfig {
         max_ratio: number;
         min_area: number;
         min_confirmation_area?: number;
+        max_confirmation_area?: number;
         min_ratio: number;
         min_score: number;
         threshold: number;

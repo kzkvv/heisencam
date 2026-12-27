@@ -17,6 +17,7 @@ import type { SectionConfigOverrides } from "./types";
 const ATTRIBUTE_FILTER_HIDDEN_SUBFIELDS = [
   "threshold",
   "min_confirmation_area",
+  "max_confirmation_area",
   "wide_box_filter",
   "min_ratio",
   "max_ratio",
@@ -98,6 +99,8 @@ const objects: SectionConfigOverrides = {
       "filters.min_area": "/configuration/object_filters#object-area",
       "filters.min_confirmation_area":
         "/configuration/object_filters#object-area",
+      "filters.max_confirmation_area":
+        "/configuration/object_filters#object-area",
       "filters.max_area": "/configuration/object_filters#object-area",
       "filters.min_score": "/configuration/object_filters#minimum-score",
       "filters.threshold": "/configuration/object_filters#threshold",
@@ -140,6 +143,11 @@ const objects: SectionConfigOverrides = {
         },
       },
       "filters.*.min_confirmation_area": {
+        "ui:options": {
+          suppressMultiSchema: true,
+        },
+      },
+      "filters.*.max_confirmation_area": {
         "ui:options": {
           suppressMultiSchema: true,
         },

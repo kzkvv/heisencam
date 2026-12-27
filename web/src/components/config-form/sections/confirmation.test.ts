@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { getDefaultFormState, type RJSFSchema } from "@rjsf/utils";
 import validator from "@rjsf/validator-ajv8";
 import { transformSchema } from "@/lib/config-schema";
-import { buildOverrides, prepareSectionSavePayload } from "@/utils/configUtil";
+import {
+  buildOverrides,
+  getEffectiveHiddenFields,
+  prepareSectionSavePayload,
+  sanitizeSectionData,
+} from "@/utils/configUtil";
 import { configFactory } from "../../../../e2e/fixtures/mock-data/config";
 import { synthesizeMissingFilters } from "./section-special-cases";
 import {
@@ -118,6 +123,30 @@ describe("per-label confirmation settings", () => {
       pendingData.fresh_confirmation.car.mode = "shadow";
       expect(save()?.sanitizedOverrides).toEqual({
         fresh_confirmation: { car: { mode: "shadow" } },
+      });
+    },
+  );
+
+  it.each(["global", "camera"] as const)(
+    "keeps confirmation bounds off attribute filters at %s scope",
+    (level) => {
+      const config = configFactory();
+      const hidden = getEffectiveHiddenFields("objects", level, {
+        level,
+        fullConfig: {
+          ...config,
+          model: { ...config.model, all_attributes: ["face"] },
+        },
+        formData: { track: ["person", "face"] },
+      });
+      const filter = {
+        min_score: 0.6,
+        min_confirmation_area: 800,
+        max_confirmation_area: 0.3,
+      };
+      const data = { filters: { person: filter, face: { ...filter } } };
+      expect(sanitizeSectionData(data, hidden)).toEqual({
+        filters: { person: filter, face: { min_score: 0.6 } },
       });
     },
   );
