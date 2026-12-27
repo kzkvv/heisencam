@@ -3,6 +3,7 @@ import * as path from "node:path";
 import type { Config, PluginConfig } from "@docusaurus/types";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
 import releases from "./releases.json";
+import versions from "./versions.json";
 
 const docsAddress = process.env.HEISENCAM_DOCS_URL || "https://docs.heisen.cam/";
 const docsUrl = new URL(docsAddress.endsWith("/") ? docsAddress : docsAddress + "/");
@@ -174,6 +175,15 @@ const config: Config = {
         docs: {
           routeBasePath: "/",
           includeCurrentVersion: includeDraftDocs,
+          versions: Object.fromEntries(
+            versions.map((version, index) => [
+              version,
+              {
+                label: `${version} · ${index === 0 ? "Latest release" : "Previous version"}`,
+                banner: "none",
+              },
+            ]),
+          ),
           sidebarPath: "./sidebars.ts",
           // Please change this to your repo.
           editUrl:

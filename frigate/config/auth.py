@@ -25,7 +25,7 @@ class AuthConfig(FrigateBaseModel):
     cookie_secure: bool = Field(
         default=False,
         title="Secure cookie flag",
-        description="Set the secure flag on the auth cookie; should be true when using TLS.",
+        description="HTTPS sets Secure on the session cookie automatically. Enable this setting if a reverse proxy terminates TLS and connects to HeisenCam over HTTP.",
     )
     session_length: int = Field(
         default=86400,
@@ -78,12 +78,16 @@ class AuthConfig(FrigateBaseModel):
                     f"Invalid role name '{role}'. Must be alphanumeric with underscores."
                 )
 
-        # Ensure 'admin' and 'viewer' are not used as custom role names
-        reserved_roles = {"admin", "viewer"}
-        if v.keys() & reserved_roles:
+        # Proxy role headers match role names case-insensitively, so reserved
+        # names are reserved in every casing and names must differ beyond case
+        used_reserved = sorted(r for r in v if r.lower() in ("admin", "viewer", "none"))
+        if used_reserved:
             raise ValueError(
-                f"Reserved roles {reserved_roles} cannot be used as custom roles."
+                f"Reserved role name(s) {', '.join(used_reserved)} cannot be used as custom roles."
             )
+
+        if len({r.lower() for r in v}) != len(v):
+            raise ValueError("Role names must be unique regardless of letter case.")
 
         # Ensure no role has an empty camera list
         for role, allowed_cameras in v.items():

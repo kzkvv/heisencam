@@ -12,6 +12,7 @@ from frigate.config import FrigateConfig
 from frigate.const import FACE_DIR, MODEL_CACHE_DIR
 from frigate.embeddings.onnx.face_embedding import ArcfaceEmbedding, FaceNetEmbedding
 from frigate.log import redirect_output_to_logger
+from frigate.util.image import read_image
 
 logger = logging.getLogger(__name__)
 
@@ -245,10 +246,10 @@ class FaceNetRecognizer(FaceRecognizer):
 
                 face_embeddings_map[name] = []
                 for image in os.listdir(face_folder):
-                    img = cv2.imread(os.path.join(face_folder, image))
+                    img = read_image(os.path.join(face_folder, image))
 
                     if img is None:
-                        continue  # type: ignore[unreachable]
+                        continue
 
                     img = self.align_face(img, img.shape[1], img.shape[0])
                     emb = self.face_embedder([img])[0].squeeze()
@@ -356,10 +357,10 @@ class ArcFaceRecognizer(FaceRecognizer):
 
                 face_embeddings_map[name] = []
                 for image in os.listdir(face_folder):
-                    img = cv2.imread(os.path.join(face_folder, image))
+                    img = read_image(os.path.join(face_folder, image))
 
                     if img is None:
-                        continue  # type: ignore[unreachable]
+                        continue
 
                     img = self.align_face(img, img.shape[1], img.shape[0])
                     emb = self.face_embedder([img])[0].squeeze()  # type: ignore[arg-type]

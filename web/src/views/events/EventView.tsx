@@ -311,7 +311,7 @@ export default function EventView({
           toast.error(
             t("export.toast.error.failed", {
               ns: "components/dialog",
-              message: errorMessage,
+              error: errorMessage,
             }),
             {
               position: "top-center",
@@ -328,6 +328,11 @@ export default function EventView({
     setSeverity,
     100,
   );
+
+  // Actions apply to the selection, so it must not outlive the visible tab.
+  useEffect(() => {
+    setSelectedReviews([]);
+  }, [severityToggle]);
 
   const motionPreviewsOpen =
     severity === "significant_motion" && motionPreviewsCamera != null;

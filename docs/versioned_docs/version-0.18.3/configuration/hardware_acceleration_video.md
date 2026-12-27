@@ -210,10 +210,11 @@ services:
         reservations:
           devices:
             - driver: nvidia
-              device_ids: ['0'] # this is only needed when using multiple GPUs
               count: 1 # number of GPUs
               capabilities: [gpu]
 ```
+
+To select a specific GPU, replace `count: 1` with `device_ids: ["0"]`. Use only one of these options.
 
 #### Docker Run CLI - Nvidia GPU
 

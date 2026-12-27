@@ -1,11 +1,14 @@
-"""Tests for the go2rtc ffmpeg and ngrok options applied at startup."""
+"""Tests for go2rtc restrictions during configuration saves and startup."""
 
 import os
 import unittest
 from unittest.mock import patch
 
 from frigate.util.services import (
+    Go2rtcStreamIssue,
     apply_go2rtc_ffmpeg_config,
+    find_restricted_go2rtc_exec_changes,
+    find_restricted_go2rtc_stream_changes,
     is_restricted_go2rtc_api_source,
     is_restricted_go2rtc_source,
 )
@@ -25,6 +28,18 @@ class TestApplyGo2rtcFfmpegConfig(unittest.TestCase):
         assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == []
         assert config["ffmpeg"] == {"bin": FFMPEG_PATH}
 
+    def test_limits_exec_and_echo_to_ffmpeg(self):
+        config = {}
+        apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH)
+        assert config["exec"] == {"allow_paths": [FFMPEG_PATH]}
+        assert config["echo"] == {"allow_paths": [FFMPEG_PATH]}
+
+    def test_forces_exec_allowlist_override(self):
+        config = {"exec": {"allow_paths": ["/bin/bash"]}, "echo": {}}
+        assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == ["exec", "echo"]
+        assert config["exec"] == {"allow_paths": [FFMPEG_PATH]}
+        assert config["echo"] == {"allow_paths": [FFMPEG_PATH]}
+
     def test_forces_bin_override(self):
         config = {"ffmpeg": {"bin": "/bin/sh", "global": "-c 'id' x"}}
         assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == ["ffmpeg.bin"]
@@ -35,10 +50,10 @@ class TestApplyGo2rtcFfmpegConfig(unittest.TestCase):
         assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == []
         assert config["ffmpeg"]["global"] == "-vaapi_device /dev/dri/renderD128"
 
-    def test_drops_ngrok(self):
+    def test_disables_ngrok(self):
         config = {"ngrok": {"command": "/bin/sh -c id"}}
         assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == ["ngrok"]
-        assert "ngrok" not in config
+        assert config["ngrok"] == {"command": ""}
 
     def test_allows_bin_and_ngrok_when_override_set(self):
         config = {
@@ -49,6 +64,31 @@ class TestApplyGo2rtcFfmpegConfig(unittest.TestCase):
             assert apply_go2rtc_ffmpeg_config(config, FFMPEG_PATH) == []
         assert config["ffmpeg"]["bin"] == "/usr/bin/ffmpeg"
         assert config["ngrok"] == {"command": "ngrok tcp 8555"}
+        assert "exec" not in config
+        assert "echo" not in config
+
+
+class TestGo2rtcConfigSaveRestrictions(unittest.TestCase):
+    def test_existing_stream_name_is_preserved(self):
+        existing = {"front door": "rtsp://host/stream"}
+        assert find_restricted_go2rtc_stream_changes(existing, existing) == {}
+        assert find_restricted_go2rtc_stream_changes(None, existing) == {
+            "front door": Go2rtcStreamIssue.restricted
+        }
+
+    def test_rejects_new_exec_and_echo_options_without_opt_in(self):
+        config = {
+            "echo": {"allow_paths": ["/usr/bin/echo"]},
+            "exec": {"allow_paths": [FFMPEG_PATH]},
+        }
+        with patch.dict(os.environ, {"GO2RTC_ALLOW_ARBITRARY_EXEC": "false"}):
+            assert find_restricted_go2rtc_exec_changes(None, config) == [
+                "exec.allow_paths",
+                "echo.allow_paths",
+            ]
+            assert find_restricted_go2rtc_exec_changes(config, config) == []
+        with patch.dict(os.environ, {"GO2RTC_ALLOW_ARBITRARY_EXEC": "true"}):
+            assert find_restricted_go2rtc_exec_changes(None, config) == []
 
 
 class TestRestrictedGo2rtcVarExpansion(unittest.TestCase):

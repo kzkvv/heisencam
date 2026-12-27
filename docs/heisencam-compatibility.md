@@ -1,6 +1,6 @@
 # HeisenCam candidate and compatibility checks
 
-The candidate is based on the upstream release `v0.18.3` at `a19e23ae2dd3dd1082bf82a0ad5d2b62a5813676`. The classic interface and detection changes are in `dev`. Build from that branch or pull the image tagged `sha-<40-character commit SHA>`. Inspect `org.opencontainers.image.revision` on the image to identify the source revision.
+The fork started at upstream `v0.18.3` (`a19e23ae2dd3dd1082bf82a0ad5d2b62a5813676`). The Classic build now uses the `v0.18.4` base image and ships the matching nginx security fixes. Custom hardware builds also need a 0.18.4 base image. The classic interface and detection changes are in `dev`. Build from that branch or pull the image tagged `sha-<40-character commit SHA>`. Inspect `org.opencontainers.image.revision` on the image to identify the source revision.
 
 ## What the legacy archive contains
 

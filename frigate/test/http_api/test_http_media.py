@@ -2,15 +2,76 @@
 
 import threading
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
+import cv2
+import numpy as np
 import pytz
 from fastapi import Request
 
 from frigate.api.auth import get_allowed_cameras_for_filter, get_current_user
-from frigate.models import Recordings
+from frigate.api.media import imagestream
+from frigate.const import MAX_SEGMENT_DURATION
+from frigate.models import Event, Recordings
 from frigate.test.http_api.base_http_test import AuthTestClient, BaseTestHttp
+
+
+@dataclass(frozen=True)
+class RangeCase:
+    """Expected behavior for one segment relative to the requested range.
+
+    Offsets are seconds from REQUEST_START; the request ends at +100 seconds.
+    """
+
+    name: str
+    start_offset: float
+    end_offset: float
+    included_in_recordings: bool
+    vod_clip_from_ms: int | None = None
+    vod_duration_ms: int | None = None
+
+
+REQUEST_START = 1000
+REQUEST_END = 1100
+RANGE_CASES = (
+    RangeCase("before", -MAX_SEGMENT_DURATION + 1, -1, False),
+    RangeCase("meets_start", -10, 0, True),
+    RangeCase(
+        "overlaps_start",
+        -MAX_SEGMENT_DURATION + 0.5,
+        0.25,
+        True,
+        vod_clip_from_ms=599500,
+        vod_duration_ms=250,
+    ),
+    RangeCase("starts_at_start", 0, 10, True, vod_duration_ms=10000),
+    RangeCase("inside", 20, 80, True, vod_duration_ms=60000),
+    RangeCase("ends_at_end", 90, 100, True, vod_duration_ms=10000),
+    RangeCase("matches_range", 0, 100, True, vod_duration_ms=100000),
+    RangeCase("starts_with_range", 0, 110, True, vod_duration_ms=100000),
+    RangeCase(
+        "covers_range",
+        -20,
+        120,
+        True,
+        vod_clip_from_ms=20000,
+        vod_duration_ms=100000,
+    ),
+    RangeCase(
+        "ends_with_range",
+        -10,
+        100,
+        True,
+        vod_clip_from_ms=10000,
+        vod_duration_ms=100000,
+    ),
+    RangeCase("overlaps_end", 95, 105, True, vod_duration_ms=5000),
+    RangeCase("starts_at_end", 100, 110, True),
+    RangeCase("after", 101, 110, False),
+)
 
 
 class TestHttpMedia(BaseTestHttp):
@@ -18,7 +79,7 @@ class TestHttpMedia(BaseTestHttp):
 
     def setUp(self):
         """Set up test fixtures."""
-        super().setUp([Recordings])
+        super().setUp([Event, Recordings])
         self.app = super().create_app()
 
         # Mock get_current_user for all tests
@@ -46,6 +107,26 @@ class TestHttpMedia(BaseTestHttp):
         """Clean up after tests."""
         self.app.dependency_overrides.clear()
         super().tearDown()
+
+    def _assert_vod_response(
+        self,
+        response,
+        expected_clips: list[tuple[str, int | None, int]],
+    ) -> None:
+        """Assert VOD clip metadata and its derived duration fields."""
+        assert response.status_code == 200
+        vod = response.json()
+        assert [
+            (
+                clip["path"],
+                clip.get("clipFrom"),
+                clip["keyFrameDurations"][0],
+            )
+            for clip in vod["sequences"][0]["clips"]
+        ] == expected_clips
+        expected_durations = [clip[2] for clip in expected_clips]
+        assert vod["durations"] == expected_durations
+        assert vod["segment_duration"] == max(expected_durations)
 
     def test_recordings_summary_across_dst_spring_forward(self):
         """
@@ -446,6 +527,142 @@ class TestHttpMedia(BaseTestHttp):
                 client.get("/recordings/unavailable?scale=0").status_code, 422
             )
 
+    def test_recordings_unavailable_rejects_nonfinite_and_oversized_windows(self):
+        with AuthTestClient(self.app) as client:
+            for after, before in (("nan", 100), (0, "inf"), (0, 31 * 86400 + 1)):
+                with self.subTest(after=after, before=before):
+                    response = client.get(
+                        "/recordings/unavailable",
+                        params={"after": after, "before": before},
+                    )
+                    self.assertEqual(response.status_code, 422)
+            response = client.get(
+                "/recordings/unavailable",
+                params={"after": 0, "before": 31 * 86400, "scale": 1},
+            )
+            self.assertEqual(
+                response.json(), [{"start_time": 0, "end_time": 31 * 86400}]
+            )
+
+    def test_vod_mapping_is_never_cached(self):
+        """nginx-vod serves a cached mapping without calling the API, which
+        would skip require_camera_access, so no route may ask it to cache."""
+        with AuthTestClient(self.app) as client:
+            self.insert_mock_recording("main_1", 1000, 1010)
+            self.insert_mock_recording("main_2", 1010, 1020)
+            self.insert_mock_event("event_1", start_time=1000, end_time=1020)
+
+            self.app.frigate_config.auth.roles["other"] = ["backyard"]
+            for url in (
+                "/vod/front_door/start/1000/end/1020",
+                "/vod/1970-01/1/0/front_door/UTC",
+                "/vod/event/event_1",
+                "/vod/clip/front_door/start/1000/end/1020",
+            ):
+                response = client.get(url)
+                assert response.status_code == 200, url
+                assert response.json()["cache"] is False, url
+                denied = client.get(
+                    url, headers={"remote-role": "other", "remote-user": "limited"}
+                )
+                assert denied.status_code == 403, url
+
+    def test_recordings_handles_all_range_relations(self):
+        """Recordings return every interval relation that touches the range."""
+        with AuthTestClient(self.app) as client:
+            for case in RANGE_CASES:
+                with self.subTest(case=case.name):
+                    Recordings.delete().execute()
+                    super().insert_mock_recording(
+                        case.name,
+                        REQUEST_START + case.start_offset,
+                        REQUEST_START + case.end_offset,
+                    )
+
+                    response = client.get(
+                        "/front_door/recordings",
+                        params={"after": REQUEST_START, "before": REQUEST_END},
+                    )
+
+                    assert response.status_code == 200
+                    expected_ids = [case.name] if case.included_in_recordings else []
+                    assert [
+                        recording["id"] for recording in response.json()
+                    ] == expected_ids
+
+    def test_vod_handles_all_range_relations(self):
+        """VOD clips every interval relation with positive playback duration."""
+        with (
+            AuthTestClient(self.app) as client,
+            patch(
+                "frigate.api.media.get_keyframe_before",
+                side_effect=lambda _path, offset: offset,
+            ),
+        ):
+            for case in RANGE_CASES:
+                with self.subTest(case=case.name):
+                    Recordings.delete().execute()
+                    super().insert_mock_recording(
+                        case.name,
+                        REQUEST_START + case.start_offset,
+                        REQUEST_START + case.end_offset,
+                    )
+
+                    response = client.get(
+                        f"/vod/front_door/start/{REQUEST_START}/end/{REQUEST_END}"
+                    )
+
+                    if case.vod_duration_ms is None:
+                        assert response.status_code == 404
+                        continue
+
+                    self._assert_vod_response(
+                        response,
+                        [
+                            (
+                                case.name,
+                                case.vod_clip_from_ms,
+                                case.vod_duration_ms,
+                            )
+                        ],
+                    )
+
+    def test_vod_handles_segment_ending_at_start_with_keyframe_fallbacks(self):
+        """VOD keeps a boundary segment when keyframe lookup extends it."""
+
+        def keyframe_before(path: str, offset: int) -> int | None:
+            return offset - 1000 if path == "previous_keyframe" else None
+
+        with (
+            AuthTestClient(self.app) as client,
+            patch(
+                "frigate.api.media.get_keyframe_before",
+                side_effect=keyframe_before,
+            ),
+        ):
+            super().insert_mock_recording(
+                "previous_keyframe",
+                REQUEST_START - 10,
+                REQUEST_START,
+            )
+            super().insert_mock_recording(
+                "missing_keyframe",
+                REQUEST_START - 5,
+                REQUEST_START,
+            )
+
+            response = client.get(
+                f"/vod/front_door/start/{REQUEST_START}/end/{REQUEST_END}"
+            )
+
+            self._assert_vod_response(
+                response,
+                [
+                    ("previous_keyframe", 9000, 1000),
+                    ("missing_keyframe", None, 5000),
+                ],
+            )
+
     def test_recordings_unavailable_reports_gap_between_recordings(self):
         """A gap between two recordings is reported as an unavailable segment."""
         with AuthTestClient(self.app) as client:
@@ -580,6 +797,96 @@ class TestHttpMedia(BaseTestHttp):
             duration=end_time - start_time,
             motion=0,
         ).execute()
+
+    def test_mjpeg_caps_height_for_live_and_missing_frames(self):
+        processor = Mock()
+        processor.get_current_frame.side_effect = [
+            np.zeros((90, 160, 3), np.uint8),
+            None,
+        ]
+        stream = imagestream(processor, "front_door", 3, 1080, {})
+        with patch("frigate.api.media.time.sleep"):
+            for expected in ((90, 160), (360, 640)):
+                payload = next(stream).split(b"\r\n\r\n", 1)[1][:-2]
+                image = cv2.imdecode(np.frombuffer(payload, np.uint8), 1)
+                self.assertEqual(image.shape[:2], expected)
+
+    def test_recording_snapshot_bounds_and_selection(self):
+        self._insert_recording("too_old", 399, 1010)
+        self._insert_recording("boundary", 400, 1000)
+        self._insert_recording("next", 1001, 1010)
+
+        with (
+            AuthTestClient(self.app) as client,
+            patch(
+                "frigate.api.media.get_image_from_recording", return_value=b"frame"
+            ) as image,
+        ):
+            for time, suffix, selected, offset, codec in (
+                (1000, "jpg", "boundary", 600, "mjpeg"),
+                (1000.5, "png", "next", 0, "png"),
+            ):
+                response = client.get(
+                    f"/front_door/recordings/{time}/snapshot.{suffix}?height=90"
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    image.call_args.args[1:],
+                    (f"/media/recordings/{selected}.mp4", offset, codec, 90),
+                )
+
+            for time in ("nan", "inf", "-inf"):
+                response = client.get(f"/front_door/recordings/{time}/snapshot.jpg")
+                self.assertEqual(response.status_code, 400)
+            for height in (0, 4097):
+                response = client.get(
+                    f"/front_door/recordings/1000/snapshot.jpg?height={height}"
+                )
+                self.assertEqual(response.status_code, 422)
+            self.assertEqual(image.call_count, 2)
+
+    def test_event_images_check_access_before_processing(self):
+        self.insert_mock_event("completed", start_time=1000, end_time=1010)
+        tracked = Mock()
+        self.app.detected_frames_processor = SimpleNamespace(
+            camera_states={
+                "front_door": SimpleNamespace(
+                    name="front_door", tracked_objects={"active": tracked}
+                )
+            }
+        )
+        self.app.frigate_config.auth.roles["other"] = ["backyard"]
+        with (
+            AuthTestClient(self.app) as client,
+            patch("frigate.api.media.get_event_snapshot_bytes") as snapshot,
+            patch("frigate.api.media.get_event_thumbnail_bytes") as thumbnail,
+        ):
+            for event in ("completed", "active"):
+                for image in ("snapshot.jpg", "thumbnail.webp"):
+                    with self.subTest(event=event, image=image):
+                        response = client.get(
+                            f"/events/{event}/{image}",
+                            headers={"remote-role": "other", "remote-user": "limited"},
+                        )
+                        self.assertEqual(response.status_code, 403)
+
+        snapshot.assert_not_called()
+        thumbnail.assert_not_called()
+        tracked.get_img_bytes.assert_not_called()
+        tracked.get_thumbnail.assert_not_called()
+
+    def test_event_thumbnail_with_empty_or_corrupt_bytes(self):
+        self.insert_mock_event("completed", start_time=1000, end_time=1010)
+        self.app.detected_frames_processor = SimpleNamespace(camera_states={})
+        with AuthTestClient(self.app) as client:
+            for data in (b"", b"invalid image"):
+                with patch(
+                    "frigate.api.media.get_event_thumbnail_bytes", return_value=data
+                ):
+                    response = client.get(
+                        "/events/completed/thumbnail.webp?format=android"
+                    )
+                self.assertEqual(response.status_code, 404)
 
     def test_recording_snapshot_does_not_block_event_loop(self):
         self._insert_recording("snapshot", 1000, 1010)

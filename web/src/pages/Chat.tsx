@@ -113,49 +113,100 @@ export default function ChatPage() {
       abortRef.current = controller;
 
       let chain: ChatMessage[] = [];
-      let stats: ChatStats | undefined;
-      let reasoning = "";
-      let hadError = false;
+      // Reasoning and stats for the current model call, attached to the
+      // assistant message it produces once that message shows up in the chain.
+      let segmentReasoning = "";
+      let segmentStats: ChatStats | undefined;
+      let seenChainLength = 0;
+      const extrasByIndex = new Map<
+        number,
+        Pick<ChatMessage, "reasoning" | "stats">
+      >();
+
+      // The backend never sees reasoning or stats, so the chain it returns
+      // lacks them. Restore them from earlier turns and from this turn's
+      // model calls. The backend prepends a system message on the first turn.
+      const decorate = (raw: ChatMessage[]): ChatMessage[] => {
+        const offset =
+          raw[0]?.role === "system" && messagesToSend[0]?.role !== "system"
+            ? 1
+            : 0;
+        return raw.map((m, i) => {
+          const prior = i >= offset ? messagesToSend[i - offset] : undefined;
+          const extras = extrasByIndex.get(i);
+          const reasoning = extras?.reasoning ?? prior?.reasoning;
+          const stats = extras?.stats ?? prior?.stats;
+          return reasoning || stats ? { ...m, reasoning, stats } : m;
+        });
+      };
+
+      // This request owns the chat until New chat or a newer request replaces
+      // abortRef. Callbacks from a request that lost ownership (including the
+      // onDone that follows an abort) must not touch the current chat.
+      const owns = () => abortRef.current === controller;
 
       await streamChatCompletion(
         url,
         headers,
         toWire(messagesToSend),
         {
-          onContentDelta: (delta) =>
-            setStreaming((s) => (s ? { ...s, content: s.content + delta } : s)),
+          onContentDelta: (delta) => {
+            if (!owns()) return;
+            setStreaming((s) => (s ? { ...s, content: s.content + delta } : s));
+          },
           onReasoningDelta: (delta) => {
-            reasoning += delta;
+            if (!owns()) return;
+            segmentReasoning += delta;
             setStreaming((s) =>
               s ? { ...s, reasoning: s.reasoning + delta } : s,
             );
           },
           onChain: (fullChain) => {
-            chain = fullChain;
-            setStreaming((s) => (s ? { ...s, chain: fullChain } : s));
+            if (!owns()) return;
+            // Credit the current call's reasoning to the newest assistant
+            // message added since the last chain, then start a new segment.
+            for (let i = fullChain.length - 1; i >= seenChainLength; i--) {
+              if (fullChain[i].role !== "assistant") continue;
+              if (segmentReasoning || segmentStats) {
+                extrasByIndex.set(i, {
+                  reasoning: segmentReasoning || undefined,
+                  stats: segmentStats,
+                });
+              }
+              segmentReasoning = "";
+              segmentStats = undefined;
+              break;
+            }
+            seenChainLength = fullChain.length;
+            chain = decorate(fullChain);
+            const decorated = chain;
+            setStreaming((s) =>
+              s
+                ? {
+                    ...s,
+                    chain: decorated,
+                    content: "",
+                    reasoning: segmentReasoning,
+                    stats: segmentStats,
+                  }
+                : s,
+            );
           },
           onStats: (s) => {
-            stats = s;
+            if (!owns()) return;
+            segmentStats = s;
             setStreaming((cur) => (cur ? { ...cur, stats: s } : cur));
           },
           onError: (message) => {
-            hadError = true;
+            if (!owns()) return;
             setError(message);
           },
           onDone: () => {
+            if (!owns()) return;
             abortRef.current = null;
             setIsLoading(false);
             setStreaming(null);
-            const lastMsg = chain[chain.length - 1];
-            if (!hadError && lastMsg?.role === "assistant") {
-              setMessages(
-                chain.map((m, i) =>
-                  i === chain.length - 1
-                    ? { ...m, reasoning: reasoning || undefined, stats }
-                    : m,
-                ),
-              );
-            }
+            if (chain.length > 0) setMessages(chain);
           },
           defaultErrorMessage: t("error"),
         },
@@ -196,14 +247,14 @@ export default function ChatPage() {
 
   const stopGeneration = useCallback(() => {
     abortRef.current?.abort();
-    abortRef.current = null;
     setIsLoading(false);
     setStreaming(null);
   }, []);
 
   const startNewChat = useCallback(() => {
-    abortRef.current?.abort();
+    const controller = abortRef.current;
     abortRef.current = null;
+    controller?.abort();
     setIsLoading(false);
     setStreaming(null);
     setMessages([]);
@@ -264,13 +315,10 @@ export default function ChatPage() {
 
     return (
       <div key={i} className="flex flex-col gap-2">
-        {calls.length > 0 && <ToolCallsGroup toolCalls={calls} />}
         {hasText(msg.reasoning) && (
-          <ReasoningBubble
-            reasoning={msg.reasoning}
-            answerStarted={!!contentText}
-          />
+          <ReasoningBubble reasoning={msg.reasoning} answerStarted />
         )}
+        {calls.length > 0 && <ToolCallsGroup toolCalls={calls} />}
         {contentText && (
           <MessageBubble
             role="assistant"

@@ -1,4 +1,7 @@
 import React from "react";
+import Link from "@docusaurus/Link";
+import { useDocVersionSuggestions } from "@docusaurus/plugin-content-docs/client";
+import { usesUpstreamImage } from "./generator";
 import Admonition from "@theme/Admonition";
 import { useActiveDocContext } from "@docusaurus/plugin-content-docs/client";
 import { useReleaseMetadata } from "@site/src/components/Release";
@@ -37,6 +40,7 @@ function renderHelpText(text: string, versionPrefix: string): React.ReactNode {
 
 export default function DockerComposeGenerator() {
   const { image } = useReleaseMetadata();
+  const { latestDocSuggestion, latestVersionSuggestion } = useDocVersionSuggestions(undefined);
   const { activeVersion } = useActiveDocContext(undefined);
   const versionPrefix = (activeVersion?.path ?? "").replace(/\/$/, "");
   const {
@@ -104,6 +108,20 @@ export default function DockerComposeGenerator() {
           onShmSizeChange={handleShmSizeChange}
         />
 
+        {usesUpstreamImage(device) && latestDocSuggestion && (
+          <Admonition type="warning" title="This example installs the upstream recorder">
+            <p>
+              The archived example for {device.name} uses a different image.
+              Switch to HeisenCam {latestVersionSuggestion.name} for this device.
+            </p>
+            <Link
+              className="button button--primary"
+              to={`${latestDocSuggestion.path}?device=${encodeURIComponent(deviceId)}#docker`}
+            >
+              Use the HeisenCam image
+            </Link>
+          </Admonition>
+        )}
         <GeneratedOutput
           yaml={generatedYaml}
           configPath={configPath}

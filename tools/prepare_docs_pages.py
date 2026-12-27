@@ -30,7 +30,7 @@ def redirect(destination: str, label: str = "Continue to the documentation") -> 
 
 
 def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
-    """Ship the notices and redirect old URLs to their current destinations."""
+    """Ship the license and redirect old URLs to their current destinations."""
     if not (build / "guides/heisencam-demo/index.html").is_file():
         raise SystemExit("Build the HeisenCam documentation first.")
 
@@ -46,7 +46,6 @@ def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
         json.dumps({"revision": revision}) + "\n", encoding="utf-8"
     )
     shutil.copyfile(ROOT / "LICENSE", build / "LICENSE.txt")
-    shutil.copyfile(ROOT / "TRADEMARK.md", build / "UPSTREAM-TRADEMARK.txt")
 
     for relative in pages:
         if relative == Path("404.html"):
@@ -55,6 +54,15 @@ def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
         legacy_page = build / "docs" / relative
         legacy_page.parent.mkdir(parents=True, exist_ok=True)
         legacy_page.write_text(redirect(docs_url + route), encoding="utf-8")
+
+    # The latest guide lives at the root until the next snapshot archives it.
+    latest = json.loads((ROOT / "docs/versions.json").read_text())[0]
+    upgrade = Path("frigate/updating/index.html")
+    if not (build / upgrade).is_file():
+        raise SystemExit("The release upgrade guide is missing.")
+    permalink = build / latest / upgrade
+    permalink.parent.mkdir(parents=True, exist_ok=True)
+    permalink.write_text(redirect(docs_url + "frigate/updating/"), encoding="utf-8")
 
     demo = build / "demo"
     if demo.exists():

@@ -86,6 +86,11 @@ class CameraTracker(FrigateProcess):
 
     def run(self) -> None:
         self.pre_run_setup(self.log_config)
+
+        # Each camera already has its own tracking process. Avoid creating a
+        # separate pool of OpenCV workers for its small image operations.
+        cv2.setNumThreads(1)
+
         frame_queue = self.camera_metrics.frame_queue
         frame_shape = self.config.frame_shape
 

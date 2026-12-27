@@ -395,6 +395,8 @@ class EmbeddingMaintainer(threading.Thread):
             else:
                 remaining.append(processor)
         self.realtime_processors = remaining
+        self.metrics.classification_speeds.pop(model_name, None)
+        self.metrics.classification_cps.pop(model_name, None)
 
     def _handle_custom_classification_update(
         self, topic: str, model_config: Any
@@ -494,7 +496,9 @@ class EmbeddingMaintainer(threading.Thread):
             except Exception as e:
                 logger.exception(f"Unable to handle embeddings request {e}")
 
-        self.embeddings_responder.check_for_request(_handle_request)
+        self.embeddings_responder.check_for_request(
+            _handle_request, (self.event_subscriber, self.detection_subscriber)
+        )
 
     def _process_updates(self) -> None:
         """Process event updates"""
@@ -740,7 +744,7 @@ class EmbeddingMaintainer(threading.Thread):
 
     def _process_frame_updates(self) -> None:
         """Process event updates"""
-        (topic, data) = self.detection_subscriber.check_for_update()
+        (topic, data) = self.detection_subscriber.check_for_update(timeout=0)
 
         if topic is None:
             return
@@ -756,14 +760,16 @@ class EmbeddingMaintainer(threading.Thread):
 
         dedicated_lpr_enabled = (
             camera_config.type == CameraTypeEnum.lpr
+            and bool(motion_boxes)
             and "license_plate" not in camera_config.objects.track
         )
 
-        has_enabled_custom = any(
-            c.enabled for c in self.config.classification.custom.values()
+        has_enabled_custom_state = any(
+            c.enabled and c.state_config and camera in c.state_config.cameras
+            for c in self.config.classification.custom.values()
         )
 
-        if not dedicated_lpr_enabled and not has_enabled_custom:
+        if not dedicated_lpr_enabled and not has_enabled_custom_state:
             # no active features that use this data
             return
 
@@ -772,19 +778,17 @@ class EmbeddingMaintainer(threading.Thread):
                 frame_name, camera_config.frame_shape_yuv
             )
         except FileNotFoundError:
-            pass
+            yuv_frame = None
 
         if yuv_frame is None:
             logger.debug(
-                "Unable to process dedicated LPR update because frame is unavailable."
+                "Unable to process detection update because frame is unavailable."
             )
             return
 
         for processor in self.realtime_processors:
-            if (
-                dedicated_lpr_enabled
-                and len(motion_boxes) > 0
-                and isinstance(processor, LicensePlateRealTimeProcessor)
+            if dedicated_lpr_enabled and isinstance(
+                processor, LicensePlateRealTimeProcessor
             ):
                 processor.process_frame(camera, yuv_frame, True)
 
@@ -857,9 +861,9 @@ class EmbeddingMaintainer(threading.Thread):
                             ),
                         )
 
-    def _embed_thumbnail(self, event_id: str, thumbnail: bytes) -> None:
-        """Embed the thumbnail for an event."""
-        if not self.config.semantic_search.enabled:
+    def _embed_thumbnail(self, event_id: str, thumbnail: bytes | None) -> None:
+        """Embed the thumbnail for an event, if it has a usable one."""
+        if not self.config.semantic_search.enabled or not thumbnail:
             return
 
         try:

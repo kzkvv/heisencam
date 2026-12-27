@@ -16,12 +16,13 @@ for a camera that has autotracking off, because nothing clears them back out.
 """
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 from frigate.camera import PTZMetrics
 from frigate.config import FrigateConfig
 from frigate.ptz.autotrack import ptz_moving_at_frame_time
-from frigate.ptz.onvif import OnvifController
+from frigate.ptz.onvif import OnvifCommandEnum, OnvifController
 
 CAMERA = "ptz_cam"
 
@@ -95,7 +96,9 @@ def _make_controller(autotracking_enabled: bool) -> OnvifController:
     config = _config(autotracking_enabled)
     controller = OnvifController.__new__(OnvifController)
     controller.config = config
-    controller.cams = {CAMERA: {"onvif": _make_onvif_camera(), "init": False}}
+    controller.cams = {
+        CAMERA: {"onvif": _make_onvif_camera(), "init": False, "presets": {}}
+    }
     controller.failed_cams = {}
     controller.camera_configs = {CAMERA: config.cameras[CAMERA]}
     controller.ptz_metrics = {CAMERA: MagicMock()}
@@ -232,6 +235,46 @@ class TestManualRelativeMoveMetrics(unittest.IsolatedAsyncioTestCase):
                 1001.0, metrics.start_time.value, metrics.stop_time.value
             )
         )
+
+
+class TestOnvifPresetAndZoom(unittest.IsolatedAsyncioTestCase):
+    async def test_empty_preset_and_no_video_sources(self):
+        controller = _make_controller(False)
+        camera = controller.cams[CAMERA]
+        media = camera["onvif"].create_media_service.return_value
+        ptz = camera["onvif"].create_ptz_service.return_value
+        media.GetVideoSources.return_value = []
+        home, gate = MagicMock(Name="Home"), MagicMock(Name="Gate")
+        home.__getitem__.return_value = "1"
+        gate.__getitem__.return_value = "2"
+        ptz.GetPresets = AsyncMock(return_value=[home, None, gate])
+
+        self.assertTrue(await controller._init_onvif(CAMERA))
+        self.assertIsNone(camera["video_source_token"])
+        self.assertEqual(camera["presets"], {"home": "1", "gate": "2"})
+
+    async def test_failed_ptz_commands_leave_camera_available(self):
+        controller = _make_move_controller(True)
+        camera = controller.cams[CAMERA]
+        camera.update(
+            features=["zoom", "zoom-a"],
+            presets={"home": "1"},
+            move_request=SimpleNamespace(ProfileToken="profile"),
+            absolute_move_request=SimpleNamespace(),
+            absolute_zoom_range={"XRange": {"Min": 0, "Max": 1}},
+        )
+        for operation, method, args in (
+            ("GotoPreset", controller._move_to_preset, ("home",)),
+            ("ContinuousMove", controller._zoom, (OnvifCommandEnum.zoom_in,)),
+            ("AbsoluteMove", controller._zoom_absolute, (0.5, 1)),
+        ):
+            with self.subTest(operation=operation):
+                request = AsyncMock(side_effect=RuntimeError("camera unavailable"))
+                setattr(camera["ptz"], operation, request)
+                await method(CAMERA, *args)
+                request.assert_awaited_once()
+                self.assertFalse(camera["active"])
+        self.assertTrue(controller.ptz_metrics[CAMERA].motor_stopped.is_set())
 
 
 if __name__ == "__main__":

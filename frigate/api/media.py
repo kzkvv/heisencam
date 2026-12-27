@@ -37,7 +37,6 @@ from frigate.api.defs.query.media_query_parameters import (
     MediaMjpegFeedQueryParams,
 )
 from frigate.api.defs.tags import Tags
-from frigate.camera.state import CameraState
 from frigate.config import FrigateConfig
 from frigate.config.camera.snapshots import SnapshotsConfig
 from frigate.const import (
@@ -142,10 +141,10 @@ def imagestream(
         time.sleep(1 / fps)
         frame = detected_frames_processor.get_current_frame(camera_name, draw_options)
         if frame is None:
-            frame = np.zeros((height, int(height * 16 / 9), 3), np.uint8)
+            frame = np.zeros((360, 640, 3), np.uint8)
 
-        width = int(height * frame.shape[1] / frame.shape[0])
-        frame = cv2.resize(frame, dsize=(width, height), interpolation=cv2.INTER_LINEAR)
+        dimensions = _preview_size(frame, height) or _preview_size(frame, None)
+        frame = cv2.resize(frame, dsize=dimensions, interpolation=cv2.INTER_LINEAR)
 
         ret, jpg = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
         yield (
@@ -211,17 +210,21 @@ async def latest_frame(
 def _preview_size(
     frame: np.ndarray, requested_height: int | None
 ) -> tuple[int, int] | None:
-    """Limit the allocation for one encoded preview to eight megapixels."""
+    """Reject oversized requests and never upscale a smaller source."""
     source_height, source_width = frame.shape[:2]
+    if source_height < 1 or source_width < 1:
+        return None
     max_pixels = 3840 * 2160
     height = requested_height
     if height is None:
         height = min(
             source_height, int((max_pixels * source_height / source_width) ** 0.5)
         )
-    width = int(height * source_width / source_height)
+    width = height * source_width // source_height
     if height < 1 or width < 1 or height * width > max_pixels:
         return None
+    if height >= source_height:
+        return source_width, source_height
     return width, height
 
 
@@ -354,51 +357,37 @@ async def get_snapshot_from_recording(
     camera_name: str,
     frame_time: float,
     format: str = Path(enum=["png", "jpg"]),
-    height: int = None,
+    height: int | None = Query(default=None, ge=1, le=4096),
 ):
+    if not math.isfinite(frame_time):
+        return JSONResponse(
+            content={"success": False, "message": "Use a finite frame time"},
+            status_code=400,
+        )
+
     if camera_name not in request.app.frigate_config.cameras:
         return JSONResponse(
             content={"success": False, "message": "Camera not found"},
             status_code=404,
         )
-    recording: Recordings | None = None
+    recording = None
 
-    try:
+    # Try the exact time first, then the next whole second if needed.
+    for candidate in dict.fromkeys((frame_time, math.ceil(frame_time))):
         recording = (
-            Recordings.select(
-                Recordings.path,
-                Recordings.start_time,
-            )
+            Recordings.select(Recordings.path, Recordings.start_time)
             .where(
-                (frame_time >= Recordings.start_time)
-                & (frame_time <= Recordings.end_time)
+                Recordings.camera == camera_name,
+                Recordings.start_time >= candidate - MAX_SEGMENT_DURATION,
+                Recordings.start_time <= candidate,
+                Recordings.end_time >= candidate,
             )
-            .where(Recordings.camera == camera_name)
             .order_by(Recordings.start_time.desc())
-            .limit(1)
-            .get()
+            .first()
         )
-    except DoesNotExist:
-        # try again with a rounded frame time as it may be between
-        # the rounded segment start time
-        frame_time = math.ceil(frame_time)
-        try:
-            recording = (
-                Recordings.select(
-                    Recordings.path,
-                    Recordings.start_time,
-                )
-                .where(
-                    (frame_time >= Recordings.start_time)
-                    & (frame_time <= Recordings.end_time)
-                )
-                .where(Recordings.camera == camera_name)
-                .order_by(Recordings.start_time.desc())
-                .limit(1)
-                .get()
-            )
-        except DoesNotExist:
-            pass
+        if recording is not None:
+            frame_time = candidate
+            break
 
     if recording is not None:
         time_in_segment = frame_time - recording.start_time
@@ -583,11 +572,11 @@ async def vod_ts(
             Recordings.start_time,
         )
         .where(
-            Recordings.start_time.between(start_ts, end_ts)
-            | Recordings.end_time.between(start_ts, end_ts)
-            | ((start_ts > Recordings.start_time) & (end_ts < Recordings.end_time))
+            Recordings.camera == camera_name,
+            Recordings.start_time >= start_ts - MAX_SEGMENT_DURATION,
+            Recordings.start_time <= end_ts,
+            Recordings.end_time >= start_ts,
         )
-        .where(Recordings.camera == camera_name)
         .order_by(Recordings.start_time.asc())
         .iterator()
     )
@@ -686,10 +675,10 @@ async def vod_ts(
             status_code=404,
         )
 
-    hour_ago = datetime.now() - timedelta(hours=1)
     return JSONResponse(
         content={
-            "cache": hour_ago.timestamp() > start_ts,
+            # The mapping cache key has no role or user.
+            "cache": False,
             "discontinuity": force_discontinuity,
             "consistentSequenceMediaInfo": True,
             "durations": durations,
@@ -799,63 +788,52 @@ async def event_snapshot(
     event_complete = False
     jpg_bytes = None
     frame_time = 0
-    try:
-        event = Event.get(Event.id == event_id, Event.end_time != None)
-        event_complete = True
+    event = Event.get_or_none(Event.id == event_id)
+    if event is not None:
         await require_camera_access(event.camera, request=request)
+        event_complete = event.end_time is not None
+
+    if event_complete:
         if not event.has_snapshot:
             return JSONResponse(
                 content={"success": False, "message": "Snapshot not available"},
                 status_code=404,
             )
-        snapshot_settings = _resolve_snapshot_settings(
-            request.app.frigate_config.cameras[event.camera].snapshots, params
-        )
-        jpg_bytes, frame_time = get_event_snapshot_bytes(
-            event,
-            ext="jpg",
-            timestamp=snapshot_settings["timestamp"],
-            bounding_box=snapshot_settings["bounding_box"],
-            crop=snapshot_settings["crop"],
-            height=snapshot_settings["height"],
-            quality=snapshot_settings["quality"],
-            timestamp_style=request.app.frigate_config.cameras[
-                event.camera
-            ].timestamp_style,
-            colormap=request.app.frigate_config.model.colormap,
-        )
-    except DoesNotExist:
-        # see if the object is currently being tracked
         try:
-            camera_states: list[CameraState] = (
-                request.app.detected_frames_processor.camera_states.values()
+            camera_config = request.app.frigate_config.cameras[event.camera]
+            jpg_bytes, frame_time = get_event_snapshot_bytes(
+                event,
+                ext="jpg",
+                **_resolve_snapshot_settings(camera_config.snapshots, params),
+                timestamp_style=camera_config.timestamp_style,
+                colormap=request.app.frigate_config.model.colormap,
             )
-            for camera_state in camera_states:
-                if event_id in camera_state.tracked_objects:
-                    tracked_obj = camera_state.tracked_objects.get(event_id)
-                    if tracked_obj is not None:
-                        snapshot_settings = _resolve_snapshot_settings(
-                            camera_state.camera_config.snapshots, params
-                        )
-                        jpg_bytes, frame_time = tracked_obj.get_img_bytes(
-                            ext="jpg",
-                            timestamp=snapshot_settings["timestamp"],
-                            bounding_box=snapshot_settings["bounding_box"],
-                            crop=snapshot_settings["crop"],
-                            height=snapshot_settings["height"],
-                            quality=snapshot_settings["quality"],
-                        )
-                        await require_camera_access(camera_state.name, request=request)
         except Exception:
             return JSONResponse(
-                content={"success": False, "message": "Ongoing event not found"},
+                content={"success": False, "message": "Unknown error occurred"},
                 status_code=404,
             )
-    except Exception:
-        return JSONResponse(
-            content={"success": False, "message": "Unknown error occurred"},
-            status_code=404,
-        )
+    else:
+        camera_states = request.app.detected_frames_processor.camera_states.values()
+        for camera_state in camera_states:
+            tracked_obj = camera_state.tracked_objects.get(event_id)
+            if tracked_obj is None:
+                continue
+
+            await require_camera_access(camera_state.name, request=request)
+            try:
+                jpg_bytes, frame_time = tracked_obj.get_img_bytes(
+                    ext="jpg",
+                    **_resolve_snapshot_settings(
+                        camera_state.camera_config.snapshots, params
+                    ),
+                )
+            except Exception:
+                return JSONResponse(
+                    content={"success": False, "message": "Ongoing event not found"},
+                    status_code=404,
+                )
+            break
 
     if jpg_bytes is None:
         return JSONResponse(
@@ -903,23 +881,21 @@ async def event_thumbnail(
     except DoesNotExist:
         thumbnail_bytes = None
 
-    if thumbnail_bytes is None:
-        # see if the object is currently being tracked
-        try:
-            camera_states = request.app.detected_frames_processor.camera_states.values()
-            for camera_state in camera_states:
-                if event_id in camera_state.tracked_objects:
-                    tracked_obj = camera_state.tracked_objects.get(event_id)
-                    if tracked_obj is not None:
-                        await require_camera_access(camera_state.name, request=request)
-                        thumbnail_bytes = tracked_obj.get_thumbnail(extension.value)
-        except Exception:
-            return JSONResponse(
-                content={"success": False, "message": "Event not found"},
-                status_code=404,
-            )
+    if not thumbnail_bytes:
+        camera_states = request.app.detected_frames_processor.camera_states.values()
+        for camera_state in camera_states:
+            tracked_obj = camera_state.tracked_objects.get(event_id)
+            if tracked_obj is None:
+                continue
 
-    if thumbnail_bytes is None:
+            await require_camera_access(camera_state.name, request=request)
+            try:
+                thumbnail_bytes = tracked_obj.get_thumbnail(extension.value)
+            except Exception:
+                thumbnail_bytes = None
+            break
+
+    if not thumbnail_bytes:
         return JSONResponse(
             content={"success": False, "message": "Event not found"},
             status_code=404,
@@ -927,6 +903,11 @@ async def event_thumbnail(
 
     img_as_np = np.frombuffer(thumbnail_bytes, dtype=np.uint8)
     img = cv2.imdecode(img_as_np, flags=1)
+    if img is None:
+        return JSONResponse(
+            content={"success": False, "message": "Event not found"},
+            status_code=404,
+        )
 
     # android notifications prefer a 2:1 ratio
     if format == "android":

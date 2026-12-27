@@ -1,10 +1,12 @@
 """Path and file utilities."""
 
 import base64
+import contextlib
 import fcntl
 import logging
 import os
 import time
+import uuid
 from datetime import datetime
 from pathlib import Path
 from typing import Any
@@ -17,6 +19,39 @@ from frigate.models import Event
 from frigate.util.image import get_snapshot_bytes, relative_box_to_absolute
 
 logger = logging.getLogger(__name__)
+
+
+def write_file(path: str, data: bytes) -> bool:
+    """Write a file, creating its folder first.
+
+    Failures are logged instead of raised, since a full disk or missing
+    permission must not end a thread that serves every camera. The file only
+    appears once it is complete.
+
+    Args:
+        path: Path of the file
+        data: Content of the file
+
+    Returns:
+        Whether the file was written
+    """
+    directory = os.path.dirname(path) or "."
+    temp_path = os.path.join(directory, f".{uuid.uuid4().hex}.tmp")
+
+    try:
+        os.makedirs(directory, exist_ok=True)
+        with open(temp_path, "xb") as file:
+            file.write(data)
+        os.replace(temp_path, path)
+    except OSError:
+        logger.exception("Failed to write %s", path)
+
+        with contextlib.suppress(OSError):
+            os.remove(temp_path)
+
+        return False
+
+    return True
 
 
 def get_event_thumbnail_bytes(event: Event) -> bytes | None:
@@ -261,11 +296,14 @@ def delete_event_snapshot(event: Event) -> bool:
 def delete_event_thumbnail(event: Event) -> bool:
     if event.thumbnail:
         return True
-    else:
+    try:
         Path(os.path.join(THUMB_DIR, event.camera, f"{event.id}.webp")).unlink(
             missing_ok=True
         )
-        return True
+    except OSError:
+        logger.exception("Unable to delete thumbnail for %s", event.id)
+        return False
+    return True
 
 
 ### File Locking

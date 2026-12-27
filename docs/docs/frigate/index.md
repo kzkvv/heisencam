@@ -6,9 +6,9 @@ slug: /
 
 import DemoLink from "@site/src/components/DemoLink";
 
-HeisenCam is a local NVR focused on speed, a classic camera dashboard, and a smoother experience when reviewing footage.
+HeisenCam is a local network video recorder (NVR) for IP cameras focused on recognition quality, speed & performance, reliability and UI/UX.
 
-HeisenCam is a fork of [Frigate](https://github.com/blakeblackshear/frigate) with an especial focus on performance, reliability, and UI/UX.
+HeisenCam is an independent fork of [Frigate](https://github.com/blakeblackshear/frigate).
 
 ## Get started
 
@@ -16,7 +16,8 @@ Open a camera from the classic dashboard, play a tracked object's recording in E
 
 - <DemoLink>Open the browser demo</DemoLink> to explore six public street cameras and play recorded detections.
 - [Run the same six sources in Docker](../guides/heisencam-demo.md) to try the full recorder with local detection and recording.
-- [Configure your first camera](./camera_setup.md) and [choose a detector](../configuration/object_detectors.md) for your hardware.
+- [Install HeisenCam](../guides/getting_started.md#installing-frigate), [add your first camera](../configuration/cameras.md#adding-a-camera-with-the-add-camera-wizard) and [check a recording](../guides/getting_started.md#step-7-complete-config).
+- [Upgrade an existing recorder](./updating.md) and review the migration and rollback steps.
 
 ## Measure changes
 

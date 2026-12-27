@@ -50,6 +50,7 @@ export default function useApiFilter<
 export function useApiFilterArgs<F extends FilterType>(
   arrayKeys: string[],
   ignoredKeys?: readonly string[],
+  stringKeys?: readonly string[],
 ): useApiFilterReturn<F> {
   const [rawParams, setRawParams] = useSearchParams();
 
@@ -70,7 +71,9 @@ export function useApiFilterArgs<F extends FilterType>(
 
     rawParams.forEach((value, key) => {
       if (ignoredKeys?.includes(key)) return;
-      if (arrayKeySet.has(key)) {
+      if (stringKeys?.includes(key)) {
+        filter[key] = value;
+      } else if (arrayKeySet.has(key)) {
         filter[key] = value.includes(",") ? value.split(",") : [value];
       } else {
         const isValidNumber = /^-?\d+(\.\d+)?(?!.)/.test(value);
@@ -96,7 +99,7 @@ export function useApiFilterArgs<F extends FilterType>(
     });
 
     return filter as F;
-  }, [rawParams, arrayKeys, ignoredKeys]);
+  }, [rawParams, arrayKeys, ignoredKeys, stringKeys]);
 
   const searchParams = useMemo(() => {
     if (filter == undefined || Object.keys(filter).length == 0) {

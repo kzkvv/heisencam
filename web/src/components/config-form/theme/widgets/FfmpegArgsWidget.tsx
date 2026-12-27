@@ -1,6 +1,6 @@
-import type { WidgetProps } from "@rjsf/utils";
+import type { RJSFSchema, WidgetProps } from "@rjsf/utils";
 import useSWR from "swr";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import get from "lodash/get";
 import isEqual from "lodash/isEqual";
@@ -24,7 +24,20 @@ type FfmpegPresetResponse = {
   };
 };
 
-type FfmpegArgsMode = "preset" | "manual" | "inherit" | "none";
+type FfmpegArgsMode =
+  | "preset"
+  | "manual"
+  | "inherit"
+  | "default"
+  | "auto"
+  | "disabled";
+
+// RJSF remounts the widget when the value flips between a string and a list,
+// so the user's mode choice lives outside the component. It applies only
+// while the value is still the one it was made for, so a save or undo that
+// changes the value hands the mode back to detection.
+const chosenModes = new Map<string, { mode: FfmpegArgsMode; value: unknown }>();
+const chosenModeClears = new Map<string, ReturnType<typeof setTimeout>>();
 
 type PresetField =
   | "hwaccel_args"
@@ -56,18 +69,43 @@ const getPresetOptions = (
   return [];
 };
 
+// AnyOfField hands the widget a branch without the default, so read it
+// from the section schema, which arrives with its $refs resolved.
+const getSchemaDefault = (
+  rootSchema: RJSFSchema | undefined,
+  fieldPath: string | undefined,
+): unknown => {
+  if (!rootSchema || !fieldPath) {
+    return undefined;
+  }
+
+  const schemaPath = fieldPath.split(".").flatMap((key) => ["properties", key]);
+  return get(rootSchema, [...schemaPath, "default"]);
+};
+
 const resolveMode = (
   value: unknown,
   presets: string[],
   defaultMode: FfmpegArgsMode,
   allowInherit: boolean,
+  hwaccelModes: boolean,
 ): FfmpegArgsMode => {
   if (value === null || value === undefined) {
-    return allowInherit ? "inherit" : "none";
+    if (allowInherit) return "inherit";
+    return hwaccelModes ? "auto" : "default";
   }
 
   if (allowInherit && Array.isArray(value) && value.length === 0) {
     return "inherit";
+  }
+
+  if (hwaccelModes) {
+    // An empty string is how auto-detection reports no hardware, and the
+    // backend runs no hwaccel for it either way.
+    if (value === "" || (Array.isArray(value) && value.length === 0)) {
+      return "disabled";
+    }
+    if (value === "auto") return "auto";
   }
 
   if (Array.isArray(value)) {
@@ -126,14 +164,35 @@ export function FfmpegArgsWidget(props: WidgetProps) {
   // while living at export.hwaccel_args inside the record section.
   const globalFieldPath =
     (options?.ffmpegGlobalFieldPath as string | undefined) ?? presetField;
+  // Camera config field used when this value is unset.
+  const cameraFallbackPath = options?.cameraFallbackPath as string | undefined;
+  const unsetLabelKey = options?.unsetLabelKey as string | undefined;
   const allowInherit = options?.allowInherit === true;
   const hideDescription = options?.hideDescription === true;
   const useSplitLayout = options?.splitLayout !== false;
 
   // Detect camera-level top-level fields (not inside inputs array).
-  // These should show "Use global setting" instead of "None".
-  const isInputScoped = id.includes("_inputs_");
+  // These should show "Use global setting" instead of "Default".
+  const inputIndex = id.match(/_inputs_(\d+)_/)?.[1];
+  const isInputScoped = inputIndex !== undefined;
   const showUseGlobalSetting = isCameraLevel && !isInputScoped && !allowInherit;
+
+  // Hardware acceleration offers Auto and Disabled in place of Default. Auto
+  // sends the literal "auto" because the form holds the resolved value, so a
+  // delete could target a key that is absent from the YAML.
+  const hwaccelModes = presetField === "hwaccel_args" && !allowInherit;
+
+  const unsetMode: FfmpegArgsMode =
+    showUseGlobalSetting || allowInherit
+      ? "inherit"
+      : hwaccelModes
+        ? "auto"
+        : "default";
+
+  const schemaDefault =
+    unsetMode === "default"
+      ? getSchemaDefault(props.registry?.rootSchema, globalFieldPath)
+      : undefined;
 
   // Extract the global value for this specific field to detect inheritance
   const globalFieldValue = useMemo(() => {
@@ -160,21 +219,77 @@ export function FfmpegArgsWidget(props: WidgetProps) {
   const canUsePresets = presetOptions.length > 0;
   const defaultMode: FfmpegArgsMode = canUsePresets ? "preset" : "manual";
 
-  // Detect if this field's value is effectively inherited from the global
-  // config (i.e. the camera does not override it).
-  const isInheritedFromGlobal = useMemo(() => {
-    if (!showUseGlobalSetting) return false;
-    if (value === undefined || value === null) return true;
-    if (globalFieldValue === undefined || globalFieldValue === null)
-      return false;
-    return isEqual(value, globalFieldValue);
-  }, [showUseGlobalSetting, value, globalFieldValue]);
+  const cameraFallbackValue = useMemo(
+    () =>
+      cameraFallbackPath && formContext?.fullCameraConfig
+        ? get(formContext.fullCameraConfig, cameraFallbackPath)
+        : undefined,
+    [cameraFallbackPath, formContext?.fullCameraConfig],
+  );
+
+  // A camera value equal to what it would resolve to when unset counts as
+  // inherited (i.e. the camera does not override it).
+  const isInherited = useCallback(
+    (candidate: unknown) => {
+      if (!showUseGlobalSetting) return false;
+      if (candidate === undefined || candidate === null) return true;
+      return [globalFieldValue, cameraFallbackValue].some(
+        (inherited) =>
+          inherited !== undefined &&
+          inherited !== null &&
+          isEqual(candidate, inherited),
+      );
+    },
+    [showUseGlobalSetting, globalFieldValue, cameraFallbackValue],
+  );
+
+  const isInheritedFromGlobal = isInherited(value);
+
+  // Input rows can move when one is removed. Only restore the saved args
+  // when this slot still belongs to the same stream and roles.
+  const savedValue = useMemo(() => {
+    const baseline = formContext?.baselineFormData;
+    if (!baseline || !globalFieldPath) return undefined;
+    if (!isInputScoped) return get(baseline, globalFieldPath);
+
+    const row = ["inputs", inputIndex];
+    const saved = get(baseline, row);
+    const current = get(formContext?.formData, row);
+    if (
+      !saved?.path ||
+      saved.path !== current?.path ||
+      !isEqual(saved.roles, current.roles)
+    ) {
+      return undefined;
+    }
+    return get(saved, globalFieldPath);
+  }, [
+    formContext?.baselineFormData,
+    formContext?.formData,
+    globalFieldPath,
+    inputIndex,
+    isInputScoped,
+  ]);
 
   const detectedMode = useMemo(() => {
     if (showUseGlobalSetting && isInheritedFromGlobal) {
       return "inherit" as FfmpegArgsMode;
     }
-    return resolveMode(value, presetOptions, defaultMode, allowInherit);
+    // A pending "" is a cleared Manual box. It means Disabled only when it
+    // is the saved value.
+    if (hwaccelModes && value === "" && !isEqual(savedValue, "")) {
+      return "manual" as FfmpegArgsMode;
+    }
+    if (schemaDefault !== undefined && isEqual(value, schemaDefault)) {
+      return "default" as FfmpegArgsMode;
+    }
+    return resolveMode(
+      value,
+      presetOptions,
+      defaultMode,
+      allowInherit,
+      hwaccelModes,
+    );
   }, [
     showUseGlobalSetting,
     isInheritedFromGlobal,
@@ -182,25 +297,67 @@ export function FfmpegArgsWidget(props: WidgetProps) {
     presetOptions,
     defaultMode,
     allowInherit,
+    hwaccelModes,
+    savedValue,
+    schemaDefault,
   ]);
 
-  const [mode, setMode] = useState<FfmpegArgsMode>(detectedMode);
+  const modeKey = [
+    formContext?.level,
+    formContext?.cameraName,
+    formContext?.sectionI18nPrefix,
+    formContext?.isProfile,
+    id,
+  ].join(":");
 
-  // Track whether the user has explicitly changed mode to prevent the
-  // detected-mode sync from snapping back (e.g. when a user-selected
-  // preset happens to match the global value).
-  const userSetModeRef = useRef(false);
+  // An empty manual box is no change, so the form falls back to the saved
+  // value while Manual stays chosen.
+  const chosenMode = useCallback(
+    (current: unknown) => {
+      const chosen = chosenModes.get(modeKey);
+      if (!chosen) return undefined;
+      const emptyManual = chosen.mode === "manual" && chosen.value === "";
+      // RJSF hands an unset list-valued field back as []
+      const unsetList =
+        chosen.value === undefined &&
+        Array.isArray(current) &&
+        current.length === 0;
+      return isEqual(chosen.value, current) ||
+        unsetList ||
+        (emptyManual &&
+          savedValue !== undefined &&
+          isEqual(current, savedValue))
+        ? chosen.mode
+        : undefined;
+    },
+    [modeKey, savedValue],
+  );
 
-  const formIsClean = !formContext?.hasChanges;
-
-  // Reset tracking when the widget identity changes (camera switch)
-  // or when the form returns to a clean state (after a successful save).
+  // A remount mounts the replacement before the timer fires, so only leaving
+  // the page clears the choice.
   useEffect(() => {
-    userSetModeRef.current = false;
-  }, [id, formIsClean]);
+    clearTimeout(chosenModeClears.get(modeKey));
+    return () => {
+      chosenModeClears.set(
+        modeKey,
+        setTimeout(() => {
+          chosenModes.delete(modeKey);
+          chosenModeClears.delete(modeKey);
+        }),
+      );
+    };
+  }, [modeKey]);
+
+  const [mode, setMode] = useState<FfmpegArgsMode>(
+    () => chosenMode(value) ?? detectedMode,
+  );
 
   useEffect(() => {
-    if (userSetModeRef.current) return;
+    const chosen = chosenMode(value);
+    if (chosen) {
+      setMode(chosen);
+      return;
+    }
 
     if (!canUsePresets && detectedMode === "preset") {
       setMode("manual");
@@ -208,20 +365,42 @@ export function FfmpegArgsWidget(props: WidgetProps) {
     }
 
     setMode(detectedMode);
-  }, [canUsePresets, detectedMode]);
+  }, [canUsePresets, chosenMode, detectedMode, value]);
+
+  const choose = useCallback(
+    (nextMode: FfmpegArgsMode, nextValue: unknown) => {
+      chosenModes.set(modeKey, { mode: nextMode, value: nextValue });
+      setMode(nextMode);
+      onChange(nextValue);
+    },
+    [modeKey, onChange],
+  );
 
   const handleModeChange = useCallback(
     (nextMode: FfmpegArgsMode) => {
-      userSetModeRef.current = true;
-      setMode(nextMode);
-
+      // Restoring an inherited or default saved value leaves the form clean.
+      // Sending undefined would delete a key that may be absent from the
+      // YAML. A global value that differs from the default must be in it.
       if (nextMode === "inherit") {
-        onChange(undefined);
+        choose(nextMode, isInherited(savedValue) ? savedValue : undefined);
         return;
       }
 
-      if (nextMode === "none") {
-        onChange(undefined);
+      if (nextMode === "default") {
+        choose(
+          nextMode,
+          isEqual(savedValue, schemaDefault) ? savedValue : undefined,
+        );
+        return;
+      }
+
+      if (nextMode === "auto") {
+        choose(nextMode, "auto");
+        return;
+      }
+
+      if (nextMode === "disabled") {
+        choose(nextMode, []);
         return;
       }
 
@@ -232,38 +411,64 @@ export function FfmpegArgsWidget(props: WidgetProps) {
             ? currentValue
             : presetOptions[0];
         if (presetValue) {
-          onChange(presetValue);
+          choose(nextMode, presetValue);
+        } else {
+          setMode(nextMode);
         }
         return;
       }
 
-      if (mode === "preset") {
-        onChange("");
+      // Start from the saved manual args, if any, so a switch back to Manual
+      // shows them instead of an empty box.
+      if (
+        mode === "preset" ||
+        mode === "default" ||
+        mode === "auto" ||
+        mode === "disabled"
+      ) {
+        const savedIsManual =
+          resolveMode(
+            savedValue,
+            presetOptions,
+            defaultMode,
+            allowInherit,
+            hwaccelModes,
+          ) === "manual";
+        choose(nextMode, savedIsManual ? savedValue : "");
         return;
       }
 
-      const manualText = normalizeManualText(value);
-      onChange(manualText);
+      choose(nextMode, normalizeManualText(value));
     },
-    [mode, onChange, presetOptions, value],
+    [
+      allowInherit,
+      choose,
+      defaultMode,
+      hwaccelModes,
+      isInherited,
+      mode,
+      presetOptions,
+      savedValue,
+      schemaDefault,
+      value,
+    ],
   );
 
   const handlePresetChange = useCallback(
-    (preset: string) => {
-      onChange(preset);
-    },
-    [onChange],
+    (preset: string) => choose("preset", preset),
+    [choose],
   );
 
   const handleManualChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      const newText = event.target.value;
-      onChange(newText);
-    },
-    [onChange],
+    (event: React.ChangeEvent<HTMLInputElement>) =>
+      choose("manual", event.target.value),
+    [choose],
   );
 
-  const manualValue = normalizeManualText(value);
+  const manualValue =
+    chosenMode(value) === "manual" && chosenModes.get(modeKey)?.value === ""
+      ? ""
+      : normalizeManualText(value);
   const presetValue =
     typeof value === "string" && presetOptions.includes(value) ? value : "";
   const fallbackDescriptionKey = useMemo(() => {
@@ -307,6 +512,42 @@ export function FfmpegArgsWidget(props: WidgetProps) {
       ? schema.description
       : translatedDescription;
 
+  const unsetLabel = showUseGlobalSetting
+    ? t("configForm.ffmpegArgs.useGlobalSetting", { ns: "views/settings" })
+    : allowInherit
+      ? t(unsetLabelKey ?? "configForm.ffmpegArgs.inherit", {
+          ns: "views/settings",
+        })
+      : hwaccelModes
+        ? t(unsetLabelKey ?? "configForm.ffmpegArgs.auto", {
+            ns: "views/settings",
+          })
+        : t(unsetLabelKey ?? "configForm.ffmpegArgs.default", {
+            ns: "views/settings",
+          });
+
+  const renderOption = (
+    optionMode: FfmpegArgsMode,
+    label: string,
+    optionDisabled = false,
+  ) => (
+    <div className="flex items-center space-x-2">
+      <RadioGroupItem
+        value={optionMode}
+        id={`${id}-${optionMode}`}
+        disabled={disabled || readonly || optionDisabled}
+        className={
+          mode === optionMode
+            ? "bg-selected from-selected/50 to-selected/90 text-selected"
+            : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
+        }
+      />
+      <label htmlFor={`${id}-${optionMode}`} className="cursor-pointer text-sm">
+        {label}
+      </label>
+    </div>
+  );
+
   return (
     <div className="space-y-2">
       <RadioGroup
@@ -314,91 +555,33 @@ export function FfmpegArgsWidget(props: WidgetProps) {
         onValueChange={(next) => handleModeChange(next as FfmpegArgsMode)}
         className="gap-3"
       >
-        {showUseGlobalSetting ? (
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem
-              value="inherit"
-              id={`${id}-inherit`}
-              disabled={disabled || readonly}
-              className={
-                mode === "inherit"
-                  ? "bg-selected from-selected/50 to-selected/90 text-selected"
-                  : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
-              }
-            />
-            <label htmlFor={`${id}-inherit`} className="cursor-pointer text-sm">
-              {t("configForm.ffmpegArgs.useGlobalSetting", {
-                ns: "views/settings",
-              })}
-            </label>
-          </div>
-        ) : allowInherit ? (
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem
-              value="inherit"
-              id={`${id}-inherit`}
-              disabled={disabled || readonly}
-              className={
-                mode === "inherit"
-                  ? "bg-selected from-selected/50 to-selected/90 text-selected"
-                  : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
-              }
-            />
-            <label htmlFor={`${id}-inherit`} className="cursor-pointer text-sm">
-              {t("configForm.ffmpegArgs.inherit", { ns: "views/settings" })}
-            </label>
-          </div>
-        ) : (
-          <div className="flex items-center space-x-2">
-            <RadioGroupItem
-              value="none"
-              id={`${id}-none`}
-              disabled={disabled || readonly}
-              className={
-                mode === "none"
-                  ? "bg-selected from-selected/50 to-selected/90 text-selected"
-                  : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
-              }
-            />
-            <label htmlFor={`${id}-none`} className="cursor-pointer text-sm">
-              {t("configForm.ffmpegArgs.none", { ns: "views/settings" })}
-            </label>
-          </div>
+        {renderOption(unsetMode, unsetLabel)}
+        {hwaccelModes &&
+          renderOption(
+            "disabled",
+            t("configForm.ffmpegArgs.disabled", { ns: "views/settings" }),
+          )}
+        {renderOption(
+          "preset",
+          t("configForm.ffmpegArgs.preset", { ns: "views/settings" }),
+          !canUsePresets,
         )}
-        <div className="flex items-center space-x-2">
-          <RadioGroupItem
-            value="preset"
-            id={`${id}-preset`}
-            disabled={disabled || readonly || !canUsePresets}
-            className={
-              mode === "preset"
-                ? "bg-selected from-selected/50 to-selected/90 text-selected"
-                : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
-            }
-          />
-          <label htmlFor={`${id}-preset`} className="cursor-pointer text-sm">
-            {t("configForm.ffmpegArgs.preset", { ns: "views/settings" })}
-          </label>
-        </div>
-        <div className="flex items-center space-x-2">
-          <RadioGroupItem
-            value="manual"
-            id={`${id}-manual`}
-            disabled={disabled || readonly}
-            className={
-              mode === "manual"
-                ? "bg-selected from-selected/50 to-selected/90 text-selected"
-                : "bg-secondary from-secondary/50 to-secondary/90 text-secondary"
-            }
-          />
-          <label htmlFor={`${id}-manual`} className="cursor-pointer text-sm">
-            {t("configForm.ffmpegArgs.manual", { ns: "views/settings" })}
-          </label>
-        </div>
+        {renderOption(
+          "manual",
+          t("configForm.ffmpegArgs.manual", { ns: "views/settings" }),
+        )}
       </RadioGroup>
 
-      {mode === "inherit" || mode === "none" ? null : mode === "preset" &&
-        canUsePresets ? (
+      {mode === "auto" && !unsetLabelKey ? (
+        <p className="text-xs text-muted-foreground">
+          {t("configForm.ffmpegArgs.autoDescription", {
+            ns: "views/settings",
+          })}
+        </p>
+      ) : mode === "auto" ||
+        mode === "inherit" ||
+        mode === "default" ||
+        mode === "disabled" ? null : mode === "preset" && canUsePresets ? (
         <Select
           value={presetValue}
           onValueChange={handlePresetChange}

@@ -260,6 +260,35 @@ class TestHttp(unittest.TestCase):
         assert Recordings.get(Recordings.id == rec_k2_id)
         assert Recordings.get(Recordings.id == rec_k3_id)
 
+    def test_retained_clip_between_deleted_segments_survives_two_cycles(self):
+        storage = StorageMaintainer(FrigateConfig(**self.minimal_config), MagicMock())
+        storage.camera_storage_stats = {"front_door": {"bandwidth": 16}}
+        _insert_mock_event("favorite", 20, 30, True)
+        _insert_mock_event("expired", 0, 5, False)
+        for id, start in (("old", 0), ("favorite", 20), ("new", 40)):
+            _insert_mock_recording(
+                id, os.path.join(self.test_dir, id), start, start + 10
+            )
+
+        storage.reduce_storage_consumption()
+        self.assertFalse(Event.get_by_id("expired").has_clip)
+        self.assertTrue(Event.get_by_id("favorite").has_clip)
+
+        for id, start in (("later", 50), ("latest", 60)):
+            _insert_mock_recording(
+                id, os.path.join(self.test_dir, id), start, start + 10
+            )
+
+        storage.reduce_storage_consumption()
+        self.assertTrue(Event.get_by_id("favorite").has_clip)
+        self.assertEqual([r.id for r in Recordings.select()], ["favorite"])
+
+        # A third pass exhausts ordinary recordings and must reclaim the favorite.
+        storage.reduce_storage_consumption()
+        self.assertFalse(Event.get_by_id("favorite").has_clip)
+        self.assertTrue(Event.get_by_id("favorite").retain_indefinitely)
+        self.assertEqual(Recordings.select().count(), 0)
+
 
 def _insert_mock_event(
     id: str,

@@ -35,19 +35,33 @@ class StatsEmitter(threading.Thread):
         self.hwaccel_errors: dict[str, float] = {}
         self.stats_history: list[dict[str, Any]] = []
 
+        self.snapshot_lock = threading.Lock()
+        self._startup_snapshot: dict[str, Any] = {}
+        self._startup_snapshot_at = 0.0
+
         # create communication for stats
         self.requestor = InterProcessRequestor()
 
     def get_latest_stats(self) -> dict[str, Any]:
         """Get latest stats."""
-        if len(self.stats_history) > 0:
-            return self.stats_history[-1]
-        else:
-            stats = stats_snapshot(
+        history = self.stats_history
+        if history:
+            return history[-1]
+
+        requested_at = time.monotonic()
+        with self.snapshot_lock:
+            if self.stats_history:
+                return self.stats_history[-1]
+
+            # Share the result only with requests already waiting for it.
+            if self._startup_snapshot_at > requested_at:
+                return self._startup_snapshot
+
+            self._startup_snapshot = stats_snapshot(
                 self.config, self.stats_tracking, self.hwaccel_errors
             )
-            self.stats_history.append(stats)
-            return stats
+            self._startup_snapshot_at = time.monotonic()
+            return self._startup_snapshot
 
     def get_stats_history(self, keys: list[str] | None = None) -> list[dict[str, Any]]:
         """Get stats history.
@@ -59,8 +73,9 @@ class StatsEmitter(threading.Thread):
         - Dict-of-dicts: "cameras.camera_fps" returns each camera entry filtered
           to only include "camera_fps"
         """
+        history = self.stats_history or [self.get_latest_stats()]
         if not keys:
-            return self.stats_history
+            return history
 
         # Pre-parse keys into top-level keys and dot-notation fields
         top_level_keys: list[str] = []
@@ -75,7 +90,7 @@ class StatsEmitter(threading.Thread):
 
         selected_stats: list[dict[str, Any]] = []
 
-        for s in self.stats_history:
+        for s in history:
             selected: dict[str, Any] = {}
 
             for k in top_level_keys:
@@ -133,11 +148,12 @@ class StatsEmitter(threading.Thread):
                 break
 
             logger.debug("Starting stats collection")
-            stats = stats_snapshot(
-                self.config, self.stats_tracking, self.hwaccel_errors
-            )
-            self.stats_history.append(stats)
-            self.stats_history = self.stats_history[-MAX_STATS_POINTS:]
+            with self.snapshot_lock:
+                stats = stats_snapshot(
+                    self.config, self.stats_tracking, self.hwaccel_errors
+                )
+                self.stats_history.append(stats)
+                self.stats_history = self.stats_history[-MAX_STATS_POINTS:]
 
             if counter == 0:
                 self.requestor.send_data("stats", json.dumps(stats))

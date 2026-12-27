@@ -33,13 +33,13 @@ class MediaEventsSnapshotQueryParams(BaseModel):
     timestamp: int | None = None
     bbox: int | None = None
     crop: int | None = None
-    height: int | None = None
+    height: int | None = Field(default=None, ge=1, le=4096)
     quality: int | None = None
 
 
 class MediaMjpegFeedQueryParams(BaseModel):
-    fps: int = 3
-    height: int = 360
+    fps: int = Field(default=3, ge=1)
+    height: int = Field(default=360, ge=1, le=4096)
     bbox: int | None = None
     timestamp: int | None = None
     zones: int | None = None

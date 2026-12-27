@@ -17,11 +17,11 @@ import re
 from enum import Enum
 from urllib.parse import unquote
 
-from peewee import DoesNotExist
+from peewee import DatabaseError, DoesNotExist
 
 from frigate.config import FrigateConfig
 from frigate.const import EXPORT_DIR
-from frigate.models import Export, User
+from frigate.models import Event, Export, User
 
 logger = logging.getLogger(__name__)
 
@@ -35,7 +35,7 @@ class MediaAuthResolution(str, Enum):
     ADMIN_ONLY = "admin_only"
     LISTING_MULTI_CAMERA = "listing_multi_camera"
     LISTING_NEUTRAL = "listing_neutral"
-    # Under a recognized media root (/clips, /recordings, /exports) but
+    # Under a recognized media root (/clips, /recordings, /exports, /vod) but
     # unclassifiable (unknown subtree, no matching DB row, DB error).
     # Restricted users are denied; admins/full-access roles are allowed
     # (nginx will likely return 404 if the file genuinely doesn't exist).
@@ -126,8 +126,38 @@ def resolve_media_uri(
         return _resolve_clip(parts, frigate_config)
     if root == "exports":
         return _resolve_export(parts)
+    if root == "vod":
+        return _resolve_vod(parts)
 
     return MediaAuthResolution.UNKNOWN, None
+
+
+def _resolve_vod(parts: list[str]) -> tuple[MediaAuthResolution, str | None]:
+    """Resolve the same camera for a playlist and its HLS segments.
+
+    Check access in the outer auth request as nginx-vod translates a rejected
+    mapping subrequest into a gateway error. The API still checks each mapping.
+    """
+    if len(parts) >= 6 and parts[2] == "start" and parts[4] == "end":
+        return MediaAuthResolution.CAMERA, parts[1]
+    if (
+        len(parts) >= 7
+        and parts[1] == "clip"
+        and parts[3] == "start"
+        and parts[5] == "end"
+    ):
+        return MediaAuthResolution.CAMERA, parts[2]
+    if len(parts) >= 5 and re.fullmatch(r"[0-9]{4}-[0-9]{1,2}", parts[1]):
+        return MediaAuthResolution.CAMERA, parts[4]
+    if len(parts) >= 3 and parts[1] == "event":
+        try:
+            camera = Event.select(Event.camera).where(Event.id == parts[2]).scalar()
+        except DatabaseError:
+            logger.exception("Could not resolve the camera for VOD playback")
+        else:
+            if camera:
+                return MediaAuthResolution.CAMERA, camera
+    return MediaAuthResolution.UNRESOLVED_MEDIA, None
 
 
 def _resolve_recording(
@@ -290,8 +320,16 @@ def deny_response_for_media_uri(
     if path is None:
         normalized = normalize_request_path(split_request_uri(original_url)[0])
         first = normalized.lstrip("/").split("/", 1)[0]
-        if first in ("clips", "recordings", "exports"):
+        if first in ("clips", "recordings", "exports", "vod"):
             return 403
+        return None
+
+    # Only restricted roles require a camera lookup for event playback.
+    if (
+        path.startswith("/vod/")
+        and role
+        and not is_role_restricted(role, frigate_config)
+    ):
         return None
 
     resolution, camera = resolve_media_uri(path, frigate_config)

@@ -332,7 +332,8 @@
         "nameLength": "Camera name must be 64 characters or less",
         "invalidCharacters": "Camera name contains invalid characters",
         "nameExists": "Camera name already exists",
-        "customUrlRtspRequired": "Custom URLs must begin with \"rtsp://\" or \"rtsps://\". Manual configuration is required for non-RTSP camera streams."
+        "customUrlRtspRequired": "Custom URLs must begin with \"rtsp://\" or \"rtsps://\". Manual configuration is required for non-RTSP camera streams.",
+        "onvifPortInvalid": "ONVIF port must be a whole number from 1 to 65535"
       }
     },
     "step2": {
@@ -1150,10 +1151,10 @@
         "role": {
           "title": "Role Name",
           "placeholder": "Enter role name",
-          "desc": "Only letters, numbers, periods and underscores allowed.",
+          "desc": "Use letters, numbers and underscores.",
           "roleIsRequired": "Role name is required",
-          "roleOnlyInclude": "Role name may only include letters, numbers, . or _",
-          "roleExists": "A role with this name already exists."
+          "roleOnlyInclude": "Role names may contain letters, numbers and underscores.",
+          "roleExists": "This role name is reserved or already in use."
         },
         "cameras": {
           "title": "Cameras",
@@ -1472,7 +1473,11 @@
       "preset": "Preset",
       "manual": "Manual arguments",
       "inherit": "Inherit from camera setting",
-      "none": "None",
+      "default": "Default",
+      "auto": "Auto",
+      "autoDescription": "HeisenCam detects NVIDIA or VAAPI hardware. After saving, this field shows the detected preset, or Disabled if none is found. Other hardware needs a preset.",
+      "disabled": "Disabled",
+      "sameAsFfmpeg": "Same as FFmpeg hardware acceleration",
       "useGlobalSetting": "Inherit from global setting",
       "selectPreset": "Select preset",
       "manualPlaceholder": "Enter FFmpeg arguments",
@@ -1651,7 +1656,8 @@
     },
     "defaultRole": {
       "admin": "Admin",
-      "viewer": "Viewer"
+      "viewer": "Viewer",
+      "none": "None (deny access)"
     }
   },
   "globalConfig": {

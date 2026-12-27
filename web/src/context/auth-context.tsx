@@ -5,6 +5,7 @@ import useSWR from "swr";
 interface AuthState {
   user: { username: string; role: string | null } | null;
   allowedCameras: string[];
+  fullCameraAccess: boolean;
   isLoading: boolean;
   isAuthenticated: boolean; // true if auth is required
 }
@@ -19,6 +20,7 @@ export const AuthContext = createContext<AuthContextType>({
   auth: {
     user: null,
     allowedCameras: [],
+    fullCameraAccess: false,
     isLoading: true,
     isAuthenticated: false,
   },
@@ -30,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [auth, setAuth] = useState<AuthState>({
     user: null,
     allowedCameras: [],
+    fullCameraAccess: false,
     isLoading: true,
     isAuthenticated: false,
   });
@@ -48,6 +51,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuth({
           user: null,
           allowedCameras: [],
+          fullCameraAccess: false,
           isLoading: false,
           isAuthenticated: true,
         });
@@ -68,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuth({
           user: newUser,
           allowedCameras,
+          fullCameraAccess: profile.full_camera_access === true,
           isLoading: false,
           isAuthenticated: true,
         });
@@ -76,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAuth({
           user: null,
           allowedCameras: [],
+          fullCameraAccess: profile.full_camera_access === true,
           isLoading: false,
           isAuthenticated: false,
         });
@@ -96,6 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setAuth({
       user: null,
       allowedCameras: [],
+      fullCameraAccess: false,
       isLoading: false,
       isAuthenticated: true,
     });

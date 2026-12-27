@@ -83,11 +83,13 @@ function ClassicNavigation({ onNavigate }: { onNavigate?: () => void }) {
           {modernItems.map(({ url, title }) =>
             item(url, title, pathname === url),
           )}
-          {item("/settings", "menu.settings", pathname === "/settings")}
-          {isAdmin &&
-            item("/replay", "menu.classic.replay", pathname === "/replay")}
         </>
       )}
+      {(!demoBuild || window.__HEISENCAM_DEMO_ROLE__) &&
+        item("/settings", "menu.settings", pathname === "/settings")}
+      {!demoBuild &&
+        isAdmin &&
+        item("/replay", "menu.classic.replay", pathname === "/replay")}
     </nav>
   );
 }

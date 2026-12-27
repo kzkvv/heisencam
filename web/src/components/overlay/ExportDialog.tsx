@@ -7,13 +7,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "../ui/dialog";
 import { Label } from "../ui/label";
 import { RadioGroup, RadioGroupItem } from "../ui/radio-group";
 import { Button } from "../ui/button";
 import { ExportMode } from "@/types/filter";
-import { FaArrowDown } from "react-icons/fa";
 import { LuAudioLines } from "react-icons/lu";
 import axios from "axios";
 import { toast } from "sonner";
@@ -52,7 +50,7 @@ import {
 import { IconRenderer } from "../icons/IconPicker";
 import * as LuIcons from "react-icons/lu";
 import { isDesktop, isMobile } from "react-device-detect";
-import { Drawer, DrawerContent, DrawerTrigger } from "../ui/drawer";
+import { Drawer, DrawerContent } from "../ui/drawer";
 import SaveExportOverlay from "./SaveExportOverlay";
 import { baseUrl } from "@/api/baseUrl";
 import { cn } from "@/lib/utils";
@@ -265,7 +263,6 @@ export default function ExportDialog({
   );
 
   const Overlay = isDesktop ? Dialog : Drawer;
-  const Trigger = isDesktop ? DialogTrigger : DrawerTrigger;
   const Content = isDesktop ? DialogContent : DrawerContent;
 
   return (
@@ -306,27 +303,6 @@ export default function ExportDialog({
           }
         }}
       >
-        {!isDesktop && (
-          <Trigger asChild>
-            <Button
-              className="flex items-center gap-2"
-              aria-label={t("menu.export", { ns: "common" })}
-              size="sm"
-              onClick={() => {
-                const now = new Date(latestTime * 1000);
-                now.setHours(now.getHours() - 1);
-                setActiveTab("export");
-                setRange({
-                  before: latestTime,
-                  after: now.getTime() / 1000,
-                });
-                setMode("select");
-              }}
-            >
-              <FaArrowDown className="rounded-md bg-secondary-foreground fill-secondary p-1" />
-            </Button>
-          </Trigger>
-        )}
         <Content
           className={
             isDesktop
