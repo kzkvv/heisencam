@@ -1,15 +1,20 @@
 import type { SectionConfigOverrides } from "./types";
+import type { FormContext } from "../theme/widgets/SwitchesWidget";
 
 const auth: SectionConfigOverrides = {
   base: {
     sectionDocs: "/configuration/authentication",
     restartRequired: [
       "enabled",
+      "guest_live_enabled",
+      "guest_live_cameras",
       "reset_admin_password",
       "failed_login_rate_limit",
     ],
     fieldOrder: [
       "enabled",
+      "guest_live_enabled",
+      "guest_live_cameras",
       "reset_admin_password",
       "cookie_name",
       "cookie_secure",
@@ -33,6 +38,20 @@ const auth: SectionConfigOverrides = {
       "roles",
     ],
     uiSchema: {
+      guest_live_cameras: {
+        "ui:widget": "switches",
+        "ui:options": {
+          getEntities: ({ fullConfig }: FormContext) =>
+            Object.keys(fullConfig?.cameras ?? {})
+              .filter(
+                (name) => name !== "birdseye" && !name.startsWith("_replay_"),
+              )
+              .sort(),
+          i18nKey: "guestLiveCameras",
+          listClassName:
+            "relative max-h-64 overflow-y-auto scrollbar-container",
+        },
+      },
       reset_admin_password: {
         "ui:widget": "switch",
       },

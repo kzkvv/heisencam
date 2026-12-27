@@ -14,8 +14,10 @@ type JSMpegPlayerProps = {
   containerRef: React.MutableRefObject<HTMLDivElement | null>;
   playbackEnabled: boolean;
   useWebGL: boolean;
+  guest?: boolean;
   setStats?: (stats: PlayerStatsType) => void;
   onPlaying?: () => void;
+  onDisconnect?: () => void;
 };
 
 export default function JSMpegPlayer({
@@ -26,14 +28,18 @@ export default function JSMpegPlayer({
   containerRef,
   playbackEnabled,
   useWebGL = false,
+  guest = false,
   setStats,
   onPlaying,
+  onDisconnect,
 }: JSMpegPlayerProps) {
-  const url = `${baseUrl.replace(/^http/, "ws")}live/jsmpeg/${camera}`;
+  const streamPath = guest ? "live/guest/jsmpeg" : "live/jsmpeg";
+  const url = `${baseUrl.replace(/^http/, "ws")}${streamPath}/${camera}`;
   const videoRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const internalContainerRef = useRef<HTMLDivElement | null>(null);
   const onPlayingRef = useRef(onPlaying);
+  const onDisconnectRef = useRef(onDisconnect);
   const [showCanvas, setShowCanvas] = useState(false);
   const [hasData, setHasData] = useState(false);
   const hasDataRef = useRef(hasData);
@@ -108,7 +114,8 @@ export default function JSMpegPlayer({
 
   useEffect(() => {
     onPlayingRef.current = onPlaying;
-  }, [onPlaying]);
+    onDisconnectRef.current = onDisconnect;
+  }, [onPlaying, onDisconnect]);
 
   useEffect(() => {
     if (!selectedContainerRef?.current || !url) {
@@ -120,6 +127,26 @@ export default function JSMpegPlayer({
     let videoElement: JSMpeg.VideoElement | null = null;
     let socket: WebSocket | null = null;
     let socketMessageHandler: ((event: MessageEvent) => void) | null = null;
+    const lifetime = new AbortController();
+    // The decoder can open the first socket asynchronously, and creates a new
+    // socket on every reconnect. Observe each one before the first frame.
+    class GuestSource extends JSMpeg.Source.WebSocket {
+      declare socket: WebSocket;
+
+      start() {
+        if (lifetime.signal.aborted) return;
+        super.start();
+        this.socket.addEventListener(
+          "close",
+          () => {
+            hasDataRef.current = false;
+            setHasData(false);
+            onDisconnectRef.current?.();
+          },
+          { once: true, signal: lifetime.signal },
+        );
+      }
+    }
 
     let frameCount = 0;
 
@@ -138,6 +165,7 @@ export default function JSMpegPlayer({
             disableGl: !useWebGL,
             disableWebAssembly: !useWebGL,
             videoBufferSize: 1024 * 1024 * 4,
+            source: guest ? GuestSource : undefined,
             onVideoDecode: () => {
               if (!hasDataRef.current) {
                 setHasData(true);
@@ -195,6 +223,7 @@ export default function JSMpegPlayer({
 
       return () => {
         clearTimeout(initPlayer);
+        lifetime.abort();
         if (statsIntervalRef.current) {
           clearInterval(statsIntervalRef.current);
           statsIntervalRef.current = null;

@@ -30,6 +30,7 @@ class FFMpegConverter(threading.Thread):
         self.camera = camera
         self.input_queue = input_queue
         self.stop_event = stop_event
+        self.retired = threading.Event()
 
         ffmpeg_cmd = [
             ffmpeg.ffmpeg_path,
@@ -86,7 +87,7 @@ class FFMpegConverter(threading.Thread):
             self.process.communicate()
 
     def run(self) -> None:
-        while not self.stop_event.is_set():
+        while not self.stop_event.is_set() and not self.retired.is_set():
             try:
                 frame = self.input_queue.get(True, timeout=1)
                 self.__write(frame)
@@ -180,5 +181,7 @@ class JsmpegCamera:
             pass
 
     def stop(self) -> None:
+        # A camera can be removed while the other converters keep running.
+        self.converter.retired.set()
         self.converter.join()
         self.broadcaster.join()

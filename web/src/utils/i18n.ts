@@ -2,7 +2,7 @@ import i18n, { t } from "i18next";
 import { initReactI18next } from "react-i18next";
 import HttpBackend from "i18next-http-backend";
 import { EventType } from "@/types/search";
-import { demoBuild } from "@/env";
+import { basePath } from "@/api/baseUrl";
 
 export const getTranslatedLabel = (
   label: string,
@@ -34,7 +34,7 @@ i18n
     fallbackLng: "en", // use en if detected lng is not available
 
     backend: {
-      loadPath: `${demoBuild ? import.meta.env.BASE_URL : ""}locales/{{lng}}/{{ns}}.json?v=${import.meta.env.VITE_GIT_COMMIT_HASH || "unknown"}`,
+      loadPath: `${basePath}locales/{{lng}}/{{ns}}.json?v=${import.meta.env.VITE_GIT_COMMIT_HASH || "unknown"}`,
     },
 
     ns: [

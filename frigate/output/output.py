@@ -4,6 +4,7 @@ import datetime
 import logging
 import os
 import shutil
+import socket
 import threading
 from multiprocessing.synchronize import Event as MpEvent
 from wsgiref.simple_server import make_server
@@ -91,6 +92,31 @@ class OutputProcess(FrigateProcess):
     def is_debug_replay_camera(self, camera: str) -> bool:
         return camera.startswith(REPLAY_CAMERA_PREFIX)
 
+    def retire_camera_connections(
+        self, camera: str, websocket_server: WSGIServer
+    ) -> None:
+        """Disconnect all clients of this source before joining its broadcaster."""
+        self.config.auth.guest_live_cameras = [
+            name for name in self.config.auth.guest_live_cameras if name != camera
+        ]
+        manager = websocket_server.manager
+        with manager.lock:
+            clients = [
+                ws
+                for ws in manager.websockets.values()
+                if (environ := ws.environ) and environ.get("PATH_INFO") == f"/{camera}"
+            ]
+        for ws in clients:
+            # A close frame can block the shared output loop on a full socket.
+            # Interrupt pending I/O and let ws4py unregister and close the socket.
+            sock = ws.sock
+            if sock is None:
+                continue
+            try:
+                sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                logger.debug("WebSocket already disconnected for %s", camera)
+
     def add_camera(
         self,
         camera: str,
@@ -107,11 +133,8 @@ class OutputProcess(FrigateProcess):
         preview_recorders[camera] = PreviewRecorder(camera_config)
         preview_write_times[camera] = 0
 
-        if (
-            birdseye is not None
-            and self.config.birdseye.enabled
-            and camera_config.birdseye.enabled
-        ):
+        # Match the startup registry. Birdseye checks visibility on every frame.
+        if birdseye is not None:
             birdseye.add_camera(camera)
 
     def run(self) -> None:
@@ -137,6 +160,7 @@ class OutputProcess(FrigateProcess):
             self.config.cameras,
             [
                 CameraConfigUpdateEnum.add,
+                CameraConfigUpdateEnum.remove,
                 CameraConfigUpdateEnum.birdseye,
                 CameraConfigUpdateEnum.enabled,
                 CameraConfigUpdateEnum.record,
@@ -190,15 +214,40 @@ class OutputProcess(FrigateProcess):
                 if auth_topic is None:
                     break
                 if isinstance(auth_config, AuthConfig):
-                    self.config.auth = auth_config
+                    # Role edits take effect immediately. Guest sharing changes
+                    # on restart, except for grants revoked by camera removal.
+                    self.config.auth = auth_config.model_copy(
+                        update={
+                            "guest_live_enabled": self.config.auth.guest_live_enabled,
+                            "guest_live_cameras": self.config.auth.guest_live_cameras,
+                        }
+                    )
                     logger.debug("Applied dynamic auth config update")
 
             # check if there is an updated config
             updates = config_subscriber.check_for_updates()
 
+            for camera in updates.get("remove", []):
+                self.retire_camera_connections(camera, websocket_server)
+                preview_write_times.pop(camera, None)
+                failed_frame_requests.pop(camera, None)
+                if preview := preview_recorders.pop(camera, None):
+                    preview.stop()
+                if stream := jsmpeg_cameras.pop(camera, None):
+                    stream.stop()
+                if birdseye is not None:
+                    birdseye.remove_camera(camera)
+
             if CameraConfigUpdateEnum.add in updates:
                 for camera in updates["add"]:
-                    if not self.is_debug_replay_camera(camera):
+                    if (
+                        camera in self.config.cameras
+                        and not self.is_debug_replay_camera(camera)
+                    ):
+                        # A newly added camera must not inherit sharing from
+                        # a deleted camera with the same name.
+                        if camera in self.config.auth.guest_live_cameras:
+                            self.retire_camera_connections(camera, websocket_server)
                         self.add_camera(
                             camera,
                             websocket_server,
@@ -318,9 +367,9 @@ class OutputProcess(FrigateProcess):
                 regions,
             ) = data
 
-            frame = frame_manager.get(
-                frame_name, self.config.cameras[camera].frame_shape_yuv
-            )
+            camera_config = self.config.cameras.get(camera)
+            if camera_config is not None:
+                frame_manager.get(frame_name, camera_config.frame_shape_yuv)
             frame_manager.close(frame_name)
 
         detection_subscriber.stop()

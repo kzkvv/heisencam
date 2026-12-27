@@ -7,6 +7,7 @@ from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
     CameraConfigUpdateTopic,
 )
+from frigate.const import REPLAY_CAMERA_PREFIX
 
 
 def publish_camera_section_updates(
@@ -29,7 +30,7 @@ def publish_camera_section_updates(
         )
 
 
-def swap_runtime_config(app: FastAPI, config: FrigateConfig) -> None:
+def swap_runtime_config(app: FastAPI, config: FrigateConfig) -> set[str]:
     """Point every long-lived collaborator at a newly parsed config object.
 
     Both /api/config/set and camera deletion re-parse yaml into a fresh
@@ -38,11 +39,37 @@ def swap_runtime_config(app: FastAPI, config: FrigateConfig) -> None:
     state while the dispatcher acts on another). Runtime toggle overrides are
     re-layered last: the swap rebuilt every camera from yaml, so without this a
     camera the user turned off would silently come back on.
+
+    Return topics already published for the swap so explicit updates are not
+    sent twice. Debug replay cameras have their own lifecycle outside YAML.
     """
+    previous = app.frigate_config
+    removed = {
+        name
+        for name in previous.cameras
+        if name not in config.cameras and not name.startswith(REPLAY_CAMERA_PREFIX)
+    }
+    if removed:
+        guest_auth = app.state.guest_live_auth
+        guest_auth.guest_live_cameras = [
+            name for name in guest_auth.guest_live_cameras if name not in removed
+        ]
+
     app.frigate_config = config
 
     if app.config_holder is not None:
         app.config_holder.set(config)
+
+    published: set[str] = set()
+    if removed and previous.auth.roles != config.auth.roles:
+        app.config_publisher.publisher.publish("config/auth", config.auth)
+        published.add("config/auth")
+    for name in sorted(removed):
+        topic = CameraConfigUpdateTopic(CameraConfigUpdateEnum.remove, name)
+        app.config_publisher.publish_update(topic, previous.cameras[name])
+        published.add(topic.topic)
+        if app.dispatcher is not None:
+            app.dispatcher.clear_runtime_state_for_camera(name)
 
     app.genai_manager.update_config(config)
 
@@ -61,3 +88,5 @@ def swap_runtime_config(app: FastAPI, config: FrigateConfig) -> None:
         # workers still hold the live toggle values, so correct only the
         # config object here rather than re-broadcasting every override
         app.dispatcher.reapply_runtime_state_to_config()
+
+    return published

@@ -1,4 +1,5 @@
 import os
+import time
 from enum import Enum
 
 from pydantic import Field, PrivateAttr, model_validator
@@ -202,6 +203,16 @@ class CameraConfig(FrigateBaseModel):
     )
 
     _ffmpeg_cmds: list[dict[str, list[str]]] = PrivateAttr()
+    _source_generation: int = PrivateAttr(default=0)
+
+    @property
+    def source_key(self) -> tuple[str | None, int]:
+        """Identify one live source on the internal detection queue."""
+        return self.name, self._source_generation
+
+    def mark_added(self) -> None:
+        """Stamp a new source once, before capture and tracking receive copies."""
+        self._source_generation = time.monotonic_ns()
 
     def __init__(self, **config):
         # Set zone colors

@@ -67,7 +67,8 @@ class TestHttpApp(BaseTestHttp):
             "streams": {"front_door": [], "back_yard": [], "standalone": []},
         }
         self.minimal_config["auth"] = {
-            "roles": {"front_only": ["front_door"], "other": ["back_yard"]}
+            "roles": {"front_only": ["front_door"], "other": ["back_yard"]},
+            "guest_live_cameras": ["front_door", "back_yard"],
         }
         self.minimal_config["camera_groups"] = {
             "mixed": {"cameras": ["front_door", "back_yard"]},
@@ -87,11 +88,16 @@ class TestHttpApp(BaseTestHttp):
             assert list(config["camera_groups"]) == ["mixed"]
             assert config["camera_groups"]["mixed"]["cameras"] == ["front_door"]
             assert "other" not in config["auth"]["roles"]
+            assert config["auth"]["guest_live_cameras"] == ["front_door"]
             assert "back_yard" not in str(config)
 
             for headers in ({"remote-user": "viewer", "remote-role": "viewer"}, {}):
                 with self.subTest(role=headers.get("remote-role", "admin")):
                     config = client.get("/config", headers=headers).json()
+                    assert config["auth"]["guest_live_cameras"] == [
+                        "front_door",
+                        "back_yard",
+                    ]
                     assert set(config["cameras"]) == {"front_door", "back_yard"}
                     assert set(config["go2rtc"]["streams"]) == {
                         "front_door",

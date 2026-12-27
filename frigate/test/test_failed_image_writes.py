@@ -159,7 +159,8 @@ class TestFailedImageWrites(unittest.TestCase):
         processor.detection_publisher.publish.side_effect = publish
 
         for camera in cameras:
-            processor.tracked_objects_queue.put((camera, "f", 1001.0, {}, [], []))
+            key = processor.config.cameras[camera].source_key
+            processor.tracked_objects_queue.put((key, "f", 1001.0, {}, [], []))
 
         # a dead thread otherwise prints its traceback into the test output
         with patch.object(threading, "excepthook"):
@@ -167,7 +168,7 @@ class TestFailedImageWrites(unittest.TestCase):
             finished = done.wait(5)
             processor.stop_event.set()
             # wakes the loop, which waits a second for the next frame
-            processor.tracked_objects_queue.put(("", "", 0, {}, [], []))
+            processor.tracked_objects_queue.put((("", 0), "", 0, {}, [], []))
             processor.join(5)
 
         self.assertTrue(finished, f"only processed {processed}")

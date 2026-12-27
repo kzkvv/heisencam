@@ -55,6 +55,10 @@ class CameraConfigUpdatePublisher:
         self.publisher = ConfigPublisher()
 
     def publish_update(self, topic: CameraConfigUpdateTopic, config: Any) -> None:
+        if topic.update_type == CameraConfigUpdateEnum.add and isinstance(
+            config, CameraConfig
+        ):
+            config.mark_added()
         self.publisher.publish(topic.topic, config)
 
     def stop(self) -> None:
@@ -173,6 +177,17 @@ class CameraConfigUpdateSubscriber:
                     updated_topics[update_type.name] = [camera]
 
                 self.__update_config(camera, update_type, update_config)
+
+        if "remove" in updated_topics:
+            # Consumers see the final camera map. Retire each old source once
+            # before starting any replacement that survived the whole batch.
+            updated_topics["remove"] = list(dict.fromkeys(updated_topics["remove"]))
+            added = updated_topics.pop("add", [])
+            surviving = [
+                name for name in dict.fromkeys(added) if name in self.camera_configs
+            ]
+            if surviving:
+                updated_topics["add"] = surviving
 
         return updated_topics
 

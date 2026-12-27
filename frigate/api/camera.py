@@ -30,10 +30,6 @@ from frigate.api.config_util import swap_runtime_config
 from frigate.api.defs.request.app_body import CameraSetBody
 from frigate.api.defs.tags import Tags
 from frigate.config import FrigateConfig
-from frigate.config.camera.updater import (
-    CameraConfigUpdateEnum,
-    CameraConfigUpdateTopic,
-)
 from frigate.config.env import substitute_frigate_vars
 from frigate.const import (
     CAMERA_CONTROLS_LOCKED,
@@ -45,6 +41,7 @@ from frigate.util.builtin import (
     clean_camera_user_pass,
     clear_orphaned_comments,
     get_record_segment_time,
+    remove_camera_grants,
 )
 from frigate.util.camera_cleanup import cleanup_camera_db, cleanup_camera_files
 from frigate.util.config import find_config_file
@@ -1210,7 +1207,6 @@ async def delete_camera(
             status_code=404,
         )
 
-    old_camera_config = frigate_config.cameras[camera_name]
     config_file = find_config_file()
     lock = FileLock(f"{config_file}.lock", timeout=5)
 
@@ -1231,24 +1227,7 @@ async def delete_camera(
                     del data["cameras"][camera_name]
                     clear_orphaned_comments(data["cameras"], data, "cameras")
 
-                # Remove camera from auth roles
-                auth = data.get("auth", {})
-                if auth and "roles" in auth:
-                    empty_roles = []
-                    for role_name, cameras_list in auth["roles"].items():
-                        if (
-                            isinstance(cameras_list, list)
-                            and camera_name in cameras_list
-                        ):
-                            cameras_list.remove(camera_name)
-                            # Custom roles can't be empty; mark for removal
-                            if not cameras_list and role_name not in (
-                                "admin",
-                                "viewer",
-                            ):
-                                empty_roles.append(role_name)
-                    for role_name in empty_roles:
-                        del auth["roles"][role_name]
+                remove_camera_grants(data, camera_name)
 
                 with open(config_file, "w") as f:
                     yaml.dump(data, f)
@@ -1287,17 +1266,6 @@ async def delete_camera(
             # rebind every collaborator to the new config and re-layer runtime
             # toggles for the surviving cameras, same as /api/config/set
             swap_runtime_config(request.app, config)
-
-            # drop the deleted camera's persisted overrides so a camera later
-            # added under the same name doesn't inherit them
-            if request.app.dispatcher is not None:
-                request.app.dispatcher.clear_runtime_state_for_camera(camera_name)
-
-            # Publish removal to stop ffmpeg processes and clean up runtime state
-            request.app.config_publisher.publish_update(
-                CameraConfigUpdateTopic(CameraConfigUpdateEnum.remove, camera_name),
-                old_camera_config,
-            )
 
     except Timeout:
         return JSONResponse(

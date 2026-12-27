@@ -375,9 +375,12 @@ class BirdsEyeFrameManager:
         }
 
     def remove_camera(self, cam: str) -> None:
-        """Remove a camera from self.cameras."""
-        if cam in self.cameras:
-            del self.cameras[cam]
+        """Invalidate the removed source before the next layout refresh."""
+        self.cameras.pop(cam, None)
+        self.canvas.aspect_cache.pop(cam, None)
+        if cam in self.active_cameras:
+            self.active_cameras.discard(cam)
+            self.last_refresh_time = 0
 
     def sort_cameras(self, cameras: set[str]) -> list[str]:
         """Sort cameras by birdseye order, falling back to name when tied."""

@@ -314,6 +314,19 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
     def _deny(self, url, role):
         return deny_response_for_media_uri(url, role, self.config)
 
+    def test_jsmpeg_uses_current_camera_scope_before_the_stream_opens(self):
+        role = "limited_user"
+        stream = "/live/jsmpeg/front_door"
+        self.assertIsNone(self._deny(stream, role))
+        self.assertEqual(self._deny("/live/jsmpeg/back_door", role), 403)
+        self.assertEqual(self._deny("/live/jsmpeg/birdseye", role), 403)
+        self.assertIsNone(self._deny("/live/jsmpeg/birdseye", "viewer"))
+        self.assertIsNone(self._deny("/live/jsmpeg/back_door", "admin"))
+
+        self.config.auth.roles[role] = ["back_door"]
+        self.assertEqual(self._deny(stream, role), 403)
+        self.assertIsNone(self._deny("/live/jsmpeg/back_door", role))
+
     def test_vod_rejects_other_cameras_before_the_mapping_request(self):
         for template in (
             "/vod/{}/start/1000/end/1010/master.m3u8",

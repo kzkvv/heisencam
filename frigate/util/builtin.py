@@ -305,6 +305,32 @@ def split_config_key_path(key_path_str: str) -> list[str]:
     return parts
 
 
+def remove_camera_grants(data: dict[str, Any], camera: str) -> None:
+    """Revoke every stored grant when a camera leaves the configuration."""
+    auth = data.get("auth")
+    if not isinstance(auth, dict):
+        return
+
+    guests = auth.get("guest_live_cameras")
+    if isinstance(guests, list) and camera in guests:
+        while camera in guests:
+            guests.remove(camera)
+        clear_orphaned_comments(guests, auth, "guest_live_cameras")
+
+    roles = auth.get("roles")
+    if not isinstance(roles, dict):
+        return
+    for role, cameras in list(roles.items()):
+        if not isinstance(cameras, list) or camera not in cameras:
+            continue
+        while camera in cameras:
+            cameras.remove(camera)
+        # An empty role would grant access to all cameras.
+        if not cameras and role not in ("admin", "viewer"):
+            del roles[role]
+    clear_orphaned_comments(roles, auth, "roles")
+
+
 def update_yaml_file_bulk(file_path: str, updates: dict[str, Any]):
     yaml = YAML()
     yaml.indent(mapping=2, sequence=4, offset=2)
@@ -318,6 +344,7 @@ def update_yaml_file_bulk(file_path: str, updates: dict[str, Any]):
         )
         return
 
+    original_cameras = set(data.get("cameras") or {})
     # Apply all updates
     for key_path_str, new_value in updates.items():
         key_path = split_config_key_path(key_path_str)
@@ -332,6 +359,12 @@ def update_yaml_file_bulk(file_path: str, updates: dict[str, Any]):
             except ValueError:
                 pass
         data = update_yaml(data, key_path, new_value)
+
+    # Compare the completed edit so the order of camera and auth keys is immaterial.
+    cameras = data.get("cameras", {})
+    if isinstance(cameras, dict):
+        for removed in original_cameras - cameras.keys():
+            remove_camera_grants(data, removed)
 
     try:
         with open(file_path, "w") as f:
