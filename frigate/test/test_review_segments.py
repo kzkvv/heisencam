@@ -188,6 +188,67 @@ class TestReviewSegments(unittest.TestCase):
             [(1, 3), (5, 7)],
         )
 
+    def test_zero_detection_cutoff_preserves_a_continuous_follow_up(self) -> None:
+        self.maintainer.config.cameras["entry"].review.detections.cutoff_time = 0
+        self._frame(1, {"id": "person"})
+        pet = {"id": "pet", "label": "cat", "start_time": 2}
+        for time in range(2, 14):
+            self._frame(time, pet)
+        self._frame(14)
+        self.assertEqual(
+            [
+                (r["start_time"], r["end_time"], r["data"]["detections"])
+                for r in self._ended()
+            ],
+            [(1, 1, ["person"]), (2, 13, ["pet"])],
+        )
+
+    def test_different_objects_after_a_video_gap_start_separate_reviews(self) -> None:
+        self._frame(1, {"id": "one"})
+        self._frame(2)
+        self._frame(12, {"id": "two"})
+        self._frame(23)
+        self._frame(24, {"id": "cat", "label": "cat"})
+        self._frame(25)
+        self._frame(31, {"id": "dog", "label": "dog"})
+        self._frame(38)
+        self.assertEqual(
+            [(r["start_time"], r["data"]["detections"]) for r in self._ended()],
+            [(1, ["one"]), (12, ["two"]), (24, ["cat"]), (31, ["dog"])],
+        )
+
+    def test_missing_initial_frame_preserves_notification_order(self) -> None:
+        obj = {"id": "person", "start_time": 1}
+        self.maintainer.frame_manager.get.return_value = None
+        self._frame(1, obj)
+        self._frame(2, obj)
+        self.maintainer.frame_manager.get.return_value = self.frame
+        self._frame(3, obj)
+        self._frame(14)
+        self.assertEqual(
+            [
+                call.args[0]["type"]
+                for call in self.maintainer.review_publisher.publish.call_args_list
+            ],
+            ["new", "update", "end"],
+        )
+        self.assertEqual(len({r["id"] for r in self._saved()}), 1)
+        self.assertEqual(self._saved()[0]["data"]["detections"], ["person"])
+        self.assertTrue(Path(self._ended()[0]["thumb_path"]).is_file())
+        self.maintainer.frame_manager.close.assert_called_once_with("3")
+
+    def test_upgrade_without_a_frame_publishes_the_alert(self) -> None:
+        self._frame(1, {"id": "pet", "label": "cat"})
+        self.maintainer.frame_manager.get.side_effect = FileNotFoundError
+        self._frame(2, {"id": "person"})
+        self._frame(3, {"id": "person", "start_time": 2})
+        self.assertEqual(len(self._saved()), 2)
+        self.assertEqual(self._saved()[-1]["severity"], "alert")
+        self.assertCountEqual(
+            self._saved()[-1]["data"]["detections"], ["pet", "person"]
+        )
+        self.assertIsNone(self._saved()[-1]["end_time"])
+
     def test_separate_detections_keep_their_own_cutoffs(self) -> None:
         self._frame(1, {"id": "one"})
         self._frame(2, {"id": "cat", "label": "cat"})

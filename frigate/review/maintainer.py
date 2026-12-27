@@ -135,20 +135,15 @@ class PendingReviewSegment:
             ):
                 logger.error("Failed to write review thumbnail to %s", self.frame_path)
 
-    def save_full_frame(self, camera_config: CameraConfig, frame: np.ndarray) -> None:
+    def save_full_frame(self, frame: np.ndarray) -> None:
+        """Use an uncropped frame when there are no active boxes."""
         color_frame = cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_I420)
         width = int(THUMB_HEIGHT * color_frame.shape[1] / color_frame.shape[0])
         self._frame = cv2.resize(
             color_frame, dsize=(width, THUMB_HEIGHT), interpolation=cv2.INTER_AREA
         )
-
-        if self._frame is not None:
-            self.has_frame = True
-            Path(self.frame_path).parent.mkdir(parents=True, exist_ok=True)
-            if not write_image(
-                self.frame_path, self._frame, [int(cv2.IMWRITE_WEBP_QUALITY), 60]
-            ):
-                logger.error("Failed to write review thumbnail to %s", self.frame_path)
+        self.has_frame = True
+        self.write_thumbnail()
 
     def add_objects(self, objects: list[dict[str, Any]], attributes: list[str]) -> None:
         """Keep the same labels and zones on new, resumed and deferred reviews."""
@@ -185,21 +180,31 @@ class PendingReviewSegment:
                 if zone not in self.zones:
                     self.zones.append(zone)
 
+    @property
+    def last_active_time(self) -> float | None:
+        """Return the end of activity at the segment's current severity."""
+        if self.severity == SeverityEnum.alert:
+            return self.last_alert_time
+        return self.last_detection_time
+
+    def cutoff_passed(
+        self, frame_time: float, cutoff: int, active: list[dict[str, Any]]
+    ) -> bool:
+        """Keep a continuing object together even when the cutoff is zero."""
+        last = self.last_active_time
+        return (
+            last is not None
+            and frame_time > last + cutoff
+            and not any(obj["id"] in self.detections for obj in active)
+        )
+
     def get_data(self, ended: bool) -> dict:
-        end_time = None
-
-        if ended:
-            if self.severity == SeverityEnum.alert:
-                end_time = self.last_alert_time
-            else:
-                end_time = self.last_detection_time
-
         # Only zones would otherwise share a mutable list with the live segment.
         return {
             ReviewSegment.id.name: self.id,
             ReviewSegment.camera.name: self.camera,
             ReviewSegment.start_time.name: self.start_time,
-            ReviewSegment.end_time.name: end_time,
+            ReviewSegment.end_time.name: self.last_active_time if ended else None,
             ReviewSegment.severity.name: self.severity.value,
             ReviewSegment.thumb_path.name: self.frame_path,
             ReviewSegment.data.name: {
@@ -372,17 +377,9 @@ class ReviewSegmentMaintainer(threading.Thread):
         )
 
     def _publish_segment_update(
-        self,
-        segment: PendingReviewSegment,
-        camera_config: CameraConfig,
-        frame: np.ndarray | None,
-        objects: list[dict[str, Any]],
-        prev_data: dict[str, Any],
+        self, segment: PendingReviewSegment, prev_data: dict[str, Any]
     ) -> None:
-        """Update segment."""
-        if frame is not None:
-            segment.update_frame(camera_config, frame, objects)
-
+        """Publish changes independently of thumbnail availability."""
         new_data = segment.get_data(ended=False)
         self.requestor.send_data(UPSERT_REVIEW_SEGMENT, new_data)
         review_update = {
@@ -443,25 +440,20 @@ class ReviewSegmentMaintainer(threading.Thread):
         self,
         segment: PendingReviewSegment,
         prev_data: dict[str, Any],
-        frame_time: float | None = None,
+        *,
+        keep_last: bool = False,
     ) -> float | None:
-        """Close the item before publishing any disjoint detections in time order."""
+        """Publish disjoint detections after the alert in chronological order."""
         segment.merge_follow_ups()
         end_time = self._publish_segment_end(segment, prev_data)
-        for detection in segment.follow_ups:
-            if detection.has_frame:
-                detection.write_thumbnail()
+        while segment.follow_ups:
+            detection = segment.follow_ups.popleft()
+            detection.write_thumbnail()
             self.active_review_segments[segment.camera] = detection
             self._publish_segment_start(detection)
-            if frame_time is not None and detection is segment.follow_ups[-1]:
-                review = self.config.cameras[segment.camera].review
-                if (
-                    frame_time
-                    <= detection.last_detection_time + review.detections.cutoff_time
-                ):
-                    break
+            if keep_last and not segment.follow_ups:
+                break
             end_time = self._publish_segment_end(detection, detection.get_data(False))
-        segment.follow_ups.clear()
         return end_time
 
     def get_manual_event_severity(self, camera: str, label: str) -> SeverityEnum | None:
@@ -490,6 +482,31 @@ class ReviewSegmentMaintainer(threading.Thread):
 
         return None
 
+    def _capture_thumbnail(
+        self,
+        segment: PendingReviewSegment,
+        frame_name: str,
+        objects: list[dict[str, Any]],
+        *,
+        persist: bool = True,
+    ) -> bool:
+        """Release shared memory before sending any review notifications."""
+        camera = self.config.cameras[segment.camera]
+        try:
+            frame = self.frame_manager.get(frame_name, camera.frame_shape_yuv)
+        except FileNotFoundError:
+            return False
+        if frame is None:
+            return False
+        try:
+            if objects:
+                segment.update_frame(camera, frame, objects, persist=persist)
+            else:
+                segment.save_full_frame(frame)
+            return segment.has_frame
+        finally:
+            self.frame_manager.close(frame_name)
+
     def _defer_detections(
         self,
         segment: PendingReviewSegment,
@@ -500,10 +517,8 @@ class ReviewSegmentMaintainer(threading.Thread):
         """Retain the observations while waiting for the alert cutoff."""
         camera = self.config.cameras[segment.camera]
         previous = segment.follow_ups[-1] if segment.follow_ups else None
-        if previous is None or (
-            frame_time
-            > previous.last_detection_time + camera.review.detections.cutoff_time
-            and not any(obj["id"] in previous.detections for obj in objects)
+        if previous is None or previous.cutoff_passed(
+            frame_time, camera.review.detections.cutoff_time, objects
         ):
             segment.follow_ups.append(
                 PendingReviewSegment(
@@ -520,19 +535,9 @@ class ReviewSegmentMaintainer(threading.Thread):
         follow_up = segment.follow_ups[-1]
         follow_up.last_detection_time = max(follow_up.last_detection_time, frame_time)
         follow_up.add_objects(objects, self.config.model.all_attributes)
-        if len(objects) <= follow_up.frame_active_count:
-            return
-
-        try:
-            frame = self.frame_manager.get(frame_name, camera.frame_shape_yuv)
-            if frame is not None:
-                try:
-                    # Keep just the cropped thumbnail. A resumed alert needs no new file.
-                    follow_up.update_frame(camera, frame, objects, persist=False)
-                finally:
-                    self.frame_manager.close(frame_name)
-        except FileNotFoundError:
-            return
+        if len(objects) > follow_up.frame_active_count:
+            # Keep just the crop. A resumed alert needs no new file.
+            self._capture_thumbnail(follow_up, frame_name, objects, persist=False)
 
     def update_existing_segment(
         self,
@@ -544,29 +549,31 @@ class ReviewSegmentMaintainer(threading.Thread):
         """Update a review and resolve activity after its last alert frame."""
         camera_config = self.config.cameras[segment.camera]
         activity = ActiveObjects(frame_time, camera_config, objects)
+        active = activity.get_all_objects()
+        alerts = activity.categorized_objects["alerts"]
+        review = camera_config.review
+        is_alert = segment.severity == SeverityEnum.alert
+        expired = segment.cutoff_passed(
+            frame_time,
+            review.alerts.cutoff_time if is_alert else review.detections.cutoff_time,
+            alerts if is_alert else active,
+        )
+        if not active and not expired and segment.has_frame:
+            return
+
         prev_data = segment.get_data(False)
         # Audio or manual activity can resume the alert between video frames.
         if segment.follow_ups:
             segment.merge_follow_ups()
-        alert_time = segment.last_alert_time
-        alert_active = activity.has_activity_category(SeverityEnum.alert)
-        alert_expired = (
-            segment.severity == SeverityEnum.alert
-            and alert_time is not None
-            and frame_time > alert_time + camera_config.review.alerts.cutoff_time
-            and (not alert_active or bool(segment.follow_ups))
-        )
-        detection_expired = (
-            segment.severity == SeverityEnum.detection
-            and not activity.has_active_objects()
-            and frame_time
-            > segment.last_detection_time + camera_config.review.detections.cutoff_time
-        )
-        if alert_expired or detection_expired:
-            self._finish_segment(segment, prev_data, frame_time)
+        if expired:
+            last = segment.follow_ups[-1] if segment.follow_ups else None
+            keep_last = last is not None and not last.cutoff_passed(
+                frame_time, review.detections.cutoff_time, active
+            )
+            self._finish_segment(segment, prev_data, keep_last=keep_last)
             remaining = self.active_review_segments.get(segment.camera)
             if remaining is None:
-                if activity.has_active_objects():
+                if active:
                     self.check_if_new_segment(
                         segment.camera, frame_name, frame_time, objects
                     )
@@ -574,26 +581,16 @@ class ReviewSegmentMaintainer(threading.Thread):
             segment = remaining
             prev_data = segment.get_data(False)
 
-        if not activity.has_active_objects():
-            if not segment.has_frame:
-                try:
-                    yuv_frame = self.frame_manager.get(
-                        frame_name, camera_config.frame_shape_yuv
-                    )
-                    if yuv_frame is None:
-                        return
-                    segment.save_full_frame(camera_config, yuv_frame)
-                    self.frame_manager.close(frame_name)
-                    self._publish_segment_update(
-                        segment, camera_config, None, [], prev_data
-                    )
-                except FileNotFoundError:
-                    return
+        if not active:
+            if not segment.has_frame and self._capture_thumbnail(
+                segment, frame_name, []
+            ):
+                self._publish_segment_update(segment, prev_data)
             return
 
-        active = activity.get_all_objects()
+        alert_time = segment.last_alert_time
         upgrade = False
-        if alert_active:
+        if alerts:
             if segment.last_alert_time is None or frame_time > segment.last_alert_time:
                 segment.last_alert_time = frame_time
             upgrade = segment.severity != SeverityEnum.alert
@@ -611,27 +608,15 @@ class ReviewSegmentMaintainer(threading.Thread):
             segment.last_detection_time = max(segment.last_detection_time, frame_time)
         segment.add_objects(active, self.config.model.all_attributes)
         update_image = upgrade or len(active) > segment.frame_active_count
+        captured = update_image and self._capture_thumbnail(segment, frame_name, active)
         if (
-            update_image
+            captured
+            or upgrade
             or len(prev_data["data"]["detections"]) != len(segment.detections)
             or prev_data["data"]["sub_labels"] != list(segment.sub_labels.values())
+            or prev_data["data"]["zones"] != segment.zones
         ):
-            if not update_image:
-                self._publish_segment_update(
-                    segment, camera_config, None, active, prev_data
-                )
-                return
-            try:
-                yuv_frame = self.frame_manager.get(
-                    frame_name, camera_config.frame_shape_yuv
-                )
-                if yuv_frame is not None:
-                    self._publish_segment_update(
-                        segment, camera_config, yuv_frame, active, prev_data
-                    )
-                    self.frame_manager.close(frame_name)
-            except FileNotFoundError:
-                return
+            self._publish_segment_update(segment, prev_data)
 
     def check_if_new_segment(
         self,
@@ -658,20 +643,8 @@ class ReviewSegmentMaintainer(threading.Thread):
         active = activity.get_all_objects()
         new_segment.add_objects(active, self.config.model.all_attributes)
         self.active_review_segments[camera] = new_segment
-
-        try:
-            yuv_frame = self.frame_manager.get(
-                frame_name, camera_config.frame_shape_yuv
-            )
-            if yuv_frame is None:
-                logger.debug(f"Failed to get frame {frame_name} from SHM")
-                return
-
-            new_segment.update_frame(camera_config, yuv_frame, active)
-            self.frame_manager.close(frame_name)
-            self._publish_segment_start(new_segment)
-        except FileNotFoundError:
-            return
+        self._capture_thumbnail(new_segment, frame_name, active)
+        self._publish_segment_start(new_segment)
 
     def run(self) -> None:
         while not self.stop_event.is_set():
