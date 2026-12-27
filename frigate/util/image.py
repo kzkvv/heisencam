@@ -687,10 +687,16 @@ def yuv_crop_and_resize(frame, region, height=None):
     # make sure the size is a multiple of 4
     # TODO: this should be based on the size after resize now
     size = (region[3] - region[1]) // 4 * 4
-    yuv_cropped_frame = np.zeros((size + size // 2, size), np.uint8)
-    # fill in black
-    yuv_cropped_frame[:] = 128
-    yuv_cropped_frame[0:size, 0:size] = 16
+    yuv_cropped_frame = np.empty((size + size // 2, size), np.uint8)
+    # A full crop overwrites all three planes. Only padding needs video black.
+    if (
+        y_channel_x_offset
+        or y_channel_y_offset
+        or y[2] - y[0] != size
+        or y[3] - y[1] != size
+    ):
+        yuv_cropped_frame[:size] = 16
+        yuv_cropped_frame[size:] = 128
 
     # copy the y channel
     yuv_cropped_frame[
