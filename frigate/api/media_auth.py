@@ -120,6 +120,13 @@ def resolve_media_uri(
         return MediaAuthResolution.UNKNOWN, None
 
     root = parts[0]
+    if parts[:2] == ["live", "jsmpeg"]:
+        # Check the current policy before the output worker handles the socket.
+        if len(parts) != 3:
+            return MediaAuthResolution.UNRESOLVED_MEDIA, None
+        if parts[2] == "birdseye":
+            return MediaAuthResolution.LISTING_MULTI_CAMERA, None
+        return MediaAuthResolution.CAMERA, parts[2]
     if root == "recordings":
         return _resolve_recording(parts)
     if root == "clips":
@@ -320,7 +327,9 @@ def deny_response_for_media_uri(
     if path is None:
         normalized = normalize_request_path(split_request_uri(original_url)[0])
         first = normalized.lstrip("/").split("/", 1)[0]
-        if first in ("clips", "recordings", "exports", "vod"):
+        if first in ("clips", "recordings", "exports", "vod") or normalized.startswith(
+            "/live/jsmpeg/"
+        ):
             return 403
         return None
 

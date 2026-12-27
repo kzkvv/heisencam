@@ -1247,7 +1247,8 @@ async def delete_camera(
                             isinstance(cameras_list, list)
                             and camera_name in cameras_list
                         ):
-                            cameras_list.remove(camera_name)
+                            while camera_name in cameras_list:
+                                cameras_list.remove(camera_name)
                             # Custom roles can't be empty; mark for removal
                             if not cameras_list and role_name not in (
                                 "admin",
@@ -1303,6 +1304,13 @@ async def delete_camera(
             # added under the same name doesn't inherit them
             if request.app.dispatcher is not None:
                 request.app.dispatcher.clear_runtime_state_for_camera(camera_name)
+
+            # A camera added later with the same ID must not inherit the
+            # deleted camera's grants in the video and notification workers.
+            if config.auth.roles != frigate_config.auth.roles:
+                request.app.config_publisher.publisher.publish(
+                    "config/auth", config.auth
+                )
 
             # Publish removal to stop ffmpeg processes and clean up runtime state
             request.app.config_publisher.publish_update(

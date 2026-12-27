@@ -98,6 +98,10 @@ class TestDeleteCameraRuntimeConfig(BaseTestHttp):
         self.minimal_config["auth"] = {
             "guest_live_enabled": True,
             "guest_live_cameras": ["front_door"],
+            "roles": {
+                "operator": ["front_door", "back_yard", "front_door"],
+                "front_only": ["front_door"],
+            },
         }
         config_path = self._write_config_file()
         mock_find_config.return_value = config_path
@@ -107,7 +111,7 @@ class TestDeleteCameraRuntimeConfig(BaseTestHttp):
         dispatcher.comms = []
 
         try:
-            app, _ = self._create_app_with_dispatcher(dispatcher)
+            app, publisher = self._create_app_with_dispatcher(dispatcher)
 
             with AuthTestClient(app) as client:
                 resp = client.delete("/cameras/front_door")
@@ -122,10 +126,17 @@ class TestDeleteCameraRuntimeConfig(BaseTestHttp):
                 self.assertIn("back_yard", dispatcher.config.cameras)
                 self.assertEqual(dispatcher.config.auth.guest_live_cameras, [])
                 self.assertEqual(app.state.guest_live_auth.guest_live_cameras, [])
+                self.assertEqual(
+                    dispatcher.config.auth.roles["operator"], ["back_yard"]
+                )
+                self.assertNotIn("front_only", dispatcher.config.auth.roles)
+                publisher.publisher.publish.assert_called_once_with(
+                    "config/auth", dispatcher.config.auth
+                )
                 with open(config_path) as f:
-                    self.assertEqual(
-                        ruamel.yaml.YAML().load(f)["auth"]["guest_live_cameras"], []
-                    )
+                    saved_auth = ruamel.yaml.YAML().load(f)["auth"]
+                self.assertEqual(saved_auth["guest_live_cameras"], [])
+                self.assertEqual(saved_auth["roles"], {"operator": ["back_yard"]})
 
                 # surviving cameras' overrides are re-layered onto the new object
                 dispatcher.reapply_runtime_state_to_config.assert_called_once_with()
