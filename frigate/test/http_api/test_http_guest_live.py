@@ -148,6 +148,39 @@ class TestGuestLive(BaseTestHttp):
 
 
 class TestGuestLiveConfig(unittest.TestCase):
+    def test_safe_mode_keeps_auth_but_never_activates_guest_cameras(self):
+        config = """
+        mqtt: {enabled: false}
+        auth:
+          enabled: true
+          cookie_name: custom_session
+          roles: {staff: [front]}
+          guest_live_enabled: true
+          guest_live_cameras: [front]
+        proxy: {default_role: none}
+        cameras:
+          front:
+            ffmpeg:
+              inputs: [{path: "rtsp://example.invalid/live", roles: [detect]}]
+            detect: {width: 640, height: 360}
+        """
+        self.assertTrue(
+            FrigateConfig.parse_yaml(config).auth.allows_guest_live("front")
+        )
+        broken = config + "invalid_setting: true\n"
+        with self.assertRaisesRegex(ValueError, "invalid_setting"):
+            FrigateConfig.parse_yaml(broken)
+
+        recovered = FrigateConfig.parse_yaml(broken, safe_load=True)
+        self.assertTrue(recovered.safe_mode)
+        self.assertEqual(recovered.cameras, {})
+        self.assertTrue(recovered.auth.enabled)
+        self.assertEqual(recovered.auth.cookie_name, "custom_session")
+        self.assertEqual(recovered.auth.roles["staff"], ["front"])
+        self.assertEqual(recovered.proxy.default_role, "none")
+        self.assertFalse(recovered.auth.guest_live_enabled)
+        self.assertEqual(recovered.auth.guest_live_cameras, [])
+
     def test_invalid_camera_id_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "non-existent cameras"):
             FrigateConfig(

@@ -1115,8 +1115,14 @@ class FrigateConfig(FrigateBaseModel):
         if safe_load:
             safe_config = {"safe_mode": True, "cameras": {}, "mqtt": {"enabled": False}}
 
-            # copy over auth and proxy config in case auth needs to be enforced
-            safe_config["auth"] = config.get("auth", {})
+            # Recovery has no cameras. Keep login and proxy policy intact, but
+            # never validate or activate guest grants against this empty set.
+            auth = config.get("auth", {})
+            if isinstance(auth, dict):
+                auth = auth.copy()
+                auth.pop("guest_live_enabled", None)
+                auth.pop("guest_live_cameras", None)
+            safe_config["auth"] = auth
             safe_config["proxy"] = config.get("proxy", {})
 
             # copy over database config for auth and so a new db is not created
