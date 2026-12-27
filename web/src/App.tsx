@@ -41,7 +41,7 @@ const Replay = lazy(() => import("@/pages/Replay"));
 function App() {
   return (
     <Providers>
-      <BrowserRouter basename={basePath}>
+      <BrowserRouter basename={basePath} useTransitions={false}>
         <Wrapper>
           <AppView />
         </Wrapper>
