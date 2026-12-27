@@ -399,6 +399,25 @@ class TestConfig(unittest.TestCase):
                 filters["min_confirmation_area"] = invalid
                 settings()
 
+    def test_fresh_area_ceiling_is_optional_and_validated(self):
+        rule = {"mode": "shadow"}
+        self.minimal["cameras"]["back"]["objects"] = {
+            "fresh_confirmation": {"person": rule}
+        }
+
+        def settings():
+            config = FrigateConfig.parse_object(self.minimal)
+            return config.cameras["back"].objects.fresh_confirmation["person"]
+
+        self.assertIsNone(settings().max_frame_area)
+        for limit in (0.01, 1):
+            rule["max_frame_area"] = limit
+            self.assertEqual(settings().max_frame_area, limit)
+        for limit in (0, -0.5, 1.01, float("nan")):
+            with self.subTest(limit=limit), self.assertRaises(ValidationError):
+                rule["max_frame_area"] = limit
+                settings()
+
     def test_strong_confirmation_is_opt_in_and_validated(self):
         motion = {"min_score": 0.6}
         self.minimal["cameras"]["back"]["objects"] = {

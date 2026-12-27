@@ -99,6 +99,10 @@ This rule uses detector observations already collected for the track. The comput
 
 For movement-backed confirmation, set `motion.min_score` under the label in `fresh_confirmation`. That floor applies to each qualifying detector observation and the current median track score. The rule also requires the observations to span `motion.min_span_seconds` and the bottom center of the box to move by at least the larger of `motion.min_displacement_px` and `motion.min_displacement_height_ratio` times the median box height. The net displacement must be at least `motion.min_path_efficiency` times the total distance traveled. Use `mode: shadow` to evaluate these settings before enabling them.
 
+#### Limit extra confirmations to small targets
+
+Large, weak boxes over glare or fog can appear to move when the light changes. Set `max_frame_area` under `fresh_confirmation` for the affected label to restrict the additional rule to small boxes. For example, `max_frame_area: 0.02` counts observations covering at most 2% of the detection frame. The setting also limits strong observations and shadow matches. Larger boxes remain in the tracker and can still qualify through the standard median rule. Omit the limit to accept all sizes.
+
 #### Subjects that pause or move slowly
 
 A subject can stop behind a car or another obstacle while the detector continues to see it. To allow confirmation without the displacement and path checks, set `motion.min_strong_hits`. This optional count is independent of `min_hits`, which still controls the movement rule. Only fresh observations at or above both the label's `threshold` and `motion.min_score` count toward `min_strong_hits`. They must fit in the same `window_seconds` and span at least `min_span_seconds`. The current observation must also reach `threshold`, and the median must reach `motion.min_score`. Omitting `min_strong_hits` leaves the movement rule unchanged.

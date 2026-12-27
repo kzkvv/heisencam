@@ -39,6 +39,7 @@ class ConfirmationSettings(NamedTuple):
     window_seconds: float
     threshold: float
     min_confirmation_area: int | float
+    max_frame_area: float | None
     motion: FreshConfirmationMotionConfig | None
 
 
@@ -166,6 +167,7 @@ class TrackedObject:
             confirmation.window_seconds,
             object_filter.threshold,
             object_filter.min_confirmation_area,
+            confirmation.max_frame_area,
             confirmation.motion,
         )
 
@@ -203,6 +205,11 @@ class TrackedObject:
             self._fresh_confirmation_shadow_match = False
         if settings is None:
             return False
+
+        if settings.max_frame_area is not None:
+            frame_area = math.prod(self.camera_config.frame_shape)
+            if obj_data["area"] / frame_area > settings.max_frame_area:
+                return False
 
         motion = settings.motion
         min_score = motion.min_score if motion else settings.threshold

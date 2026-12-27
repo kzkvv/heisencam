@@ -876,6 +876,10 @@
         "label": "Fresh confirmation window",
         "description": "Maximum time in seconds between the first and last qualifying detector observations."
       },
+      "max_frame_area": {
+        "label": "Maximum frame fraction for fresh observations",
+        "description": "Only count boxes up to this fraction of the detection frame toward fresh confirmation. Standard median confirmation still applies to larger boxes."
+      },
       "motion": {
         "label": "Movement validation",
         "description": "Confirm weak tracks with consistent movement and a separate score floor. Optionally accept repeated strong observations without displacement.",

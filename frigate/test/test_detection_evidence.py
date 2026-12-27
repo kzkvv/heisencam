@@ -287,6 +287,30 @@ class TestDetectionEvidence(unittest.TestCase):
             False,
         )
 
+    def test_fresh_area_ceiling_preserves_standard_confirmation(self):
+        obj = self._still_track(strong_hits=2)
+        rule = obj.camera_config.objects.fresh_confirmation["person"]
+        rule.max_frame_area = 0.01
+        # The box is 3,081 pixels in a 640 by 480 frame. It exceeds 1%.
+        for frame in (1, 1.5, 2, 2.5):
+            self._observe(obj, frame)
+        self.assertTrue(obj.false_positive)
+        self._observe(obj, 3)
+        self._observe(obj, 3.5)
+        self.assertGreater(obj.computed_score, 0.7)
+        self.assertFalse(obj.false_positive)
+
+    def test_changing_fresh_area_ceiling_resets_the_window(self):
+        camera = self.obj.camera_config
+        rule = FreshConfirmationConfig(mode="shadow", max_frame_area=0.2)
+        camera.objects.fresh_confirmation["person"] = rule
+        self._observe(self.obj, 1.25)
+        rule.max_frame_area = self.initial["area"] / (640 * 480)
+        self._observe(self.obj, 1.5)
+        self.assertFalse(self.obj.shadow_only_confirmation)
+        self._observe(self.obj, 1.75)
+        self.assertTrue(self.obj.shadow_only_confirmation)
+
     def test_strong_hits_can_confirm_a_slow_track_when_configured(self):
         for mode, hits in (("enabled", None), ("shadow", 4), ("enabled", 4)):
             with self.subTest(mode=mode, hits=hits):

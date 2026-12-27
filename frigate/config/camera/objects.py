@@ -58,6 +58,13 @@ class FreshConfirmationConfig(FrigateBaseModel):
         title="Fresh confirmation window",
         description="Maximum time in seconds between the first and last qualifying detector observations.",
     )
+    max_frame_area: float | None = Field(
+        default=None,
+        gt=0,
+        le=1,
+        title="Maximum frame fraction for fresh observations",
+        description="Only count boxes up to this fraction of the detection frame toward fresh confirmation. Standard median confirmation still applies to larger boxes.",
+    )
     motion: FreshConfirmationMotionConfig | None = Field(
         default=None,
         title="Movement validation",
