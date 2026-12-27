@@ -661,9 +661,7 @@ def resolve_role(
             },
         },
         401: {"description": "Authentication Failed"},
-        403: {
-            "description": "Access Denied (proxy user resolved to a default role of 'none')"
-        },
+        403: {"description": "Access denied by proxy role or stream policy"},
     },
 )
 def auth(request: Request):

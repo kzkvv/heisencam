@@ -56,7 +56,10 @@ class EventsCreateBody(BaseModel):
     ) = Field(
         default=None,
         title="Object path",
-        description="Points the object passed through, in chronological order. Each point is [[x, y], timestamp], with x and y normalized to the frame (0 to 1) and timestamp in Unix seconds.",
+        description=(
+            "Ordered points [[x, y], Unix time in seconds].\n"
+            "Frame coordinates x and y range from 0 to 1."
+        ),
     )
 
 
