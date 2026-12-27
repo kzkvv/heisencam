@@ -47,6 +47,7 @@ const hideAttributeFilters = ({
   );
   const hidden: string[] = [];
   for (const attr of attrs) {
+    hidden.push(`fresh_confirmation.${attr}`);
     if (!track.includes(attr)) {
       hidden.push(`filters.${attr}`);
     } else {
@@ -88,6 +89,12 @@ const objects: SectionConfigOverrides = {
       },
     ],
     fieldDocs: {
+      "fresh_confirmation.mode":
+        "/configuration/object_filters#fresh-track-confirmation",
+      "fresh_confirmation.max_frame_area":
+        "/configuration/object_filters#limit-extra-confirmations-to-small-targets",
+      "fresh_confirmation.motion.min_strong_hits":
+        "/configuration/object_filters#subjects-that-pause-or-move-slowly",
       "filters.min_area": "/configuration/object_filters#object-area",
       "filters.min_confirmation_area":
         "/configuration/object_filters#object-area",
@@ -98,10 +105,10 @@ const objects: SectionConfigOverrides = {
       "filters.max_ratio": "/configuration/object_filters/#object-proportions",
     },
     restartRequired: [],
-    fieldOrder: ["track", "alert", "detect", "filters"],
+    fieldOrder: ["track", "alert", "detect", "filters", "fresh_confirmation"],
     fieldGroups: {
       tracking: ["track", "alert", "detect"],
-      filtering: ["filters"],
+      filtering: ["filters", "fresh_confirmation"],
     },
     hiddenFields: [
       "enabled_in_config",
@@ -116,6 +123,12 @@ const objects: SectionConfigOverrides = {
     ],
     advancedFields: ["genai"],
     uiSchema: {
+      fresh_confirmation: {
+        "ui:options": { expandable: false },
+      },
+      "fresh_confirmation.*": {
+        "ui:options": { additionalPropertyKeyReadonly: true },
+      },
       filters: {
         "ui:options": {
           expandable: false,
@@ -199,10 +212,10 @@ const objects: SectionConfigOverrides = {
   },
   replay: {
     restartRequired: [],
-    fieldOrder: ["track", "filters"],
+    fieldOrder: ["track", "filters", "fresh_confirmation"],
     fieldGroups: {
       tracking: ["track"],
-      filtering: ["filters"],
+      filtering: ["filters", "fresh_confirmation"],
     },
     hiddenFields: [
       "enabled_in_config",

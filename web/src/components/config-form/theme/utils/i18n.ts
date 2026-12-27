@@ -72,6 +72,13 @@ export function buildTranslationPath(
     (segment): segment is string => typeof segment === "string",
   );
 
+  // Confirmation rules share their translations across tracked labels.
+  const ruleIndex = stringSegments.indexOf("fresh_confirmation");
+  if (ruleIndex !== -1 && stringSegments.length > ruleIndex + 2) {
+    stringSegments.splice(ruleIndex + 1, 1);
+    return stringSegments.join(".");
+  }
+
   // Handle filters section - skip the dynamic filter object name. Route
   // to `filters_attribute.<field>` when the dynamic key is an attribute
   // label (face, license_plate, courier logos) so attribute filter fields
@@ -186,8 +193,7 @@ export function resolveConfigTranslation(
 }
 
 /**
- * Extract the filter object label from a path containing "filters" segment.
- * Returns the segment immediately after "filters".
+ * Extract the label whose filter or confirmation rule is being edited.
  *
  * @param pathSegments Array of path segments
  * @returns The filter object label or undefined if not found
@@ -199,7 +205,9 @@ export function resolveConfigTranslation(
 export function getFilterObjectLabel(
   pathSegments: Array<string | number>,
 ): string | undefined {
-  const filtersIndex = pathSegments.indexOf("filters");
+  const filtersIndex = pathSegments.findIndex(
+    (part) => part === "filters" || part === "fresh_confirmation",
+  );
   if (filtersIndex === -1 || pathSegments.length <= filtersIndex + 1) {
     return undefined;
   }
