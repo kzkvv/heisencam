@@ -37,9 +37,10 @@ jobs:
 
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          if [[ "$(cat VERSION)" != "$version" ]]; then
-            printf '%s\n' "$version" > VERSION
-            git add -- VERSION
+          printf '%s\n' "$version" > VERSION
+          python3 tools/pin_demo_image.py
+          if ! git diff --quiet -- VERSION examples/demo/compose.yml; then
+            git add -- VERSION examples/demo/compose.yml
             git commit -m "Release HeisenCam $version"
           fi
           git tag -a "$tag" -m "HeisenCam $version"
@@ -77,14 +78,18 @@ jobs:
           fi
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
 
+          source=HEAD
           if ! git merge-base --is-ancestor HEAD origin/dev; then
-            if ! git merge-base --is-ancestor HEAD^ origin/dev ||
-               [[ "$(git diff --name-only HEAD^ HEAD)" != VERSION ]] ||
-               [[ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 2 ]]; then
-              echo "The tag must point to a dev commit or a VERSION-only child of one"
+            if [[ "$(git rev-list --parents -n 1 HEAD | wc -w)" -ne 2 ]] ||
+               ! git merge-base --is-ancestor HEAD^ origin/dev ||
+               ! git diff --quiet HEAD^ HEAD -- . ':(exclude)VERSION' ':(exclude)examples/demo/compose.yml' ||
+               [[ -n "$(git diff --summary HEAD^ HEAD)" ]]; then
+              echo "Only VERSION and its matching demo image may change after dev"
               exit 1
             fi
+            source=HEAD^
           fi
+          git show "$source:examples/demo/compose.yml" | python3 tools/pin_demo_image.py --check
 
           ready=false
           lookup_error="$RUNNER_TEMP/release-lookup-error"

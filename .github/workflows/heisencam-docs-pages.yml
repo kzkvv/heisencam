@@ -8,7 +8,11 @@ on:
       - "web/**"
       - "site/demo/**"
       - "site/style.css"
-      - "examples/demo/media/**"
+      - "examples/demo/**"
+      - "VERSION"
+      - "tools/pin_demo_image.py"
+      - "tools/test_release_example.py"
+      - ".github/workflows/calver.yml"
       - "tools/build_public_site.py"
       - "tools/check_pages_links.py"
       - "tools/serve_docs_pages.py"
@@ -21,7 +25,11 @@ on:
       - "web/**"
       - "site/demo/**"
       - "site/style.css"
-      - "examples/demo/media/**"
+      - "examples/demo/**"
+      - "VERSION"
+      - "tools/pin_demo_image.py"
+      - "tools/test_release_example.py"
+      - ".github/workflows/calver.yml"
       - "tools/build_public_site.py"
       - "tools/check_pages_links.py"
       - "tools/serve_docs_pages.py"
@@ -56,6 +64,8 @@ jobs:
             web/package-lock.json
       - run: npm ci
         working-directory: docs
+      - name: Check release image selection
+        run: python3 -m unittest discover -s tools -p test_release_example.py -v
       - name: Build and check documentation links
         run: npm run build
         working-directory: docs

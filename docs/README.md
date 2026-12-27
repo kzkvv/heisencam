@@ -20,9 +20,9 @@ Run `npm run start` from `docs/` to open the release and the working copy at `/n
 
 ## Publish a CalVer release
 
-Run **CalVer release** on `dev` in GitHub Actions to publish the next stable version. The workflow uses the UTC year and month, increments that month's highest stable tag, and starts at `1` in a new month. It pushes the annotated `v<version>` tag and `release/<version>` branch together on the same release commit. When `VERSION` needs to change, that commit updates only `VERSION` on top of the selected `dev` revision.
+Run **CalVer release** on `dev` in GitHub Actions to publish the next stable version. The workflow uses the UTC year and month, increments that month's highest stable tag, and starts at `1` in a new month. It pushes the annotated `v<version>` tag and `release/<version>` branch together on the same release commit. The release commit sets `VERSION` and pins the default image in `examples/demo/compose.yml`. Validation compares the example with the same file on the selected `dev` revision, allowing only the image tag to change.
 
-To choose the version yourself, set `VERSION` in the release commit and push its matching annotated tag. The same workflow verifies the tag, builds and tests the images, creates the GitHub Release, and publishes to GHCR. A tag with an `aN`, `bN`, or `rcN` suffix produces a prerelease. The stable update check uses the readiness asset uploaded after the images are available.
+To choose the version yourself, set `VERSION`, run `python3 tools/pin_demo_image.py` at the repository root, and commit both files before pushing the matching annotated tag. The same workflow verifies the tag, builds and tests the images, creates the GitHub Release, and publishes to GHCR. A tag with an `aN`, `bN`, or `rcN` suffix produces a prerelease. The stable update check uses the readiness asset uploaded after the images are available.
 
 ## Release a documentation version
 
