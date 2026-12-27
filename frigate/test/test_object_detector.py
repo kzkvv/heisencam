@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 import numpy as np
-from pydantic import parse_obj_as
+from pydantic import TypeAdapter, parse_obj_as
 
 import frigate.detectors as detectors
 import frigate.object_detection.base
@@ -136,3 +136,67 @@ class TestLocalObjectDetector(unittest.TestCase):
             == np.zeros((1, 32, 32, 3)).shape
         )
         assert test_result == TEST_DETECT_RESULT
+
+
+@unittest.skipUnless("openvino" in detectors.api_types, "OpenVINO is unavailable")
+class TestOpenVinoSSD(unittest.TestCase):
+    @patch("frigate.detectors.plugins.openvino.OpenVINOModelRunner")
+    def setUp(self, runner: Mock) -> None:
+        self.runner = runner.return_value
+        self.runner.compiled_model.inputs = [Mock()]
+        self.runner.compiled_model.outputs = [Mock()]
+        self.runner.compiled_model.outputs[0].get_shape.return_value = (1, 1, 100, 7)
+        self.runner.get_input_names.return_value = ["image"]
+        config = TypeAdapter(DetectorConfig).validate_python(
+            {"type": "openvino", "device": "CPU", "model": {"model_type": "ssd"}}
+        )
+        self.detector = frigate.object_detection.base.LocalObjectDetector(config)
+        self.detector.labels = {0: "background", 1: "bird", 2: "dog", 3: "cat"}
+        self.image = np.zeros((1, 320, 320, 3), dtype=np.uint8)
+
+    def test_low_scoring_class_cannot_hide_a_later_detection(self) -> None:
+        # SSD groups proposals by class. A weak bird can precede a strong dog.
+        rows = np.array(
+            [
+                [0, 1, 0.32, 0.1, 0.2, 0.6, 0.9],
+                [0, 2, 0.71, 0.15, 0.25, 0.75, 0.95],
+                [0, 3, 0.85, 0.2, 0.1, 0.9, 0.7],
+                [-1, 0, 0, 0, 0, 0, 0],
+                [0, 1, 0.99, 0.1, 0.2, 0.6, 0.9],
+            ],
+            dtype=np.float32,
+        )
+        self.runner.run.return_value = [rows[None, None]]
+        detections = self.detector.detect(self.image)
+        self.assertEqual([d[0] for d in detections], ["cat", "dog"])
+        np.testing.assert_allclose(detections[1][2], [0.25, 0.15, 0.95, 0.75])
+        raw = self.detector.detect_raw(self.image)
+        self.assertEqual(raw.shape, (20, 6))
+        self.assertEqual(raw.dtype, np.float32)
+        np.testing.assert_allclose(raw[:3, 1], [0.85, 0.71, 0.32])
+        self.assertFalse(raw[3:].any())
+
+    def test_empty_or_invalid_ssd_rows_leave_the_buffer_empty(self) -> None:
+        rows = np.array(
+            [
+                [0, 1, np.nan, 0.1, 0.2, 0.6, 0.9],
+                [0, 2, 0.8, 0.1, np.inf, 0.6, 0.9],
+                [0, -1, 0.9, 0.1, 0.2, 0.6, 0.9],
+                [-1, 0, 0, 0, 0, 0, 0],
+            ],
+            dtype=np.float32,
+        )
+        for detections in (rows, rows[-1:], rows[:0]):
+            with self.subTest(length=len(detections)):
+                self.runner.run.return_value = [detections[None, None]]
+                self.assertFalse(self.detector.detect_raw(self.image).any())
+
+    def test_top_results_are_selected_before_truncation(self) -> None:
+        rows = np.zeros((1, 1, 22, 7), dtype=np.float32)
+        rows[0, 0, :, 1] = 1
+        rows[0, 0, :, 2] = 0.45
+        rows[0, 0, 20:, 1:3] = [[2, 0.9], [3, 0.9]]
+        self.runner.run.return_value = [rows]
+
+        detections = self.detector.detect(self.image, threshold=0.4)
+        self.assertEqual([d[0] for d in detections], ["dog", "cat"] + ["bird"] * 18)

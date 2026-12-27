@@ -176,19 +176,21 @@ class OvDetector(DetectionApi):
         if self.ov_model_type == ModelTypeEnum.rfdetr:
             return post_process_rfdetr(outputs)
         elif self.ov_model_type == ModelTypeEnum.ssd:
-            results = outputs[0][0][0]
-
-            for i, (_, class_id, score, xmin, ymin, xmax, ymax) in enumerate(results):
-                if i == 20:
-                    break
-                detections[i] = [
-                    class_id,
-                    float(score),
-                    ymin,
-                    xmin,
-                    ymax,
-                    xmax,
-                ]
+            # SSD can group boxes by class. Both detector consumers stop at
+            # the first low score, so rank all valid rows before limiting them.
+            results = outputs[0][0, 0]
+            end = np.flatnonzero(results[:, 0] < 0)
+            if end.size:
+                results = results[: end[0]]
+            valid = results[
+                (results[:, 0] == 0)
+                & (results[:, 1] >= 0)
+                & (results[:, 2] > 0)
+                & np.isfinite(results).all(axis=1)
+            ]
+            order = np.argsort(-valid[:, 2], kind="stable")[: len(detections)]
+            # Convert SSD's x/y corners to the shared y/x layout.
+            detections[: len(order)] = valid[order][:, [1, 2, 4, 3, 6, 5]]
             return detections
         elif self.ov_model_type == ModelTypeEnum.yolonas:
             predictions = outputs[0]
