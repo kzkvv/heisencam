@@ -9,6 +9,67 @@
 import { test, expect } from "../fixtures/frigate-test";
 import { viewerProfile } from "../fixtures/mock-data/profile";
 
+test.describe("Guest live view @high @mobile", () => {
+  test("opens only guest streams and keeps the sign-in link", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    const sockets: string[] = [];
+    const privateRequests: string[] = [];
+    await page.route("**/api/auth/first_time_login", (route) =>
+      route.fulfill({ json: { admin_first_time_login: false } }),
+    );
+    await page.route("**/api/guest/cameras", (route) =>
+      route.fulfill({
+        json: [
+          { name: "entry", width: 640, height: 360 },
+          { name: "garden", width: 640, height: 360 },
+        ],
+      }),
+    );
+    await page.routeWebSocket(/\/(live\/.*|ws)$/, (socket) => {
+      sockets.push(new URL(socket.url()).pathname);
+    });
+    await page.goto("/login.html");
+    const guestLink = page.getByRole("link", { name: "Continue as guest" });
+    await expect(guestLink).toBeVisible();
+    page.on("request", (request) => {
+      const path = new URL(request.url()).pathname;
+      if (path.startsWith("/api/") && path !== "/api/guest/cameras") {
+        privateRequests.push(path);
+      }
+    });
+    await guestLink.click();
+    const selector = page.getByRole("combobox", { name: "Camera" });
+    await expect(selector).toHaveValue("entry");
+    await expect.poll(() => sockets).toEqual(["/live/guest/jsmpeg/entry"]);
+    await selector.selectOption("garden");
+    await expect
+      .poll(() => sockets)
+      .toEqual(["/live/guest/jsmpeg/entry", "/live/guest/jsmpeg/garden"]);
+
+    const login = page.getByRole("link", { name: "Sign in" });
+    await expect(login).toHaveAttribute("href", /\/login$/);
+    await expect(login.locator("svg")).toBeVisible();
+    expect(privateRequests).toEqual([]);
+  });
+
+  test("an empty camera list opens no video", async ({ frigateApp }) => {
+    const { page } = frigateApp;
+    const sockets: string[] = [];
+    await page.route("**/api/guest/cameras", (route) =>
+      route.fulfill({ json: [] }),
+    );
+    await page.routeWebSocket("**/live/**", (socket) => {
+      sockets.push(socket.url());
+    });
+    await page.goto("/guest/");
+    await expect(page.getByText("No live cameras are shared.")).toBeVisible();
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    expect(sockets).toEqual([]);
+  });
+});
+
 test.describe("Auth — admin access @high", () => {
   test("admin /system renders general tab", async ({ frigateApp }) => {
     await frigateApp.goto("/system");
