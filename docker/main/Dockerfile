@@ -359,6 +359,7 @@ RUN npm run build \
 FROM scratch AS rootfs
 
 WORKDIR /opt/frigate/
+COPY LICENSE ./
 COPY frigate frigate/
 COPY migrations migrations/
 COPY tools/quality_replay.py tools/

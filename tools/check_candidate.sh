@@ -4,6 +4,7 @@ set -euo pipefail
 image="${1:?Pass the image under test}"
 revision="${2:?Pass its source revision}"
 test "$(docker image inspect "$image" --format '{{ index .Config.Labels "org.opencontainers.image.revision" }}')" = "$revision"
+docker run --rm --network none --entrypoint cat "$image" /opt/frigate/LICENSE | cmp - LICENSE
 docker run --rm --network none --entrypoint python3 \
   -e EXPECTED_VERSION="$(cat VERSION)-${revision:0:7}" "$image" \
   -c 'import os; from frigate.version import VERSION; assert VERSION == os.environ["EXPECTED_VERSION"], VERSION'
