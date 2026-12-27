@@ -74,10 +74,7 @@ def is_better_thumbnail(
     new_obj: dict[str, Any],
     frame_shape: tuple[int, int],
 ) -> bool:
-    # larger is better
-    # cutoff images are less ideal, but they should also be smaller?
-    # better scores are obviously better too
-
+    """Prefer more confident frames and use size to break close ties."""
     for attr_label in label_attributes:
         if has_better_attr(current_thumb, new_obj, attr_label):
             return True
@@ -92,15 +89,15 @@ def is_better_thumbnail(
     ):
         return False
 
-    # if the score is better by more than 5%
-    if new_obj["score"] > current_thumb["score"] + 0.05:
+    # A growing box can include an obstruction as the subject leaves view.
+    score_margin = 0.05
+    if new_obj["score"] > current_thumb["score"] + score_margin:
         return True
 
-    # if the area is 10% larger
-    if new_obj["area"] > current_thumb["area"] * 1.1:
-        return True
-
-    return False
+    return (
+        new_obj["score"] + score_margin >= current_thumb["score"]
+        and new_obj["area"] > current_thumb["area"] * 1.1
+    )
 
 
 def draw_timestamp(
@@ -690,10 +687,16 @@ def yuv_crop_and_resize(frame, region, height=None):
     # make sure the size is a multiple of 4
     # TODO: this should be based on the size after resize now
     size = (region[3] - region[1]) // 4 * 4
-    yuv_cropped_frame = np.zeros((size + size // 2, size), np.uint8)
-    # fill in black
-    yuv_cropped_frame[:] = 128
-    yuv_cropped_frame[0:size, 0:size] = 16
+    yuv_cropped_frame = np.empty((size + size // 2, size), np.uint8)
+    # A full crop overwrites all three planes. Only padding needs video black.
+    if (
+        y_channel_x_offset
+        or y_channel_y_offset
+        or y[2] - y[0] != size
+        or y[3] - y[1] != size
+    ):
+        yuv_cropped_frame[:size] = 16
+        yuv_cropped_frame[size:] = 128
 
     # copy the y channel
     yuv_cropped_frame[

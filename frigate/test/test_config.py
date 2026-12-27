@@ -9,6 +9,7 @@ from frigate.config import BirdseyeModeEnum, FrigateConfig
 from frigate.detectors import DetectorTypeEnum
 from frigate.util.builtin import deep_merge
 from frigate.util.config import resolve_ffmpeg_path
+from frigate.util.object import is_object_filtered
 
 
 class TestConfig(unittest.TestCase):
@@ -338,6 +339,132 @@ class TestConfig(unittest.TestCase):
         frigate_config = FrigateConfig(**config)
         assert "dog" in frigate_config.cameras["back"].objects.filters
         assert frigate_config.cameras["back"].objects.filters["dog"].threshold == 0.7
+
+    def test_fresh_confirmation_is_scoped_to_the_camera_and_label(self):
+        entry_objects = {
+            "fresh_confirmation": {
+                "dog": {"mode": "shadow", "min_hits": 3, "window_seconds": 1.5}
+            }
+        }
+        config = FrigateConfig.parse_object(
+            {
+                "mqtt": {"enabled": False},
+                "objects": {"track": ["person", "dog"]},
+                "cameras": {
+                    name: {
+                        "ffmpeg": {
+                            "inputs": [{"path": "/dev/null", "roles": ["detect"]}]
+                        },
+                        "detect": {"height": 480, "width": 640},
+                        "objects": objects,
+                    }
+                    for name, objects in (("entry", entry_objects), ("yard", {}))
+                },
+            }
+        )
+
+        entry = config.cameras["entry"].objects.fresh_confirmation
+        self.assertEqual(list(entry), ["dog"])
+        self.assertEqual(entry["dog"].mode, "shadow")
+        self.assertEqual(entry["dog"].min_hits, 3)
+        self.assertEqual(entry["dog"].window_seconds, 1.5)
+        self.assertEqual(config.cameras["yard"].objects.fresh_confirmation, {})
+
+    def test_confirmation_area_is_independent_of_tracking_area(self):
+        filters = {"min_area": 25}
+        self.minimal["cameras"]["back"]["objects"] = {"filters": {"person": filters}}
+
+        def settings():
+            camera = FrigateConfig.parse_object(self.minimal).cameras["back"]
+            return camera.objects.filters["person"]
+
+        self.assertEqual(settings().min_confirmation_area, 0)
+        for area, pixels in ((200, 200), (0.01, 20736)):
+            with self.subTest(area=area):
+                filters["min_confirmation_area"] = area
+                person = settings()
+                self.assertEqual(person.min_area, 25)
+                self.assertEqual(person.min_confirmation_area, pixels)
+                for box_area, rejected in ((24, True), (25, False)):
+                    self.assertEqual(
+                        is_object_filtered(
+                            ("person", 0.8, (1, 1, 6, 6), box_area, 1.0),
+                            ["person"],
+                            {"person": person},
+                        ),
+                        rejected,
+                    )
+        for invalid in (-1, 1.5, float("inf")):
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                filters["min_confirmation_area"] = invalid
+                settings()
+
+    def test_max_confirmation_area_uses_the_camera_frame(self):
+        bounds = {"min_confirmation_area": 200}
+        self.minimal["cameras"]["back"]["objects"] = {"filters": {"person": bounds}}
+
+        def settings():
+            camera = FrigateConfig.parse_object(self.minimal).cameras["back"]
+            return camera.objects.filters["person"]
+
+        self.assertEqual(settings().max_confirmation_area, 0)
+        for area, pixels in ((0, 0), (200, 200), (0.25, 518400)):
+            with self.subTest(area=area):
+                bounds["max_confirmation_area"] = area
+                person = settings()
+                self.assertEqual(person.max_confirmation_area, pixels)
+                self.assertFalse(
+                    is_object_filtered(
+                        ("person", 0.8, (0, 0, 800, 800), 640000, 1.0),
+                        ["person"],
+                        {"person": person},
+                        1920 * 1080,
+                    )
+                )
+        for invalid in (-1, 1.5, float("inf"), 199, 0.00001):
+            with self.subTest(area=invalid), self.assertRaises(ValidationError):
+                bounds["max_confirmation_area"] = invalid
+                settings()
+
+        bounds.update(min_area=600, max_confirmation_area=500)
+        with self.assertRaisesRegex(ValidationError, "max_confirmation_area"):
+            settings()
+
+    def test_fresh_area_ceiling_is_optional_and_validated(self):
+        rule = {"mode": "shadow"}
+        self.minimal["cameras"]["back"]["objects"] = {
+            "fresh_confirmation": {"person": rule}
+        }
+
+        def settings():
+            config = FrigateConfig.parse_object(self.minimal)
+            return config.cameras["back"].objects.fresh_confirmation["person"]
+
+        self.assertIsNone(settings().max_frame_area)
+        for limit in (0.01, 1):
+            rule["max_frame_area"] = limit
+            self.assertEqual(settings().max_frame_area, limit)
+        for limit in (0, -0.5, 1.01, float("nan")):
+            with self.subTest(limit=limit), self.assertRaises(ValidationError):
+                rule["max_frame_area"] = limit
+                settings()
+
+    def test_strong_confirmation_is_opt_in_and_validated(self):
+        motion = {"min_score": 0.6}
+        self.minimal["cameras"]["back"]["objects"] = {
+            "fresh_confirmation": {"person": {"mode": "shadow", "motion": motion}}
+        }
+
+        def settings():
+            config = FrigateConfig.parse_object(self.minimal)
+            return config.cameras["back"].objects.fresh_confirmation["person"].motion
+
+        self.assertIsNone(settings().min_strong_hits)
+        motion["min_strong_hits"] = 4
+        self.assertEqual(settings().min_strong_hits, 4)
+        motion["min_strong_hits"] = 1
+        with self.assertRaises(ValidationError):
+            settings()
 
     def test_override_object_filters(self):
         config = {

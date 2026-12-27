@@ -3,9 +3,10 @@
 import logging
 import math
 import os
-from collections import defaultdict
+from collections import defaultdict, deque
+from itertools import pairwise
 from statistics import median
-from typing import Any, cast
+from typing import Any, NamedTuple, cast
 
 import cv2
 import numpy as np
@@ -15,6 +16,7 @@ from frigate.config import (
     FilterConfig,
     UIConfig,
 )
+from frigate.config.camera.objects import FreshConfirmationMotionConfig
 from frigate.const import CLIPS_DIR, REPLAY_CAMERA_PREFIX, THUMB_DIR
 from frigate.detectors.detector_config import ModelConfig
 from frigate.review.types import SeverityEnum
@@ -29,6 +31,23 @@ from frigate.util.object import box_inside
 from frigate.util.velocity import calculate_real_world_speed
 
 logger = logging.getLogger(__name__)
+
+
+class ConfirmationSettings(NamedTuple):
+    mode: str
+    min_hits: int
+    window_seconds: float
+    threshold: float
+    min_confirmation_area: int | float
+    max_confirmation_area: int | float
+    max_frame_area: float | None
+    motion: FreshConfirmationMotionConfig | None
+
+
+class ConfirmationFrame(NamedTuple):
+    time: float
+    score: float
+    box: tuple[int, int, int, int] | None
 
 
 # In most cases objects that loiter in a loitering zone should alert,
@@ -47,6 +66,8 @@ class TrackedObject:
         ui_config: UIConfig,
         frame_cache: dict[float, dict[str, Any]],
         obj_data: dict[str, Any],
+        *,
+        initial_frame_time: float | None = None,
     ) -> None:
         # set the score history then remove as it is not part of object state
         self.score_history: list[float] = obj_data["score_history"]
@@ -70,9 +91,16 @@ class TrackedObject:
         self.new_zone_entered: bool = False
         self.attributes: dict[str, float] = defaultdict(float)
         self.false_positive = True
+        self._fresh_confirmation_settings: ConfirmationSettings | None = None
+        self._fresh_confirmation_frames: deque[ConfirmationFrame] | None = None
+        self._fresh_confirmation_shadow_match = False
+        self.top_score = self.computed_score = 0.0
+        if initial_frame_time is not None and self.meets_confirmation_area(
+            initial_frame_time, obj_data
+        ):
+            self._record_fresh_confirmation(initial_frame_time, obj_data)
         self.has_clip = False
         self.has_snapshot = False
-        self.top_score = self.computed_score = 0.0
         self.thumbnail_data: dict[str, Any] | None = None
         self.last_updated: float = 0
         self.last_published: float = 0
@@ -116,13 +144,143 @@ class TrackedObject:
 
         return None
 
-    def _is_false_positive(self) -> bool:
-        # once a true positive, always a true positive
-        if not self.false_positive:
+    def meets_confirmation_area(
+        self, frame_time: float, obj_data: dict[str, Any]
+    ) -> bool:
+        """Keep tracking until a fresh box is within the confirmation bounds."""
+        settings = self.camera_config.objects.filters.get(obj_data["label"])
+        return settings is None or _meets_confirmation_area(
+            settings, obj_data, current=obj_data["frame_time"] == frame_time
+        )
+
+    def _get_fresh_confirmation_settings(self) -> ConfirmationSettings | None:
+        objects = self.camera_config.objects
+        label = self.obj_data["label"]
+        confirmation = objects.fresh_confirmation.get(label)
+        if confirmation is None or confirmation.mode == "off":
+            return None
+        object_filter = objects.filters.get(label)
+        if object_filter is None:
+            return None
+        return ConfirmationSettings(
+            confirmation.mode,
+            confirmation.min_hits,
+            confirmation.window_seconds,
+            object_filter.threshold,
+            object_filter.min_confirmation_area,
+            object_filter.max_confirmation_area,
+            confirmation.max_frame_area,
+            confirmation.motion,
+        )
+
+    @property
+    def shadow_only_confirmation(self) -> bool:
+        """Whether the shadow rule matched an otherwise unconfirmed track."""
+        return (
+            self.false_positive
+            and self._fresh_confirmation_shadow_match
+            and self._fresh_confirmation_settings
+            == self._get_fresh_confirmation_settings()
+        )
+
+    def _record_fresh_confirmation(
+        self, frame_time: float, obj_data: dict[str, Any]
+    ) -> bool:
+        if obj_data["frame_time"] != frame_time or not obj_data.get(
+            "detector_evidence", True
+        ):
             return False
 
-        threshold = self.camera_config.objects.filters[self.obj_data["label"]].threshold
-        return self.computed_score < threshold
+        settings = self._get_fresh_confirmation_settings()
+        if settings != self._fresh_confirmation_settings:
+            # Keep a snapshot so an in-place settings edit starts a new window.
+            self._fresh_confirmation_settings = (
+                settings._replace(motion=settings.motion.model_copy())
+                if settings and settings.motion
+                else settings
+            )
+            self._fresh_confirmation_frames = (
+                deque(maxlen=settings.min_hits if settings.motion is None else None)
+                if settings
+                else None
+            )
+            self._fresh_confirmation_shadow_match = False
+        if settings is None:
+            return False
+
+        if settings.max_frame_area is not None:
+            frame_area = math.prod(self.camera_config.frame_shape)
+            if obj_data["area"] / frame_area > settings.max_frame_area:
+                return False
+
+        motion = settings.motion
+        min_score = motion.min_score if motion else settings.threshold
+        frames = self._fresh_confirmation_frames
+        score = obj_data["score"]
+        if (
+            frames is None
+            or not math.isfinite(score)
+            or score < min_score
+            or (frames and frame_time <= frames[-1].time)
+        ):
+            return False
+
+        frames.append(
+            ConfirmationFrame(frame_time, score, obj_data["box"] if motion else None)
+        )
+        while frame_time - frames[0].time > settings.window_seconds:
+            frames.popleft()
+
+        matched = len(frames) >= settings.min_hits
+        if motion is not None:
+            if self.computed_score < min_score:
+                return False
+            matched = (matched and self._has_confirming_motion(frames, motion)) or (
+                self._has_strong_observations(frames, settings.threshold, motion)
+            )
+        if not matched:
+            return False
+        if settings.mode == "shadow":
+            self._fresh_confirmation_shadow_match = True
+            return False
+        return True
+
+    @staticmethod
+    def _has_strong_observations(
+        frames: deque[ConfirmationFrame],
+        threshold: float,
+        motion: FreshConfirmationMotionConfig,
+    ) -> bool:
+        required = motion.min_strong_hits
+        if required is None or len(frames) < required or frames[-1].score < threshold:
+            return False
+
+        # Weak hits can support movement but cannot extend the strong evidence span.
+        strong = [frame.time for frame in frames if frame.score >= threshold]
+        return (
+            len(strong) >= required
+            and strong[-1] - strong[0] >= motion.min_span_seconds
+        )
+
+    @staticmethod
+    def _has_confirming_motion(
+        frames: deque[ConfirmationFrame], motion: FreshConfirmationMotionConfig
+    ) -> bool:
+        if frames[-1].time - frames[0].time < motion.min_span_seconds:
+            return False
+        boxes = [frame.box for frame in frames if frame.box is not None]
+        positions = [((left + right) / 2, bottom) for left, _, right, bottom in boxes]
+        displacement = math.dist(positions[0], positions[-1])
+        required = max(
+            motion.min_displacement_px,
+            motion.min_displacement_height_ratio
+            * median(bottom - top for _, top, _, bottom in boxes),
+        )
+        path_length = sum(math.dist(start, end) for start, end in pairwise(positions))
+        return (
+            displacement >= required
+            and displacement >= motion.min_path_efficiency * path_length
+        )
 
     def compute_score(self) -> float:
         """get median of scores for object."""
@@ -156,7 +314,20 @@ class TrackedObject:
         self.computed_score = self.compute_score()
         if self.computed_score > self.top_score:
             self.top_score = self.computed_score
-        self.false_positive = self._is_false_positive()
+        # Later changes in area do not undo confirmation.
+        if self.false_positive and self.meets_confirmation_area(
+            current_frame_time, obj_data
+        ):
+            threshold = self.camera_config.objects.filters[obj_data["label"]].threshold
+            if self.computed_score >= threshold:
+                self.false_positive = False
+            elif record_score and self._record_fresh_confirmation(
+                current_frame_time, obj_data
+            ):
+                self.false_positive = False
+                significant_change = True
+        if not self.false_positive and self._fresh_confirmation_frames is not None:
+            self._fresh_confirmation_frames = None
         self.active = self.is_active()
 
         if not self.false_positive and has_valid_frame:
@@ -212,7 +383,9 @@ class TrackedObject:
             # check if the object is in the zone
             if cv2.pointPolygonTest(contour, bottom_center, False) >= 0:
                 # if the object passed the filters once, dont apply again
-                if name in self.current_zones or not zone_filtered(self, zone.filters):
+                if name in self.current_zones or not zone_filtered(
+                    obj_data, self.computed_score, zone.filters
+                ):
                     # Calculate speed first if this is a speed zone
                     if (
                         zone.distances
@@ -555,35 +728,38 @@ class TrackedObject:
             )
 
 
-def zone_filtered(obj: TrackedObject, object_config: dict[str, FilterConfig]) -> bool:
-    object_name = obj.obj_data["label"]
+def _meets_confirmation_area(
+    settings: FilterConfig, obj_data: dict[str, Any], *, current: bool
+) -> bool:
+    if not settings.min_confirmation_area and not settings.max_confirmation_area:
+        return True
+    return bool(
+        current
+        and obj_data.get("detector_evidence", True)
+        and obj_data["area"] >= settings.min_confirmation_area
+        and (
+            not settings.max_confirmation_area
+            or obj_data["area"] <= settings.max_confirmation_area
+        )
+    )
 
-    if object_name in object_config:
-        obj_settings = object_config[object_name]
 
-        # if the min area is larger than the
-        # detected object, don't add it to detected objects
-        if obj_settings.min_area > obj.obj_data["area"]:
-            return True
+def zone_filtered(
+    obj_data: dict[str, Any],
+    computed_score: float,
+    object_config: dict[str, FilterConfig],
+) -> bool:
+    """Check the same box used to locate the object in the current frame."""
+    settings = object_config.get(obj_data["label"])
+    if settings is None:
+        return False
 
-        # if the detected object is larger than the
-        # max area, don't add it to detected objects
-        if obj_settings.max_area < obj.obj_data["area"]:
-            return True
-
-        # if the score is lower than the threshold, skip
-        if obj_settings.threshold > obj.computed_score:
-            return True
-
-        # if the object is not proportionally wide enough
-        if obj_settings.min_ratio > obj.obj_data["ratio"]:
-            return True
-
-        # if the object is proportionally too wide
-        if obj_settings.max_ratio < obj.obj_data["ratio"]:
-            return True
-
-    return False
+    return (
+        not _meets_confirmation_area(settings, obj_data, current=True)
+        or not settings.min_area <= obj_data["area"] <= settings.max_area
+        or not settings.min_ratio <= obj_data["ratio"] <= settings.max_ratio
+        or computed_score < settings.threshold
+    )
 
 
 class TrackedObjectAttribute:

@@ -8,14 +8,17 @@ import type { SectionConfigOverrides } from "./types";
 //
 // - Untracked attributes: hide the whole `filters.<attr>` collapsible.
 // - Tracked attributes: strip the FilterConfig fields we don't expose
-//   (`threshold`, `min_ratio`, `max_ratio`) from the form data so RJSF
-//   doesn't surface them as ad-hoc additionalProperties entries under the
+//   from the form data so RJSF doesn't surface them as ad-hoc
+//   additionalProperties entries under the
 //   restricted AttributeFilter schema (see modifySchemaForSection objects
 //   branch). The data is sanitized out symmetrically from the baseline
 //   too, so power-user YAML values for those fields are preserved on save
 //   (buildOverrides only emits diffs of fields the form has seen).
 const ATTRIBUTE_FILTER_HIDDEN_SUBFIELDS = [
   "threshold",
+  "min_confirmation_area",
+  "max_confirmation_area",
+  "wide_box_filter",
   "min_ratio",
   "max_ratio",
 ];
@@ -45,6 +48,7 @@ const hideAttributeFilters = ({
   );
   const hidden: string[] = [];
   for (const attr of attrs) {
+    hidden.push(`fresh_confirmation.${attr}`);
     if (!track.includes(attr)) {
       hidden.push(`filters.${attr}`);
     } else {
@@ -86,7 +90,17 @@ const objects: SectionConfigOverrides = {
       },
     ],
     fieldDocs: {
+      "fresh_confirmation.mode":
+        "/configuration/object_filters#fresh-track-confirmation",
+      "fresh_confirmation.max_frame_area":
+        "/configuration/object_filters#limit-extra-confirmations-to-small-targets",
+      "fresh_confirmation.motion.min_strong_hits":
+        "/configuration/object_filters#subjects-that-pause-or-move-slowly",
       "filters.min_area": "/configuration/object_filters#object-area",
+      "filters.min_confirmation_area":
+        "/configuration/object_filters#object-area",
+      "filters.max_confirmation_area":
+        "/configuration/object_filters#object-area",
       "filters.max_area": "/configuration/object_filters#object-area",
       "filters.min_score": "/configuration/object_filters#minimum-score",
       "filters.threshold": "/configuration/object_filters#threshold",
@@ -94,10 +108,10 @@ const objects: SectionConfigOverrides = {
       "filters.max_ratio": "/configuration/object_filters/#object-proportions",
     },
     restartRequired: [],
-    fieldOrder: ["track", "alert", "detect", "filters"],
+    fieldOrder: ["track", "alert", "detect", "filters", "fresh_confirmation"],
     fieldGroups: {
       tracking: ["track", "alert", "detect"],
-      filtering: ["filters"],
+      filtering: ["filters", "fresh_confirmation"],
     },
     hiddenFields: [
       "enabled_in_config",
@@ -112,12 +126,28 @@ const objects: SectionConfigOverrides = {
     ],
     advancedFields: ["genai"],
     uiSchema: {
+      fresh_confirmation: {
+        "ui:options": { expandable: false },
+      },
+      "fresh_confirmation.*": {
+        "ui:options": { additionalPropertyKeyReadonly: true },
+      },
       filters: {
         "ui:options": {
           expandable: false,
         },
       },
       "filters.*.min_area": {
+        "ui:options": {
+          suppressMultiSchema: true,
+        },
+      },
+      "filters.*.min_confirmation_area": {
+        "ui:options": {
+          suppressMultiSchema: true,
+        },
+      },
+      "filters.*.max_confirmation_area": {
         "ui:options": {
           suppressMultiSchema: true,
         },
@@ -190,10 +220,10 @@ const objects: SectionConfigOverrides = {
   },
   replay: {
     restartRequired: [],
-    fieldOrder: ["track", "filters"],
+    fieldOrder: ["track", "filters", "fresh_confirmation"],
     fieldGroups: {
       tracking: ["track"],
-      filtering: ["filters"],
+      filtering: ["filters", "fresh_confirmation"],
     },
     hiddenFields: [
       "enabled_in_config",

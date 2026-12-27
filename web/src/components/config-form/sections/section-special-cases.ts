@@ -322,10 +322,8 @@ const FILTER_SECTIONS: Record<string, { listField: string }> = {
 };
 
 /**
- * Add default filter entries for any label in the section's list field
- * (e.g. `objects.track`, `audio.listen`) that isn't already in `filters`, so
- * each label gets a collapsible. The backend only auto-populates filters at
- * config init, not after profile merges.
+ * Give each tracked label a filter and, where supported, a confirmation rule.
+ * Existing entries can include overrides from an active profile.
  */
 export function synthesizeMissingFilters(
   sectionPath: string,
@@ -336,35 +334,48 @@ export function synthesizeMissingFilters(
   if (!sectionConfig) return data;
   if (!isJsonObject(data)) return data;
 
-  const listValue = (data as JsonObject)[sectionConfig.listField];
-  if (!Array.isArray(listValue) || listValue.length === 0) return data;
+  const labels = data[sectionConfig.listField];
+  if (!Array.isArray(labels) || !labels.length) return data;
 
-  const properties = (sectionSchema as { properties?: Record<string, unknown> })
-    ?.properties;
-  const filtersSchema = isJsonObject(properties)
-    ? (properties.filters as { additionalProperties?: unknown } | undefined)
-    : undefined;
-  const filterEntrySchema = isJsonObject(filtersSchema?.additionalProperties)
-    ? (filtersSchema.additionalProperties as RJSFSchema)
-    : undefined;
+  // Populate the baseline too, so viewing an off rule never writes it to YAML.
+  const fields =
+    sectionPath === "objects" ? ["filters", "fresh_confirmation"] : ["filters"];
+  let result: Record<string, unknown> = data;
+  for (const field of fields) {
+    const dictionary = sectionSchema?.properties?.[field];
+    const entry =
+      typeof dictionary === "object"
+        ? dictionary.additionalProperties
+        : undefined;
+    const entrySchema = typeof entry === "object" ? entry : undefined;
+    if (field === "fresh_confirmation" && !entrySchema) continue;
 
-  const existingFilters = isJsonObject((data as JsonObject).filters)
-    ? ((data as JsonObject).filters as JsonObject)
-    : {};
+    const current = data[field];
+    const values = isJsonObject(current) ? current : {};
+    const missing = labels.filter(
+      (label): label is string =>
+        typeof label === "string" &&
+        !Object.prototype.hasOwnProperty.call(values, label),
+    );
+    if (!missing.length) continue;
 
-  const newFilters: JsonObject = { ...existingFilters };
-  let added = false;
-  for (const label of listValue) {
-    if (typeof label !== "string") continue;
-    if (Object.prototype.hasOwnProperty.call(newFilters, label)) continue;
-    newFilters[label] = (
-      filterEntrySchema ? applySchemaDefaults(filterEntrySchema, {}) : {}
-    ) as JsonValue;
-    added = true;
+    const entryDefaults = entrySchema ? applySchemaDefaults(entrySchema) : {};
+    const motion = entrySchema?.properties?.motion;
+    if (
+      field === "fresh_confirmation" &&
+      typeof motion === "object" &&
+      motion.default === null
+    ) {
+      // Without an explicit null, RJSF creates an incomplete movement rule
+      // from its nested defaults even when the operator chose no movement check.
+      entryDefaults.motion = null;
+    }
+    const defaults = Object.fromEntries(
+      missing.map((label) => [label, { ...entryDefaults }]),
+    );
+    result = { ...result, [field]: { ...values, ...defaults } };
   }
-
-  if (!added) return data;
-  return { ...(data as JsonObject), filters: newFilters };
+  return result;
 }
 
 /**

@@ -392,47 +392,47 @@ class CameraState:
                 self.config.ui,
                 self.frame_cache,
                 current_detections[id],
+                initial_frame_time=frame_time,
             )
 
-            # Skip caching when the frame buffer isn't readable — e.g.
-            # frame_manager.get returned None because the SHM segment was
-            # unlinked or hasn't been recreated yet during a camera
-            # add/remove cycle.
-            if current_frame is not None:
-                logger.debug(
-                    f"{self.name}: New object, adding {frame_time} to frame cache for {id}"
-                )
-                self.frame_cache[frame_time] = {
-                    "frame": np.copy(current_frame),
-                    "object_id": id,
-                }
-
-            # save initial thumbnail data and best object
-            thumbnail_data = {
-                "frame_time": frame_time,
-                "box": new_obj.obj_data["box"],
-                "area": new_obj.obj_data["area"],
-                "region": new_obj.obj_data["region"],
-                "score": new_obj.obj_data["score"],
-                "attributes": new_obj.obj_data["attributes"],
-                "current_estimated_speed": 0,
-                "velocity_angle": 0,
-                "path_data": [],
-                "recognized_license_plate": None,
-                "recognized_license_plate_score": None,
-            }
-            new_obj.thumbnail_data = thumbnail_data
-            tracked_objects[id].thumbnail_data = thumbnail_data
             object_type = new_obj.obj_data["label"]
+            can_confirm = new_obj.meets_confirmation_area(frame_time, new_obj.obj_data)
+            if can_confirm:
+                # A camera restart can temporarily leave the buffer unavailable.
+                if current_frame is not None:
+                    logger.debug(
+                        "%s: New object, adding %s to frame cache for %s",
+                        self.name,
+                        frame_time,
+                        id,
+                    )
+                    self.frame_cache[frame_time] = {
+                        "frame": np.copy(current_frame),
+                        "object_id": id,
+                    }
 
-            # call event handlers
-            self.send_mqtt_snapshot(new_obj, object_type)
+                # save initial thumbnail data and best object
+                new_obj.thumbnail_data = {
+                    "frame_time": frame_time,
+                    "box": new_obj.obj_data["box"],
+                    "area": new_obj.obj_data["area"],
+                    "region": new_obj.obj_data["region"],
+                    "score": new_obj.obj_data["score"],
+                    "attributes": new_obj.obj_data["attributes"],
+                    "current_estimated_speed": 0,
+                    "velocity_angle": 0,
+                    "path_data": [],
+                    "recognized_license_plate": None,
+                    "recognized_license_plate_score": None,
+                }
+                self.send_mqtt_snapshot(new_obj, object_type)
 
             for c in self.callbacks["start"]:
                 c(self.name, new_obj, frame_name)
 
             if (
-                object_type == "person"
+                can_confirm
+                and object_type == "person"
                 and new_obj.obj_data["position_changes"] > 0
                 and new_obj.obj_data["frame_time"] == frame_time
                 and new_obj.obj_data.get("detector_evidence", True)
@@ -531,6 +531,12 @@ class CameraState:
             removed_obj = tracked_objects[id]
             if "end_time" not in removed_obj.obj_data:
                 removed_obj.obj_data["end_time"] = frame_time
+                if removed_obj.shadow_only_confirmation:
+                    logger.info(
+                        "%s: Fresh confirmation matched an unconfirmed %s track",
+                        self.name,
+                        removed_obj.obj_data["label"],
+                    )
                 logger.debug(f"{self.name}: end callback for object {id}")
                 for c in self.callbacks["end"]:
                     c(self.name, removed_obj, frame_name)

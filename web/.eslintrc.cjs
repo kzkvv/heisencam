@@ -52,12 +52,7 @@ module.exports = {
       },
     ],
     "no-console": "error",
-    "prettier/prettier": [
-      "warn",
-      {
-        plugins: ["prettier-plugin-tailwindcss"],
-      },
-    ],
+    "prettier/prettier": "warn",
   },
   overrides: [
     {

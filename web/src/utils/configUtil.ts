@@ -18,6 +18,7 @@ import {
   modifySchemaForSection,
   getEffectiveDefaultsForSection,
   sanitizeOverridesForSection,
+  synthesizeMissingFilters,
 } from "@/components/config-form/sections/section-special-cases";
 import type { RJSFSchema } from "@rjsf/utils";
 import type { CameraConfig, FrigateConfig } from "@/types/frigateConfig";
@@ -715,10 +716,12 @@ export function prepareSectionSavePayload(opts: {
   } else {
     rawSectionValue = get(config, sectionPath);
   }
-  const rawFormData =
-    rawSectionValue === undefined || rawSectionValue === null
-      ? {}
-      : rawSectionValue;
+  // Save All must compare against the same per-label defaults as BaseSection.
+  const rawFormData = synthesizeMissingFilters(
+    schemaSection,
+    rawSectionValue ?? {},
+    modifiedSchema,
+  );
 
   // For profile sections, also hide restart-required fields to match
   // effectiveHiddenFields in BaseSection (prevents spurious deletion markers

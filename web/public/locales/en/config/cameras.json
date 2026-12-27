@@ -328,6 +328,14 @@
         "label": "Minimum object area",
         "description": "Minimum bounding box area (pixels or percentage) required for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99)."
       },
+      "min_confirmation_area": {
+        "label": "Minimum confirmation area",
+        "description": "Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
+      "max_confirmation_area": {
+        "label": "Maximum confirmation area",
+        "description": "Require a fresh detection at or below this area to confirm a track or enter a zone. Larger boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
       "max_area": {
         "label": "Maximum object area",
         "description": "Maximum bounding box area (pixels or percentage) allowed for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99)."
@@ -340,9 +348,19 @@
         "label": "Maximum aspect ratio",
         "description": "Maximum width/height ratio allowed for the bounding box to qualify."
       },
+      "wide_box_filter": {
+        "label": "Large wide boxes",
+        "description": "Reject bounding boxes only when both the area and aspect ratio reach these limits.",
+        "min_frame_area": {
+          "label": "Minimum fraction of frame covered by a rejected box"
+        },
+        "min_aspect_ratio": {
+          "label": "Minimum width-to-height ratio of a rejected box"
+        }
+      },
       "threshold": {
         "label": "Confidence threshold",
-        "description": "Average detection confidence threshold required for the object to be considered a true positive."
+        "description": "Minimum median track score for standard confirmation."
       },
       "min_score": {
         "label": "Minimum confidence",
@@ -354,6 +372,49 @@
       },
       "raw_mask": {
         "label": "Raw Mask"
+      }
+    },
+    "fresh_confirmation": {
+      "label": "Fresh track confirmation",
+      "description": "Optional confirmation rules by object label, based on recent detector observations.",
+      "mode": {
+        "label": "Fresh confirmation mode",
+        "description": "Leave off to use the standard rule. Shadow logs additional matches at track end. Enabled allows fresh observations to confirm tracks."
+      },
+      "min_hits": {
+        "label": "Minimum fresh observations",
+        "description": "Required number of distinct detector frames. With movement validation, this count applies to observations that meet the movement score floor."
+      },
+      "window_seconds": {
+        "label": "Fresh confirmation window",
+        "description": "Maximum time in seconds between the first and last qualifying detector observations."
+      },
+      "max_frame_area": {
+        "label": "Maximum frame fraction for fresh observations",
+        "description": "Only count boxes up to this fraction of the detection frame toward fresh confirmation. Standard median confirmation still applies to larger boxes."
+      },
+      "motion": {
+        "label": "Movement validation",
+        "description": "Confirm weak tracks with consistent movement and a separate score floor. Optionally accept repeated strong observations without displacement.",
+        "min_score": {
+          "label": "Minimum score with movement"
+        },
+        "min_strong_hits": {
+          "label": "Strong observations without displacement",
+          "description": "Optionally accept this many fresh observations at or above the label threshold without requiring displacement. The time window, minimum span and median score floor still apply."
+        },
+        "min_span_seconds": {
+          "label": "Minimum observation span"
+        },
+        "min_displacement_px": {
+          "label": "Minimum bottom-center displacement"
+        },
+        "min_displacement_height_ratio": {
+          "label": "Displacement relative to box height"
+        },
+        "min_path_efficiency": {
+          "label": "Minimum net-to-total displacement ratio"
+        }
       }
     },
     "mask": {
@@ -900,6 +961,14 @@
         "label": "Minimum object area",
         "description": "Minimum bounding box area (pixels or percentage) required for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99)."
       },
+      "min_confirmation_area": {
+        "label": "Minimum confirmation area",
+        "description": "Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
+      "max_confirmation_area": {
+        "label": "Maximum confirmation area",
+        "description": "Require a fresh detection at or below this area to confirm a track or enter a zone. Larger boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check."
+      },
       "max_area": {
         "label": "Maximum object area",
         "description": "Maximum bounding box area (pixels or percentage) allowed for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99)."
@@ -912,9 +981,19 @@
         "label": "Maximum aspect ratio",
         "description": "Maximum width/height ratio allowed for the bounding box to qualify."
       },
+      "wide_box_filter": {
+        "label": "Large wide boxes",
+        "description": "Reject bounding boxes only when both the area and aspect ratio reach these limits.",
+        "min_frame_area": {
+          "label": "Minimum fraction of frame covered by a rejected box"
+        },
+        "min_aspect_ratio": {
+          "label": "Minimum width-to-height ratio of a rejected box"
+        }
+      },
       "threshold": {
         "label": "Confidence threshold",
-        "description": "Average detection confidence threshold required for the object to be considered a true positive."
+        "description": "Minimum median track score for standard confirmation."
       },
       "min_score": {
         "label": "Minimum confidence",

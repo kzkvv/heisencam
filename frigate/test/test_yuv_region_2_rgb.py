@@ -3,7 +3,7 @@ from unittest import TestCase, main
 import cv2
 import numpy as np
 
-from frigate.util.image import yuv_region_2_rgb
+from frigate.util.image import yuv_crop_and_resize, yuv_region_2_rgb
 
 
 class TestYuvRegion2RGB(TestCase):
@@ -13,6 +13,34 @@ class TestYuvRegion2RGB(TestCase):
         self.bgr_frame[5:55, 5:55] = (255, 0, 0)
         # cv2.imwrite(f"bgr_frame.jpg", self.bgr_frame)
         self.yuv_frame = cv2.cvtColor(self.bgr_frame, cv2.COLOR_BGR2YUV_I420)
+
+    def test_in_frame_crop_preserves_all_planes(self):
+        frame = np.arange(24 * 16, dtype=np.uint8).reshape(24, 16)
+        cropped = yuv_crop_and_resize(frame, (4, 4, 12, 12))
+
+        # I420 stores two rows of each half-resolution plane per packed row.
+        np.testing.assert_array_equal(cropped[:8], frame[4:12, 4:12])
+        for src, dst in ((16, 8), (20, 10)):
+            plane = frame[src : src + 4].reshape(8, 8)
+            np.testing.assert_array_equal(
+                cropped[dst : dst + 2].reshape(4, 4), plane[2:6, 2:6]
+            )
+
+    def test_partial_crop_pads_all_planes(self):
+        frame = np.full((24, 16), 200, dtype=np.uint8)
+        for region, rows, columns in (
+            ((-4, -4, 4, 4), slice(4, 8), slice(4, 8)),
+            ((12, 12, 20, 20), slice(0, 4), slice(0, 4)),
+            ((0, 0, 4, 8), slice(0, 8), slice(0, 4)),
+        ):
+            with self.subTest(region=region):
+                cropped = yuv_crop_and_resize(frame, region)
+                inside = np.zeros((8, 8), dtype=bool)
+                inside[rows, columns] = True
+                np.testing.assert_array_equal(cropped[:8], np.where(inside, 200, 16))
+                chroma = np.where(inside[::2, ::2], 200, 128)
+                np.testing.assert_array_equal(cropped[8:10].reshape(4, 4), chroma)
+                np.testing.assert_array_equal(cropped[10:12].reshape(4, 4), chroma)
 
     def test_crop_yuv(self):
         cropped = yuv_region_2_rgb(self.yuv_frame, (10, 10, 50, 50))

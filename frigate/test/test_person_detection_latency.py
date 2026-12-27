@@ -12,6 +12,10 @@ from norfair.camera_motion import TranslationTransformation
 from frigate.camera import PTZMetrics
 from frigate.camera.state import CameraState
 from frigate.config import FrigateConfig
+from frigate.config.camera.objects import (
+    FreshConfirmationConfig,
+    FreshConfirmationMotionConfig,
+)
 from frigate.config.camera.zone import ZoneConfig
 from frigate.detectors.detector_config import ModelConfig
 from frigate.events.maintainer import EventProcessor
@@ -187,6 +191,102 @@ class TestPersonDetectionLatency(unittest.TestCase):
             [self._timestamp(3), self._timestamp(5)],
         )
 
+    def test_confirmation_area_keeps_tracking_until_a_large_enough_frame(self) -> None:
+        self.camera.objects.filters["person"].min_confirmation_area = 5000
+        self.camera.mqtt.enabled = True
+        dispatcher = Mock()
+        sender = self._capture_events(dispatcher=dispatcher)
+
+        def snapshots() -> list:
+            return [
+                call
+                for call in dispatcher.publish.call_args_list
+                if call.args[0] == f"{self.camera.name}/person/snapshot"
+            ]
+
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        start = sender.publish.call_args_list[0].args[0]
+        self.assertEqual(start[1], EventStateEnum.start)
+        self.assertEqual(sender.publish.call_count, 1)
+        self.assertIsNone(start[-1]["snapshot"])
+        self.assertEqual(self.review_frames, [])
+        self.assertEqual(snapshots(), [])
+
+        self._track_frame(4, (296, 150, 346, 250), score=0.75)
+        update = sender.publish.call_args_list[-1].args[0]
+        self.assertEqual(update[1], EventStateEnum.update)
+        self.assertEqual(update[-1]["id"], start[-1]["id"])
+        self.assertTrue(update[-1]["has_clip"])
+        self.assertEqual(update[-1]["snapshot"]["area"], 5000)
+        self.assertEqual(self.review_frames, [4])
+        self.assertEqual(len(snapshots()), 1)
+
+        self._track_frame(5, (312, 150, 352, 250))
+        self.assertEqual(self.review_frames, [4, 5])
+
+    def test_confirmation_ceiling_keeps_the_track_and_delays_the_snapshot(self) -> None:
+        self.camera.objects.filters["person"].max_confirmation_area = 3500
+        sender = self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        start = sender.publish.call_args_list[0].args[0][-1]
+        self.assertIsNone(start["snapshot"])
+        self.assertEqual(self.review_frames, [])
+
+        self._track_frame(4, (296, 150, 331, 250))
+        update = sender.publish.call_args_list[-1].args[0][-1]
+        self.assertEqual(update["id"], start["id"])
+        self.assertEqual(update["snapshot"]["area"], 3500)
+        self.assertTrue(update["has_clip"])
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(self.review_frames, [4, 5])
+
+    def test_confirmation_ceiling_applies_on_zone_entry(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.4,0.4,0.6,0.4,0.6,0.6,0.4,0.6",
+            filters={"person": {"max_confirmation_area": 3500}},
+            inertia=1,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.review.alerts.required_zones = ["entry_zone"]
+        self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertFalse(person.false_positive)
+        self.assertEqual(person.entered_zones, [])
+
+        self._track_frame(4, (296, 150, 331, 250))
+        self.assertEqual(person.entered_zones, ["entry_zone"])
+        self.assertTrue(person.has_clip)
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(person.current_zones, ["entry_zone"])
+
+    def test_zone_confirmation_area_checks_the_entry_frame(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.4,0.4,0.6,0.4,0.6,0.6,0.4,0.6",
+            filters={"person": {"min_area": 4500, "min_confirmation_area": 5000}},
+            inertia=1,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.review.alerts.required_zones = ["entry_zone"]
+        self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertFalse(person.false_positive)
+        self._track_frame(4, (296, 150, 342, 250))
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(person.entered_zones, [])
+        self._track_frame(6, (320, 150, 370, 250))
+        self.assertEqual(person.entered_zones, ["entry_zone"])
+        self.assertTrue(person.has_clip)
+        self._track_frame(7, (332, 150, 372, 250))
+        self.assertEqual(person.current_zones, ["entry_zone"])
+
     def test_weak_moving_person_does_not_trigger_review(self) -> None:
         # Include an update after registration while the person is still visible.
         for index, box in enumerate((*PERSON_PATH, (296, 150, 336, 250)), 1):
@@ -195,6 +295,146 @@ class TestPersonDetectionLatency(unittest.TestCase):
         self.assertEqual(len(self.state.tracked_objects), 1)
         self.assertTrue(next(iter(self.state.tracked_objects.values())).false_positive)
         self.assertEqual(self.review_frames, [])
+
+    def test_fresh_confirmation_publishes_a_sparse_person_track(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled"
+        )
+        event_sender = self._capture_events()
+
+        for index, score in enumerate((0.55, 0.55, 0.55, 0.8, 0.55, 0.8), 1):
+            x = 260 + index * 6
+            self._track_frame(index, (x, 150, x + 40, 250), score)
+
+        self.assertEqual(self.review_frames, [6])
+        updates = [
+            call.args[0][-1]
+            for call in event_sender.publish.call_args_list
+            if call.args[0][1] == EventStateEnum.update
+        ]
+        self.assertEqual(len(updates), 1)
+        self.assertFalse(updates[0]["false_positive"])
+        self.assertLess(updates[0]["computed_score"], 0.7)
+
+    def test_motion_confirmation_uses_the_initial_fresh_track_observation(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            min_hits=3,
+            motion=FreshConfirmationMotionConfig(min_score=0.6),
+        )
+        event_sender = self._capture_events()
+
+        # Norfair exposes this track on frame 3. Frames 3 through 5 are the
+        # only fresh observations that reach CameraState for this track.
+        for index in range(1, 6):
+            left = 230 + index * 16
+            self._track_frame(index, (left, 150, left + 40, 250), 0.65)
+        self._track_frame(6, None)
+
+        updates = [
+            call.args[0]
+            for call in event_sender.publish.call_args_list
+            if call.args[0][1] == EventStateEnum.update
+            and not call.args[0][-1]["false_positive"]
+        ]
+        self.assertIn(5, self.review_frames)
+        self.assertEqual([update[3] for update in updates], ["5"])
+
+    def test_weak_motion_can_be_limited_to_distant_subjects(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            min_hits=3,
+            max_frame_area=0.02,
+            motion=FreshConfirmationMotionConfig(min_score=0.6),
+        )
+        sender = self._capture_events()
+        for index in range(1, 6):
+            name, timestamp = str(index), self._timestamp(index)
+            left = 60 + 16 * index
+            right = 320 + 24 * index
+            boxes = [(left, 50, left + 40, 150), (right, 200, right + 75, 350)]
+            self.tracker.match_and_update(
+                name,
+                timestamp,
+                [person_detection(box, 0.65, (0, 0, 640, 480)) for box in boxes],
+            )
+            tracks = {
+                key: {**obj, "attributes": []}
+                for key, obj in self.tracker.tracked_objects.items()
+            }
+            self._update_review(name, timestamp, tracks, [], [])
+
+        self.assertEqual(len(self.state.tracked_objects), 2)
+        self.assertEqual(self.review_frames, [5])
+        self.assertEqual(
+            [
+                call.args[0][-1]["area"]
+                for call in sender.publish.call_args_list
+                if call.args[0][1] == EventStateEnum.update
+            ],
+            [4000],
+        )
+
+    def test_slow_person_reaches_review_on_the_fourth_strong_frame(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            min_hits=3,
+            motion=FreshConfirmationMotionConfig(min_score=0.6, min_strong_hits=4),
+        )
+        event_sender = self._capture_events()
+
+        # The subject enters and stops. Only the last four scores are strong.
+        for index in range(1, 13):
+            box = PERSON_PATH[min(index, 3) - 1]
+            self._track_frame(index, box, 0.62 if index <= 8 else 0.74)
+
+        self.assertEqual(self.review_frames, [12])
+        updates = [
+            call.args[0]
+            for call in event_sender.publish.call_args_list
+            if call.args[0][1] == EventStateEnum.update
+            and not call.args[0][-1]["false_positive"]
+        ]
+        self.assertEqual([update[3] for update in updates], ["12"])
+        self.assertLess(updates[0][-1]["computed_score"], 0.7)
+
+    def test_strong_hits_do_not_bypass_the_review_movement_requirement(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            motion=FreshConfirmationMotionConfig(min_score=0.6, min_strong_hits=4),
+        )
+        for index in range(1, 13):
+            self._track_frame(index, PERSON_PATH[0], 0.62 if index <= 8 else 0.74)
+        self.assertFalse(next(iter(self.state.tracked_objects.values())).false_positive)
+        self.assertEqual(self.review_frames, [])
+
+    def test_shadow_confirmation_reports_only_at_track_end(self) -> None:
+        self.camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="shadow"
+        )
+        event_sender = self._capture_events()
+
+        for index, score in enumerate((0.55, 0.55, 0.55, 0.8, 0.55, 0.8), 1):
+            x = 260 + index * 6
+            self._track_frame(index, (x, 150, x + 40, 250), score)
+
+        self.assertEqual(self.review_frames, [])
+        self.assertTrue(next(iter(self.state.tracked_objects.values())).false_positive)
+        with self.assertLogs("frigate.camera.state", level="INFO") as logs:
+            self._update_review("7", self._timestamp(7), {}, [], [])
+            self._update_review("8", self._timestamp(8), {}, [], [])
+
+        self.assertEqual(
+            logs.output,
+            [
+                "INFO:frigate.camera.state:entry: "
+                "Fresh confirmation matched an unconfirmed person track"
+            ],
+        )
+        self.assertEqual(
+            [call.args[0][1] for call in event_sender.publish.call_args_list],
+            [EventStateEnum.start, EventStateEnum.end],
+        )
 
     def test_registration_uses_current_score_even_when_history_omits_it(self) -> None:
         self.camera.detect.min_initialized = 7

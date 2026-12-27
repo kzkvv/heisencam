@@ -154,6 +154,7 @@ def detect(
     tensor_input = create_tensor_input(frame, model_config, region)
 
     detections = []
+    frame_area = detect_config.width * detect_config.height
     region_detections = object_detector.detect(tensor_input)
     for d in region_detections:
         box = d[2]
@@ -173,7 +174,7 @@ def detect(
         ratio = width / max(1, height)
         det = (d[0], d[1], (x_min, y_min, x_max, y_max), area, ratio, region)
         # apply object filters
-        if is_object_filtered(det, objects_to_track, object_filters):
+        if is_object_filtered(det, objects_to_track, object_filters, frame_area):
             continue
         detections.append(det)
     return detections

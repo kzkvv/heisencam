@@ -69,6 +69,10 @@ review:
 </TabItem>
 </ConfigTabs>
 
+## Detections after an alert
+
+When an alert stops, HeisenCam waits for the configured `review.alerts.cutoff_time` before closing it. A new detection during this interval can finish before the alert closes. If alert activity resumes within the interval, the same review item includes the intervening detection. Otherwise, HeisenCam closes the alert at its last active frame and publishes the detection separately, using the times when it was visible. The detection follows its own `review.detections.cutoff_time`.
+
 ## Restricting detections to specific labels
 
 By default all detections that do not qualify as an alert qualify as a detection. However, detections can further be filtered to only include certain labels or certain zones.
