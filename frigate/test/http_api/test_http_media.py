@@ -4,12 +4,16 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
+import cv2
+import numpy as np
 import pytz
 from fastapi import Request
 
 from frigate.api.auth import get_allowed_cameras_for_filter, get_current_user
+from frigate.api.media import imagestream
 from frigate.const import MAX_SEGMENT_DURATION
 from frigate.models import Event, Recordings
 from frigate.test.http_api.base_http_test import AuthTestClient, BaseTestHttp
@@ -523,6 +527,23 @@ class TestHttpMedia(BaseTestHttp):
                 client.get("/recordings/unavailable?scale=0").status_code, 422
             )
 
+    def test_recordings_unavailable_rejects_nonfinite_and_oversized_windows(self):
+        with AuthTestClient(self.app) as client:
+            for after, before in (("nan", 100), (0, "inf"), (0, 31 * 86400 + 1)):
+                with self.subTest(after=after, before=before):
+                    response = client.get(
+                        "/recordings/unavailable",
+                        params={"after": after, "before": before},
+                    )
+                    self.assertEqual(response.status_code, 422)
+            response = client.get(
+                "/recordings/unavailable",
+                params={"after": 0, "before": 31 * 86400, "scale": 1},
+            )
+            self.assertEqual(
+                response.json(), [{"start_time": 0, "end_time": 31 * 86400}]
+            )
+
     def test_vod_mapping_is_never_cached(self):
         """nginx-vod serves a cached mapping without calling the API, which
         would skip require_camera_access, so no route may ask it to cache."""
@@ -776,6 +797,96 @@ class TestHttpMedia(BaseTestHttp):
             duration=end_time - start_time,
             motion=0,
         ).execute()
+
+    def test_mjpeg_caps_height_for_live_and_missing_frames(self):
+        processor = Mock()
+        processor.get_current_frame.side_effect = [
+            np.zeros((90, 160, 3), np.uint8),
+            None,
+        ]
+        stream = imagestream(processor, "front_door", 3, 1080, {})
+        with patch("frigate.api.media.time.sleep"):
+            for expected in ((90, 160), (360, 640)):
+                payload = next(stream).split(b"\r\n\r\n", 1)[1][:-2]
+                image = cv2.imdecode(np.frombuffer(payload, np.uint8), 1)
+                self.assertEqual(image.shape[:2], expected)
+
+    def test_recording_snapshot_bounds_and_selection(self):
+        self._insert_recording("too_old", 399, 1010)
+        self._insert_recording("boundary", 400, 1000)
+        self._insert_recording("next", 1001, 1010)
+
+        with (
+            AuthTestClient(self.app) as client,
+            patch(
+                "frigate.api.media.get_image_from_recording", return_value=b"frame"
+            ) as image,
+        ):
+            for time, suffix, selected, offset, codec in (
+                (1000, "jpg", "boundary", 600, "mjpeg"),
+                (1000.5, "png", "next", 0, "png"),
+            ):
+                response = client.get(
+                    f"/front_door/recordings/{time}/snapshot.{suffix}?height=90"
+                )
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    image.call_args.args[1:],
+                    (f"/media/recordings/{selected}.mp4", offset, codec, 90),
+                )
+
+            for time in ("nan", "inf", "-inf"):
+                response = client.get(f"/front_door/recordings/{time}/snapshot.jpg")
+                self.assertEqual(response.status_code, 400)
+            for height in (0, 4097):
+                response = client.get(
+                    f"/front_door/recordings/1000/snapshot.jpg?height={height}"
+                )
+                self.assertEqual(response.status_code, 422)
+            self.assertEqual(image.call_count, 2)
+
+    def test_event_images_check_access_before_processing(self):
+        self.insert_mock_event("completed", start_time=1000, end_time=1010)
+        tracked = Mock()
+        self.app.detected_frames_processor = SimpleNamespace(
+            camera_states={
+                "front_door": SimpleNamespace(
+                    name="front_door", tracked_objects={"active": tracked}
+                )
+            }
+        )
+        self.app.frigate_config.auth.roles["other"] = ["backyard"]
+        with (
+            AuthTestClient(self.app) as client,
+            patch("frigate.api.media.get_event_snapshot_bytes") as snapshot,
+            patch("frigate.api.media.get_event_thumbnail_bytes") as thumbnail,
+        ):
+            for event in ("completed", "active"):
+                for image in ("snapshot.jpg", "thumbnail.webp"):
+                    with self.subTest(event=event, image=image):
+                        response = client.get(
+                            f"/events/{event}/{image}",
+                            headers={"remote-role": "other", "remote-user": "limited"},
+                        )
+                        self.assertEqual(response.status_code, 403)
+
+        snapshot.assert_not_called()
+        thumbnail.assert_not_called()
+        tracked.get_img_bytes.assert_not_called()
+        tracked.get_thumbnail.assert_not_called()
+
+    def test_event_thumbnail_with_empty_or_corrupt_bytes(self):
+        self.insert_mock_event("completed", start_time=1000, end_time=1010)
+        self.app.detected_frames_processor = SimpleNamespace(camera_states={})
+        with AuthTestClient(self.app) as client:
+            for data in (b"", b"invalid image"):
+                with patch(
+                    "frigate.api.media.get_event_thumbnail_bytes", return_value=data
+                ):
+                    response = client.get(
+                        "/events/completed/thumbnail.webp?format=android"
+                    )
+                self.assertEqual(response.status_code, 404)
 
     def test_recording_snapshot_does_not_block_event_loop(self):
         self._insert_recording("snapshot", 1000, 1010)

@@ -239,6 +239,11 @@ async def recordings(
 ):
     """Return camera recordings in the requested window, defaulting to the last hour."""
     after, before = _recording_window(after, before)
+    if not (math.isfinite(after) and math.isfinite(before)):
+        return JSONResponse(
+            {"message": "Use a finite recording window"}, status_code=422
+        )
+
     recordings = (
         Recordings.select(
             Recordings.id,
@@ -345,13 +350,18 @@ def no_recordings(
     Recordings can be filtered by cameras and kept based on motion, objects, or audio attributes.
     """,
 )
-async def delete_recordings(
+def delete_recordings(
     start: float = PathParam(..., description="Start timestamp (unix)"),
     end: float = PathParam(..., description="End timestamp (unix)"),
     params: RecordingsDeleteQueryParams = Depends(),
     allowed_cameras: list[str] = Depends(get_allowed_cameras_for_filter),
 ):
     """Delete recordings in the specified time range."""
+    if not (math.isfinite(start) and math.isfinite(end)):
+        return JSONResponse(
+            {"message": "Use a finite recording window"}, status_code=422
+        )
+
     if start >= end:
         return JSONResponse(
             content={
