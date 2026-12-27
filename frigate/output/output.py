@@ -4,6 +4,7 @@ import datetime
 import logging
 import os
 import shutil
+import socket
 import threading
 from multiprocessing.synchronize import Event as MpEvent
 from wsgiref.simple_server import make_server
@@ -109,8 +110,13 @@ class OutputProcess(FrigateProcess):
                 and environ.get("PATH_INFO") == f"/{camera}"
             ]
         for ws in guests:
+            # A close frame can block the shared output loop on a full socket.
+            # Interrupt pending I/O and let ws4py unregister and close the socket.
+            sock = ws.sock
+            if sock is None:
+                continue
             try:
-                ws.close()
+                sock.shutdown(socket.SHUT_RDWR)
             except OSError:
                 logger.debug("Guest WebSocket already disconnected for %s", camera)
 

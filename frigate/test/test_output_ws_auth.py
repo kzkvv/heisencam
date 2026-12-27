@@ -1,10 +1,13 @@
 """Tests for JSMPEG websocket authorization."""
 
+import socket
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from frigate.comms.ws import WebSocket
 from frigate.config import AuthConfig, FrigateConfig
 from frigate.config.auth import GUEST_LIVE_ROLE
 from frigate.output.output import OutputProcess
@@ -74,6 +77,38 @@ class TestWsHasCameraAccess(unittest.TestCase):
         self.assertFalse(ws_has_camera_access(ws, "back_door", self.config))
         ws.environ["PATH_INFO"] = "/birdseye"
         self.assertFalse(ws_has_camera_access(ws, "birdseye", self.config))
+
+    def test_guest_revocation_does_not_wait_for_a_slow_reader(self):
+        self.config.auth.guest_live_enabled = True
+        self.config.auth.guest_live_cameras = ["front_door", "back_door"]
+        process = OutputProcess(self.config, Mock())
+        sender, reader = socket.socketpair()
+        with sender, reader, ThreadPoolExecutor(max_workers=1) as pool:
+            ws = WebSocket(
+                sender,
+                environ={
+                    "HTTP_REMOTE_ROLE": GUEST_LIVE_ROLE,
+                    "PATH_INFO": "/front_door",
+                },
+            )
+            server = Mock()
+            server.manager.lock = Lock()
+            server.manager.websockets = {sender.fileno(): ws}
+            sender.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 4096)
+            sender.setblocking(False)
+            with self.assertRaises(BlockingIOError):
+                for _ in range(64):
+                    sender.send(bytes(4096))
+            sender.setblocking(True)
+            try:
+                pool.submit(process.revoke_guest_camera, "front_door", server).result(
+                    timeout=2
+                )
+                self.assertEqual(self.config.auth.guest_live_cameras, ["back_door"])
+                with self.assertRaises(OSError):
+                    reader.send(b"x")
+            finally:
+                reader.close()
 
     def test_guest_grant_is_revoked_when_camera_is_removed(self):
         self.config.auth.guest_live_enabled = True
@@ -169,9 +204,9 @@ class TestWsHasCameraAccess(unittest.TestCase):
         self.assertTrue(ws_has_camera_access(limited, "back_door", self.config))
         old_stream.stop.assert_called_once()
         old_preview.stop.assert_called_once()
-        removed_guest.close.assert_called_once()
-        other_guest.close.assert_not_called()
-        viewer.close.assert_not_called()
+        removed_guest.sock.shutdown.assert_called_once_with(socket.SHUT_RDWR)
+        other_guest.sock.shutdown.assert_not_called()
+        viewer.sock.shutdown.assert_not_called()
 
     def test_replaced_auth_config_revokes_camera(self):
         ws = self._make_ws("limited_user")
