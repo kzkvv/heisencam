@@ -48,6 +48,8 @@ Use the camera IDs defined under `cameras` and restart HeisenCam after editing t
 </TabItem>
 </ConfigTabs>
 
+Removing a camera from the running configuration closes its live connections and revokes its guest and role grants. A replacement with the same ID must be shared again. If another shared camera is available, the guest page switches to it.
+
 Guest live view uses the camera's built-in JSMPEG feed. Native authentication must be enabled. Continue to restrict access to the internal unauthenticated port.
 
 ## Resetting admin password

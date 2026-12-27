@@ -219,6 +219,106 @@ class TestConfigSetWildcardPropagation(BaseTestHttp):
         return f.name
 
     @patch("frigate.api.app.find_config_file")
+    def test_hot_camera_removal_revokes_guest_access_with_or_without_topic(
+        self, find_config
+    ):
+        self.minimal_config["auth"] = {
+            "guest_live_enabled": True,
+            "guest_live_cameras": ["front_door", "back_yard"],
+            "roles": {"operator": ["front_door", "back_yard"]},
+        }
+        for topic in (None, "config/cameras/front_door/remove", "config/auth"):
+            with self.subTest(topic=topic):
+                path = self._write_config_file()
+                self.addCleanup(os.unlink, path)
+                find_config.return_value = path
+                app, publisher = self._create_app_with_publisher()
+                old_camera = app.frigate_config.cameras["front_door"]
+                with AuthTestClient(app) as client:
+                    change = {
+                        "requires_restart": 0,
+                        "update_topic": topic,
+                        "config_data": {"cameras": {"front_door": None}},
+                    }
+                    if topic is None:
+                        change["config_data"]["auth"] = {
+                            "guest_live_cameras": ["back_yard"]
+                        }
+                    response = client.put("/config/set", json=change)
+                    self.assertEqual(response.status_code, 200)
+                    publisher.publish_update.assert_called_once_with(
+                        CameraConfigUpdateTopic(
+                            CameraConfigUpdateEnum.remove, "front_door"
+                        ),
+                        old_camera,
+                    )
+                    publisher.publisher.publish.assert_called_once_with(
+                        "config/auth", app.frigate_config.auth
+                    )
+                    self.assertEqual(
+                        app.state.guest_live_auth.guest_live_cameras, ["back_yard"]
+                    )
+                    self.assertEqual(
+                        app.frigate_config.auth.roles["operator"], ["back_yard"]
+                    )
+                    if topic == "config/cameras/front_door/remove":
+                        retry = client.put("/config/set", json=change)
+                        self.assertEqual(retry.status_code, 200)
+                        publisher.publish_update.assert_called_once()
+
+                    original = self.minimal_config["cameras"]["front_door"]
+                    added = client.put(
+                        "/config/set",
+                        json={
+                            "config_data": {"cameras": {"front_door": original}},
+                            "update_topic": "config/cameras/front_door/add",
+                        },
+                    )
+                    self.assertEqual(added.status_code, 200)
+                    self.assertIn("front_door", app.frigate_config.cameras)
+                    self.assertEqual(
+                        app.frigate_config.auth.roles["operator"], ["back_yard"]
+                    )
+                    cameras = client.get("/guest/cameras").json()
+                    self.assertEqual(
+                        [camera["name"] for camera in cameras], ["back_yard"]
+                    )
+
+    @patch("frigate.api.app.find_config_file")
+    def test_deferred_guest_edit_cannot_grant_access_on_unrelated_live_update(
+        self, find_config
+    ):
+        self.minimal_config["auth"] = {
+            "guest_live_enabled": True,
+            "guest_live_cameras": ["front_door"],
+        }
+        path = self._write_config_file()
+        self.addCleanup(os.unlink, path)
+        find_config.return_value = path
+        app, publisher = self._create_app_with_publisher()
+        with AuthTestClient(app) as client:
+            response = client.put(
+                "/config/set",
+                json={
+                    "requires_restart": 1,
+                    "config_data": {"auth": {"guest_live_cameras": ["back_yard"]}},
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            response = client.put(
+                "/config/set",
+                json={
+                    "requires_restart": 0,
+                    "config_data": {"mqtt": {"host": "other"}},
+                },
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(app.frigate_config.auth.guest_live_cameras, ["back_yard"])
+            cameras = client.get("/guest/cameras").json()
+            self.assertEqual([camera["name"] for camera in cameras], ["front_door"])
+            publisher.publish_update.assert_not_called()
+
+    @patch("frigate.api.app.find_config_file")
     def test_wildcard_detect_update_fans_out_to_all_cameras(self, mock_find_config):
         """config/cameras/*/detect fans out to all cameras."""
         config_path = self._write_config_file()

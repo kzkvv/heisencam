@@ -1380,14 +1380,19 @@ def config_set(request: Request, body: AppConfigSetBody):
                 request.app.dispatcher.clear_runtime_state_for_yaml_keys(updates.keys())
 
             if body.requires_restart == 0 or body.update_topic:
-                old_config: FrigateConfig = request.app.frigate_config
-                swap_runtime_config(request.app, config)
+                published = swap_runtime_config(request.app, config)
 
-                if body.update_topic:
+                if body.update_topic and body.update_topic not in published:
                     if body.update_topic.startswith("config/cameras/"):
                         _, _, camera, field = body.update_topic.split("/")
 
-                        if camera == "*":
+                        if field == "remove":
+                            # The swap publishes real removals. A retry no longer
+                            # has an old camera object to send.
+                            logger.debug(
+                                "Ignoring redundant camera removal for %s", camera
+                            )
+                        elif camera == "*":
                             # Wildcard: fan out update to all cameras
                             enum_value = CameraConfigUpdateEnum[field]
                             for camera_name in config.cameras:
@@ -1401,8 +1406,6 @@ def config_set(request: Request, body: AppConfigSetBody):
                         else:
                             if field == "add":
                                 settings = config.cameras[camera]
-                            elif field == "remove":
-                                settings = old_config.cameras[camera]
                             else:
                                 settings = config.get_nested_object(body.update_topic)
 
