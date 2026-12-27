@@ -9,6 +9,7 @@ from frigate.config import BirdseyeModeEnum, FrigateConfig
 from frigate.detectors import DetectorTypeEnum
 from frigate.util.builtin import deep_merge
 from frigate.util.config import resolve_ffmpeg_path
+from frigate.util.object import is_object_filtered
 
 
 class TestConfig(unittest.TestCase):
@@ -368,6 +369,35 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(entry["dog"].min_hits, 3)
         self.assertEqual(entry["dog"].window_seconds, 1.5)
         self.assertEqual(config.cameras["yard"].objects.fresh_confirmation, {})
+
+    def test_confirmation_area_is_independent_of_tracking_area(self):
+        filters = {"min_area": 25}
+        self.minimal["cameras"]["back"]["objects"] = {"filters": {"person": filters}}
+
+        def settings():
+            camera = FrigateConfig.parse_object(self.minimal).cameras["back"]
+            return camera.objects.filters["person"]
+
+        self.assertEqual(settings().min_confirmation_area, 0)
+        for area, pixels in ((200, 200), (0.01, 20736)):
+            with self.subTest(area=area):
+                filters["min_confirmation_area"] = area
+                person = settings()
+                self.assertEqual(person.min_area, 25)
+                self.assertEqual(person.min_confirmation_area, pixels)
+                for box_area, rejected in ((24, True), (25, False)):
+                    self.assertEqual(
+                        is_object_filtered(
+                            ("person", 0.8, (1, 1, 6, 6), box_area, 1.0),
+                            ["person"],
+                            {"person": person},
+                        ),
+                        rejected,
+                    )
+        for invalid in (-1, 1.5, float("inf")):
+            with self.subTest(invalid=invalid), self.assertRaises(ValidationError):
+                filters["min_confirmation_area"] = invalid
+                settings()
 
     def test_strong_confirmation_is_opt_in_and_validated(self):
         motion = {"min_score": 0.6}

@@ -73,6 +73,68 @@ class TestDetectionEvidence(unittest.TestCase):
         self.assertFalse(self.obj.false_positive)
         self.assertAlmostEqual(self.obj.top_score, 0.9)
 
+    def test_confirmation_area_applies_to_median_and_fresh_rules(self):
+        camera = self.obj.camera_config
+        camera.objects.filters["person"].min_confirmation_area = 3081
+        small = {**self.initial, "area": 3000, "box": (1, 1, 31, 101)}
+        self.obj.score_history = [0.8] * 5
+        self.obj.update(1.0, small, False)
+        self._observe(self.obj, 1.25, fresh=False)
+        self.obj.update(1.5, self.initial.copy(), False)
+        self.assertGreater(self.obj.computed_score, 0.7)
+        self.assertTrue(self.obj.false_positive)
+        self._observe(self.obj, 1.75)
+        self.assertFalse(self.obj.false_positive)
+
+        for motion in (
+            None,
+            FreshConfirmationMotionConfig(
+                min_score=0.6, min_strong_hits=2, min_span_seconds=0.4
+            ),
+        ):
+            with self.subTest(motion=motion):
+                camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+                    mode="enabled", min_hits=2, motion=motion
+                )
+                obj = TrackedObject(
+                    self.model,
+                    camera,
+                    None,
+                    {},
+                    {**small, "score_history": [0.62] * 10},
+                    initial_frame_time=1.0,
+                )
+                obj.update(1.25, {**small, "frame_time": 1.25}, False)
+                self._observe(obj, 1.75)
+                self.assertTrue(obj.false_positive)
+                self._observe(obj, 2.25)
+                self.assertLess(obj.computed_score, 0.7)
+                self.assertFalse(obj.false_positive)
+
+    def test_only_large_enough_boxes_contribute_to_motion_confirmation(self):
+        camera = self.obj.camera_config
+        camera.objects.filters["person"].min_confirmation_area = 4000
+        camera.objects.fresh_confirmation["person"] = FreshConfirmationConfig(
+            mode="enabled",
+            min_hits=3,
+            motion=FreshConfirmationMotionConfig(min_score=0.6),
+        )
+        self.obj.score_history = [0.62] * 5
+        for frame, width in enumerate((30, 30, 40, 40, 40), 1):
+            left = frame * 15
+            self.obj.update(
+                frame / 2 + 1,
+                {
+                    **self.initial,
+                    "frame_time": frame / 2 + 1,
+                    "box": (left, 10, left + width, 110),
+                    "area": width * 100,
+                    "score": 0.62,
+                },
+                False,
+            )
+            self.assertEqual(self.obj.false_positive, frame < 5)
+
     def test_weak_larger_box_does_not_replace_a_clear_thumbnail(self):
         for frame in range(2, 8):
             self.obj.update(frame, {**self.initial, "frame_time": frame}, True)

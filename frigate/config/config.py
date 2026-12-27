@@ -211,12 +211,9 @@ class RuntimeFilterConfig(FilterConfig):
             config["mask"] = processed_mask
             config["raw_mask"] = processed_mask
 
-        # Convert min_area and max_area to pixels if they're percentages
-        if "min_area" in config:
-            config["min_area"] = convert_area_to_pixels(config["min_area"], frame_shape)
-
-        if "max_area" in config:
-            config["max_area"] = convert_area_to_pixels(config["max_area"], frame_shape)
+        for key in ("min_area", "min_confirmation_area", "max_area"):
+            if key in config:
+                config[key] = convert_area_to_pixels(config[key], frame_shape)
 
         super().__init__(**config)
 

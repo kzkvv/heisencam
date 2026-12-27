@@ -15,14 +15,14 @@ The detector reports a score for each box. The tracker ignores boxes below `min_
 
 For example, consider an unconfirmed track with a score history of 0.62, 0.74 and 0.68. Set `min_score` to 0.60 and `threshold` to 0.75. With fresh confirmation off, the next six frames produce these results.
 
-| Frame | Observation                 | Score added | Median | Confirmed |
-| ----- | --------------------------- | ----------- | ------ | --------- |
-| 1     | New box                     | 0.82        | 0.71   | No        |
-| 2     | Only box scores 0.55, below the filter | 0.00 | 0.68   | No        |
-| 3     | Cached box                  | None        | 0.68   | No        |
-| 4     | New box                     | 0.90        | 0.71   | No        |
-| 5     | New box                     | 0.87        | 0.74   | No        |
-| 6     | New box                     | 0.86        | 0.78   | Yes       |
+| Frame | Observation                            | Score added | Median | Confirmed |
+| ----- | -------------------------------------- | ----------- | ------ | --------- |
+| 1     | New box                                | 0.82        | 0.71   | No        |
+| 2     | Only box scores 0.55, below the filter | 0.00        | 0.68   | No        |
+| 3     | Cached box                             | None        | 0.68   | No        |
+| 4     | New box                                | 0.90        | 0.71   | No        |
+| 5     | New box                                | 0.87        | 0.74   | No        |
+| 6     | New box                                | 0.86        | 0.78   | Yes       |
 
 The tracking details show three different scores.
 
@@ -128,7 +128,13 @@ False positives can also be reduced by filtering a detection based on its shape.
 
 ### Object Area
 
-`min_area` and `max_area` filter on the area of an objects bounding box and can be used to reduce false positives that are outside the range of expected sizes. For example when a leaf is detected as a dog or when a large tree is detected as a person, these can be reduced by adding a `min_area` / `max_area` filter. These values can either be in pixels or as a percentage of the frame (for example, 0.12 represents 12% of the frame).
+The detector discards boxes smaller than `min_area` or larger than `max_area` before tracking. Use an integer for pixels or a fraction of the detection frame, such as `0.01` for 1%.
+
+To keep tracking a distant subject until it gets closer, set `min_confirmation_area` for that camera and label. Smaller boxes still contribute to the standard score history. First confirmation requires a fresh detection at or above the specified area. Only boxes that meet this limit can count toward [fresh confirmation](#fresh-track-confirmation), including in shadow mode. Once confirmed, a track stays confirmed as it moves away.
+
+The default is `0` (disabled). This filter runs after tracking, so it can suppress alerts without saving detector work. Choose a value using the smallest real subjects in your recordings. A subject that stays below the limit for the entire track can be missed. Setting `min_confirmation_area` also affects standard confirmation while `fresh_confirmation` is in shadow mode.
+
+In a zone filter, `min_confirmation_area` applies only to entry into that zone. Area, aspect ratio and location are checked on the same frame. A smaller box inside the zone does not by itself cause an exit.
 
 ### Object Proportions
 
@@ -149,12 +155,13 @@ Conceptually, a ratio of 1 is a square, 0.5 is a "tall skinny" box, and 2 is a "
 
 Navigate to <NavPath path="Settings > Global configuration > Objects" /> to set shape filters globally.
 
-| Field                                              | Description                                                              |
-| -------------------------------------------------- | ------------------------------------------------------------------------ |
-| **Object filters > Person > Minimum object area**  | Minimum bounding box area in pixels (or decimal for percentage of frame) |
-| **Object filters > Person > Maximum object area**  | Maximum bounding box area in pixels (or decimal for percentage of frame) |
-| **Object filters > Person > Minimum aspect ratio** | Minimum width/height ratio of the bounding box                           |
-| **Object filters > Person > Maximum aspect ratio** | Maximum width/height ratio of the bounding box                           |
+| Field                                                   | Description                                                              |
+| ------------------------------------------------------- | ------------------------------------------------------------------------ |
+| **Object filters > Person > Minimum object area**       | Minimum bounding box area in pixels (or decimal for percentage of frame) |
+| **Object filters > Person > Minimum confirmation area** | Smallest fresh box that can confirm a track                              |
+| **Object filters > Person > Maximum object area**       | Maximum bounding box area in pixels (or decimal for percentage of frame) |
+| **Object filters > Person > Minimum aspect ratio**      | Minimum width/height ratio of the bounding box                           |
+| **Object filters > Person > Maximum aspect ratio**      | Maximum width/height ratio of the bounding box                           |
 
 To override shape filters for a specific camera, navigate to <NavPath path="Settings > Camera configuration > Objects" /> and select the camera.
 
@@ -180,6 +187,7 @@ cameras:
       filters:
         person:
           min_area: 5000
+          min_confirmation_area: 7500
           max_area: 100000
 ```
 

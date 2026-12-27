@@ -191,6 +191,63 @@ class TestPersonDetectionLatency(unittest.TestCase):
             [self._timestamp(3), self._timestamp(5)],
         )
 
+    def test_confirmation_area_keeps_tracking_until_a_large_enough_frame(self) -> None:
+        self.camera.objects.filters["person"].min_confirmation_area = 5000
+        self.camera.mqtt.enabled = True
+        dispatcher = Mock()
+        sender = self._capture_events(dispatcher=dispatcher)
+
+        def snapshots() -> list:
+            return [
+                call
+                for call in dispatcher.publish.call_args_list
+                if call.args[0] == f"{self.camera.name}/person/snapshot"
+            ]
+
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        start = sender.publish.call_args_list[0].args[0]
+        self.assertEqual(start[1], EventStateEnum.start)
+        self.assertEqual(sender.publish.call_count, 1)
+        self.assertIsNone(start[-1]["snapshot"])
+        self.assertEqual(self.review_frames, [])
+        self.assertEqual(snapshots(), [])
+
+        self._track_frame(4, (296, 150, 346, 250), score=0.75)
+        update = sender.publish.call_args_list[-1].args[0]
+        self.assertEqual(update[1], EventStateEnum.update)
+        self.assertEqual(update[-1]["id"], start[-1]["id"])
+        self.assertTrue(update[-1]["has_clip"])
+        self.assertEqual(update[-1]["snapshot"]["area"], 5000)
+        self.assertEqual(self.review_frames, [4])
+        self.assertEqual(len(snapshots()), 1)
+
+        self._track_frame(5, (312, 150, 352, 250))
+        self.assertEqual(self.review_frames, [4, 5])
+
+    def test_zone_confirmation_area_checks_the_entry_frame(self) -> None:
+        zone = ZoneConfig(
+            coordinates="0.4,0.4,0.6,0.4,0.6,0.6,0.4,0.6",
+            filters={"person": {"min_area": 4500, "min_confirmation_area": 5000}},
+            inertia=1,
+        )
+        zone.generate_contour(self.camera.frame_shape)
+        self.camera.zones = {"entry_zone": zone}
+        self.camera.review.alerts.required_zones = ["entry_zone"]
+        self._capture_events()
+        for index, box in enumerate(PERSON_PATH, 1):
+            self._track_frame(index, box)
+        person = next(iter(self.state.tracked_objects.values()))
+        self.assertFalse(person.false_positive)
+        self._track_frame(4, (296, 150, 342, 250))
+        self._track_frame(5, (308, 150, 348, 250))
+        self.assertEqual(person.entered_zones, [])
+        self._track_frame(6, (320, 150, 370, 250))
+        self.assertEqual(person.entered_zones, ["entry_zone"])
+        self.assertTrue(person.has_clip)
+        self._track_frame(7, (332, 150, 372, 250))
+        self.assertEqual(person.current_zones, ["entry_zone"])
+
     def test_weak_moving_person_does_not_trigger_review(self) -> None:
         # Include an update after registration while the person is still visible.
         for index, box in enumerate((*PERSON_PATH, (296, 150, 336, 250)), 1):

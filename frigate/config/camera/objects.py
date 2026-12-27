@@ -82,6 +82,13 @@ class FilterConfig(FrigateBaseModel):
         title="Minimum object area",
         description="Minimum bounding box area (pixels or percentage) required for this object type. Can be pixels (int) or percentage (float between 0.000001 and 0.99).",
     )
+    min_confirmation_area: int | float = Field(
+        default=0,
+        ge=0,
+        allow_inf_nan=False,
+        title="Minimum confirmation area",
+        description="Require a new detection of this size to confirm a track or enter a zone. Smaller boxes can still be tracked. Use pixels or a fraction of the frame. Zero disables this check.",
+    )
     max_area: int | float = Field(
         default=24000000,
         title="Maximum object area",

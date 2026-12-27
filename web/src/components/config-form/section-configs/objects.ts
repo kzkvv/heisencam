@@ -8,14 +8,16 @@ import type { SectionConfigOverrides } from "./types";
 //
 // - Untracked attributes: hide the whole `filters.<attr>` collapsible.
 // - Tracked attributes: strip the FilterConfig fields we don't expose
-//   (`threshold`, `min_ratio`, `max_ratio`) from the form data so RJSF
-//   doesn't surface them as ad-hoc additionalProperties entries under the
+//   from the form data so RJSF doesn't surface them as ad-hoc
+//   additionalProperties entries under the
 //   restricted AttributeFilter schema (see modifySchemaForSection objects
 //   branch). The data is sanitized out symmetrically from the baseline
 //   too, so power-user YAML values for those fields are preserved on save
 //   (buildOverrides only emits diffs of fields the form has seen).
 const ATTRIBUTE_FILTER_HIDDEN_SUBFIELDS = [
   "threshold",
+  "min_confirmation_area",
+  "wide_box_filter",
   "min_ratio",
   "max_ratio",
 ];
@@ -87,6 +89,8 @@ const objects: SectionConfigOverrides = {
     ],
     fieldDocs: {
       "filters.min_area": "/configuration/object_filters#object-area",
+      "filters.min_confirmation_area":
+        "/configuration/object_filters#object-area",
       "filters.max_area": "/configuration/object_filters#object-area",
       "filters.min_score": "/configuration/object_filters#minimum-score",
       "filters.threshold": "/configuration/object_filters#threshold",
@@ -118,6 +122,11 @@ const objects: SectionConfigOverrides = {
         },
       },
       "filters.*.min_area": {
+        "ui:options": {
+          suppressMultiSchema: true,
+        },
+      },
+      "filters.*.min_confirmation_area": {
         "ui:options": {
           suppressMultiSchema: true,
         },
