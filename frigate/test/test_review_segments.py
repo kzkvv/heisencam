@@ -269,3 +269,27 @@ class TestReviewSegments(unittest.TestCase):
         self.assertEqual(detection["objects"], ["cat"])
         self.assertEqual(detection["verified_objects"], [])
         self.assertEqual(detection["sub_labels"], [])
+
+    def test_review_messages_are_independent_snapshots(self) -> None:
+        self._frame(1, {"id": "person", "current_zones": ["entry"]})
+        segment = self.maintainer.active_review_segments["entry"]
+        before = self._saved()[0]["data"]
+        segment.audio.add("bark")
+        self._frame(
+            2,
+            {"id": "person", "start_time": 1, "current_zones": ["yard"]},
+            {"id": "pet", "label": "cat", "sub_label": ("tabby", 0.9)},
+        )
+        self.assertEqual(before["detections"], ["person"])
+        self.assertEqual(before["objects"], ["person"])
+        self.assertEqual(before["zones"], ["entry"])
+        self.assertEqual(before["audio"], [])
+        self.assertEqual(before["sub_labels"], [])
+        self.assertEqual(before["verified_objects"], [])
+        after = self._saved()[-1]["data"]
+        self.assertEqual(after["zones"], ["entry", "yard"])
+        self.assertEqual(after["audio"], ["bark"])
+        self.assertEqual(after["sub_labels"], ["tabby"])
+        self.assertEqual(after["verified_objects"], ["cat-verified"])
+        after["zones"].clear()
+        self.assertEqual(segment.zones, ["entry", "yard"])

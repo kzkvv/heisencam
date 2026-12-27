@@ -1,6 +1,5 @@
 """Maintain review segments in db."""
 
-import copy
 import datetime
 import json
 import logging
@@ -9,6 +8,7 @@ import random
 import string
 import sys
 import threading
+from collections import deque
 from multiprocessing.synchronize import Event as MpEvent
 from pathlib import Path
 from typing import Any
@@ -65,7 +65,7 @@ class PendingReviewSegment:
         self.last_alert_time: float | None = None
         self.last_detection_time: float = frame_time
         # A later detection can still become part of this alert if it resumes.
-        self.follow_ups: list[PendingReviewSegment] = []
+        self.follow_ups: deque[PendingReviewSegment] = deque()
 
         if severity == SeverityEnum.alert:
             self.last_alert_time = frame_time
@@ -122,6 +122,15 @@ class PendingReviewSegment:
             if persist:
                 self.write_thumbnail()
 
+    def write_thumbnail(self) -> None:
+        """Save a selected review thumbnail only when it will be published."""
+        if self.has_frame:
+            Path(self.frame_path).parent.mkdir(parents=True, exist_ok=True)
+            if not cv2.imwrite(
+                self.frame_path, self._frame, [int(cv2.IMWRITE_WEBP_QUALITY), 60]
+            ):
+                logger.error("Failed to write review thumbnail to %s", self.frame_path)
+
     def save_full_frame(self, camera_config: CameraConfig, frame: np.ndarray) -> None:
         color_frame = cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_I420)
         width = int(THUMB_HEIGHT * color_frame.shape[1] / color_frame.shape[0])
@@ -131,15 +140,11 @@ class PendingReviewSegment:
 
         if self._frame is not None:
             self.has_frame = True
-            self.write_thumbnail()
-
-    def write_thumbnail(self) -> None:
-        """Save the selected frame once its review item is known."""
-        Path(self.frame_path).parent.mkdir(parents=True, exist_ok=True)
-        if not cv2.imwrite(
-            self.frame_path, self._frame, [int(cv2.IMWRITE_WEBP_QUALITY), 60]
-        ):
-            logger.error("Failed to write review thumbnail to %s", self.frame_path)
+            Path(self.frame_path).parent.mkdir(parents=True, exist_ok=True)
+            if not cv2.imwrite(
+                self.frame_path, self._frame, [int(cv2.IMWRITE_WEBP_QUALITY), 60]
+            ):
+                logger.error("Failed to write review thumbnail to %s", self.frame_path)
 
     def add_objects(self, objects: list[dict[str, Any]], attributes: list[str]) -> None:
         """Keep the same labels and zones on new, resumed and deferred reviews."""
@@ -169,7 +174,7 @@ class PendingReviewSegment:
             ):
                 break
 
-            self.follow_ups.pop(0)
+            self.follow_ups.popleft()
             self.detections.update(follow_up.detections)
             self.sub_labels.update(follow_up.sub_labels)
             for zone in follow_up.zones:
@@ -185,28 +190,27 @@ class PendingReviewSegment:
             else:
                 end_time = self.last_detection_time
 
-        return copy.deepcopy(
-            {
-                ReviewSegment.id.name: self.id,
-                ReviewSegment.camera.name: self.camera,
-                ReviewSegment.start_time.name: self.start_time,
-                ReviewSegment.end_time.name: end_time,
-                ReviewSegment.severity.name: self.severity.value,
-                ReviewSegment.thumb_path.name: self.frame_path,
-                ReviewSegment.data.name: {
-                    "detections": list(set(self.detections.keys())),
-                    "objects": list(set(self.detections.values())),
-                    "verified_objects": [
-                        o for o in self.detections.values() if "-verified" in o
-                    ],
-                    "sub_labels": list(self.sub_labels.values()),
-                    "zones": self.zones,
-                    "audio": list(self.audio),
-                    "thumb_time": self.thumb_time,
-                    "metadata": None,
-                },
-            }
-        )
+        # Only zones would otherwise share a mutable list with the live segment.
+        return {
+            ReviewSegment.id.name: self.id,
+            ReviewSegment.camera.name: self.camera,
+            ReviewSegment.start_time.name: self.start_time,
+            ReviewSegment.end_time.name: end_time,
+            ReviewSegment.severity.name: self.severity.value,
+            ReviewSegment.thumb_path.name: self.frame_path,
+            ReviewSegment.data.name: {
+                "detections": list(set(self.detections.keys())),
+                "objects": list(set(self.detections.values())),
+                "verified_objects": [
+                    o for o in self.detections.values() if "-verified" in o
+                ],
+                "sub_labels": list(self.sub_labels.values()),
+                "zones": self.zones.copy(),
+                "audio": list(self.audio),
+                "thumb_time": self.thumb_time,
+                "metadata": None,
+            },
+        }
 
 
 class ActiveObjects:
