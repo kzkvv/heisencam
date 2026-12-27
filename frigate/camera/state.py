@@ -650,8 +650,7 @@ class CameraState:
 
                 if self.previous_frame_id is not None:
                     self.frame_manager.close(self.previous_frame_id)
-
-            self.previous_frame_id = frame_name
+                self.previous_frame_id = frame_name
 
     def send_mqtt_snapshot(self, new_obj: TrackedObject, object_type: str) -> None:
         for c in self.callbacks["snapshot"]:
@@ -718,6 +717,11 @@ class CameraState:
         return snapshot_written
 
     def shutdown(self) -> None:
+        # A replacement may reuse the same slot name and dimensions. Drop our
+        # reader without unlinking a segment owned by the capture process.
+        if self.previous_frame_id is not None:
+            self.frame_manager.close(self.previous_frame_id)
+            self.previous_frame_id = None
         for obj in self.tracked_objects.values():
             if not obj.obj_data.get("end_time"):
                 obj.write_thumbnail_to_disk()

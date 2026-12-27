@@ -13,8 +13,12 @@ import queue
 import unittest
 from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
+from uuid import uuid4
+
+import numpy as np
 
 from frigate.camera.maintainer import CameraMaintainer
+from frigate.camera.state import CameraState
 from frigate.config import FrigateConfig
 from frigate.config.camera.updater import (
     CameraConfigUpdateEnum,
@@ -23,6 +27,7 @@ from frigate.config.camera.updater import (
     CameraConfigUpdateTopic,
 )
 from frigate.track.object_processing import TrackedObjectProcessor
+from frigate.util.image import SharedMemoryFrameManager
 
 
 class TestCameraLifecycleBatch(unittest.TestCase):
@@ -226,6 +231,50 @@ class TestCameraLifecycleBatch(unittest.TestCase):
 
 
 class TestMaintainerUnlinkFrameSlotsOnRemove(unittest.TestCase):
+    def test_replacement_at_same_resolution_reads_its_own_frame(self):
+        config = FrigateConfig(
+            mqtt={"enabled": False},
+            cameras={
+                "front": {
+                    "ffmpeg": {
+                        "inputs": [
+                            {"path": "rtsp://example.invalid/live", "roles": ["detect"]}
+                        ]
+                    },
+                    "detect": {"height": 360, "width": 640},
+                }
+            },
+        )
+        shape = config.cameras["front"].frame_shape_yuv
+        size = int(np.prod(shape))
+        for missing in (False, True):
+            with self.subTest(last_frame_missing=missing):
+                slot = f"test_{uuid4().hex[:12]}_frame0"
+                owner = SharedMemoryFrameManager()
+                reader = SharedMemoryFrameManager()
+                try:
+                    old = CameraState("front", config, reader, Mock())
+                    owner.create(slot, size)[:] = bytes([32]) * size
+                    old.update(slot, 1.0, {}, [], [])
+                    before = old.get_current_frame()
+                    if missing:
+                        old.update(f"{slot}_missing", 2.0, {}, [], [])
+                    owner.delete(slot)
+                    owner.create(slot, size)[:] = bytes([200]) * size
+                    old.shutdown()
+
+                    replacement = CameraState("front", config, reader, Mock())
+                    replacement.update(slot, 3.0, {}, [], [])
+                    after, timestamp = replacement.get_current_frame_with_time({})
+                    self.assertEqual(timestamp, 3.0)
+                    self.assertFalse(np.array_equal(before, after))
+                    self.assertEqual(int(replacement._current_frame[0, 0]), 200)
+                    replacement.shutdown()
+                    self.assertNotIn(slot, reader.shm_store)
+                finally:
+                    reader.close(slot)
+                    owner.delete(slot)
+
     def _make_maintainer(self) -> CameraMaintainer:
         """Build a maintainer without invoking __init__ (avoids needing real
         FrigateConfig, queues, multiprocessing manager, etc.). We're only
@@ -243,6 +292,8 @@ class TestMaintainerUnlinkFrameSlotsOnRemove(unittest.TestCase):
             "front_frame2": object(),
             # Different camera; must not be touched.
             "side_frame0": object(),
+            "front_frame_side_frame0": object(),
+            "front_frame2_frame1": object(),
             # Detector input/output buffers are sized by the model and
             # cached by the long-lived DetectorRunner — must not be
             # touched even when their owning camera is removed.

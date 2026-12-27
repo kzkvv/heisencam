@@ -210,15 +210,15 @@ class CameraMaintainer(threading.Thread):
         """Drop the camera's per-frame YUV SHM segments from this
         process's frame_manager and unlink them at the OS level.
 
-        Safe to call after the camera's capture/processor subprocesses
-        have been joined — they no longer hold mappings, so unlink frees
-        the segments immediately. Other long-lived processes that opened
-        these slots will continue using their existing mappings until
-        they call frame_manager.get with a shape that no longer fits
-        (the get path drops and reopens stale refs).
+        Call this after the camera's capture and processing subprocesses
+        have stopped. Readers close their own mappings separately.
         """
         prefix = f"{camera}_frame"
-        names = [n for n in list(self.frame_manager.shm_store) if n.startswith(prefix)]
+        names = [
+            name
+            for name in list(self.frame_manager.shm_store)
+            if name.startswith(prefix) and name[len(prefix) :].isdigit()
+        ]
         for name in names:
             try:
                 self.frame_manager.delete(name)
