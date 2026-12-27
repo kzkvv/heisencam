@@ -5,9 +5,9 @@ from pathlib import Path
 import subprocess
 import unittest
 
-from pin_demo_image import pin_image
+from tools.pin_demo_image import pin_image
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 EXAMPLE = ROOT / "examples/demo/compose.yml"
 
 
