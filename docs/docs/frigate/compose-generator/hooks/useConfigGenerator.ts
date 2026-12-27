@@ -1,4 +1,5 @@
 import { useState, useCallback, useMemo } from "react";
+import { useLocation } from "@docusaurus/router";
 import { deviceMap, hardwareMap, portMap } from "../config";
 import { generateDockerCompose } from "../generator";
 import type { GeneratorInput } from "../generator";
@@ -8,10 +9,14 @@ import type { GeneratorInput } from "../generator";
  * Configuration is loaded synchronously from build-time generated .ts files.
  */
 export function useConfigGenerator(releaseImage: string, releaseRef: string) {
-  const [deviceId, setDeviceId] = useState("stable");
+  const { search } = useLocation();
+  const [deviceId, setDeviceId] = useState(() => {
+    const requested = new URLSearchParams(search).get("device");
+    return requested && deviceMap.has(requested) ? requested : "stable";
+  });
 
   const [hardwareEnabled, setHardwareEnabled] = useState<Record<string, boolean>>(() => {
-    const defaultDevice = deviceMap.get("stable");
+    const defaultDevice = deviceMap.get(deviceId);
     const initial: Record<string, boolean> = {};
     if (defaultDevice) {
       for (const hwId of defaultDevice.autoHardware) {

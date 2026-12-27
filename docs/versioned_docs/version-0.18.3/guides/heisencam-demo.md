@@ -3,7 +3,7 @@ title: Try HeisenCam
 description: Run six sample camera feeds, play their recordings and test detection settings.
 ---
 
-import { ReleaseLink, ReleaseCodeBlock } from "@site/src/components/Release";
+import { ReleaseLink, ReleaseCodeBlock, ReleaseImage } from "@site/src/components/Release";
 
 import DemoLink from "@site/src/components/DemoLink";
 
@@ -11,18 +11,33 @@ The <DemoLink>browser demo</DemoLink> plays recorded street scenes from Californ
 
 ## Run the full recorder
 
-Run these commands on a machine with Git and Docker Compose installed.
+Use Git and Docker Compose on the same host. Start in a new directory. This example uses six bundled recordings and requires no camera credentials.
+
+**Image for this guide**
+
+<ReleaseImage />
 
 <ReleaseCodeBlock language="sh">
-{`git clone --depth 1 --branch {branch} https://github.com/kzkvv/heisencam.git
-cd heisencam/examples/demo
-export HEISENCAM_IMAGE={image}
-docker compose up -d`}
+{[
+  "git clone --depth 1 --branch {branch} \\",
+  "  https://github.com/kzkvv/heisencam.git heisencam-{version} &&",
+  "cd heisencam-{version}/examples/demo &&",
+  "export HEISENCAM_IMAGE={image} &&",
+  "docker compose config --images",
+].join("\n")}
 </ReleaseCodeBlock>
 
-Open [the local dashboard](http://127.0.0.1:8972/). If that port is busy, run `HEISENCAM_PORT=8974 docker compose up -d` and open port 8974 instead. The six inputs are bundled files. Detection runs locally on the CPU and each camera keeps one day of continuous recordings in Docker volumes.
+Continue only if the printed image matches <ReleaseImage />. In a new shell, set `HEISENCAM_IMAGE` again before running Compose.
 
-Open **Events** after the detector has observed some activity. The Capture controls are locked to the configuration file in this example. Edit `config.yml` and restart the service to change them. Run `docker compose down` to stop the example and keep its volumes.
+```sh
+docker compose up -d && docker compose ps
+```
+
+Open [http://127.0.0.1:8972](http://127.0.0.1:8972/) on the Docker host. This sample has no login. Keep the loopback binding. If the port is busy, run `HEISENCAM_PORT=8974 docker compose up -d` and open [port 8974](http://127.0.0.1:8974/).
+
+Wait for six camera tiles. Open **Events** and play a completed event.
+
+Detection runs on the CPU. Each camera keeps one day of continuous recordings. To change capture settings, edit `config.yml` and restart the service. Run `docker compose down` to stop the example and keep its Docker volumes.
 
 ## Connect your cameras
 

@@ -25,18 +25,24 @@ Remove calls to `/api/plus/models`, `/api/events/{event_id}/plus` and `/api/even
 
 ## Updating with Docker
 
-Run these commands from the example Compose directory to use <ReleaseImage />.
+For a standard installation, set the service image to <ReleaseImage /> in your existing Compose file. For an accelerator, choose the [matching hardware variant](./installation.md#docker). Keep your existing volume mappings.
+
+If you use the [six-camera example](../guides/heisencam-demo.md), set the image in that directory first.
 
 <ReleaseCodeBlock language="sh">
 {[
   "export HEISENCAM_IMAGE={image}",
-  "docker compose pull",
-  "docker compose up -d",
-  "docker compose ps",
+  "docker compose config --images",
 ].join("\n")}
 </ReleaseCodeBlock>
 
-Check the camera wall, open a recent recording and inspect detector activity in System. Substitute an image digest to pin the exact build. A custom deployment can use the digest reference directly in the service's `image` setting.
+For a custom installation, run `docker compose config --images` in your deployment directory. Check the resolved image and tag before you proceed.
+
+```sh
+docker compose pull && docker compose up -d && docker compose ps
+```
+
+Verify the version in **System → General**. Play a recent recording from each camera and check [recording health](../configuration/metrics.md#recorder-and-camera-health). Substitute an image digest to pin the exact build. A custom deployment can use the digest reference directly in the service's `image` setting.
 
 ## Home Assistant
 

@@ -1,8 +1,30 @@
 # Six-camera demonstration
 
-Open the [browser demo](https://docs.heisen.cam/demo/) to play sample cameras, Birdseye and recorded person or car detections. The [installation guide](https://docs.heisen.cam/guides/heisencam-demo/) also explains how to run the full recorder.
+[Play a recorded event](https://demo.heisen.cam/events/?cameras=twelfth_avenue&labels=person) in the browser or [open all six cameras](https://demo.heisen.cam/). No account or camera is required.
 
-Run `docker compose up -d` in this directory and open `http://127.0.0.1:8972`. Set `HEISENCAM_PORT` to choose another port and `HEISENCAM_IMAGE` to pin a candidate SHA or digest. Use `docker compose down` to stop the example and keep its volumes.
+## Run the full recorder
+
+Pick a [published release](https://github.com/kzkvv/heisencam/releases/latest) and use the matching image. The original `v2026.11.1` example defaults to a moving candidate, so set the image explicitly. From a new directory with Git and Docker Compose installed, run the following for that release.
+
+```sh
+git clone --depth 1 --branch v2026.11.1 \
+  https://github.com/kzkvv/heisencam.git heisencam-2026.11.1 &&
+cd heisencam-2026.11.1/examples/demo &&
+export HEISENCAM_IMAGE=ghcr.io/kzkvv/heisencam:2026.11.1 &&
+docker compose config --images
+```
+
+Continue only if the output is `ghcr.io/kzkvv/heisencam:2026.11.1`. In a new shell, set `HEISENCAM_IMAGE` again before running Compose. In newer release checkouts the example defaults to the version in `VERSION`. You can override it with an image digest or explicitly choose a candidate for testing.
+
+```sh
+docker compose up -d && docker compose ps
+```
+
+Open [http://127.0.0.1:8972](http://127.0.0.1:8972/) on the Docker host. This sample has no login. Keep the loopback binding. If the port is busy, run `HEISENCAM_PORT=8974 docker compose up -d` and open [port 8974](http://127.0.0.1:8974/).
+
+Wait for six camera tiles. Check [camera recording status](http://127.0.0.1:8972/api/ready/cameras) on your chosen port. Each camera should show `recording: online` once its first valid segment is ready. Open **Events** and play a completed event. Stop with `docker compose down` to keep the sample data.
+
+[Installation guide](https://docs.heisen.cam/guides/heisencam-demo/)
 
 Six simulated inputs loop the included 16-second H.264 files. Three are continuous camera excerpts, and three are time-lapses assembled from eight distinct municipal images held for two seconds each. All six sources were collected on November 26, 2026. The CPU detector tracks people and cars at a configured two frames per second per camera. The example keeps one day of continuous recordings. The database and recordings have separate Docker volumes.
 

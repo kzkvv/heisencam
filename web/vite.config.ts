@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path, { resolve } from "path";
+import { load } from "js-yaml";
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 
@@ -10,6 +12,23 @@ const { default: monacoEditorPlugin } = createRequire(import.meta.url)(
 
 const proxyHost = process.env.PROXY_HOST || "localhost:5000";
 
+// Include only the public sample's label list in the browser demo.
+function demoLabels() {
+  const file = resolve(__dirname, "../examples/demo/config.yml");
+  const config = load(readFileSync(file, "utf8")) as {
+    objects?: { track?: unknown };
+  };
+  const labels = config?.objects?.track;
+  if (
+    !Array.isArray(labels) ||
+    !labels.length ||
+    !labels.every((label) => typeof label === "string" && label.length)
+  ) {
+    throw new Error("The demo needs a list of labels in objects.track");
+  }
+  return labels;
+}
+
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   base:
@@ -18,6 +37,9 @@ export default defineConfig(({ mode }) => ({
       : "/",
   define: {
     "import.meta.vitest": "undefined",
+    __DEMO_TRACKED_LABELS__: JSON.stringify(
+      mode === "demo" ? demoLabels() : [],
+    ),
   },
   server: {
     proxy: {

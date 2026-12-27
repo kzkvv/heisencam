@@ -45,14 +45,19 @@ function volumeLine(vm: VolumeMapping): string {
 // YAML builder — each section returns an array of lines
 // ---------------------------------------------------------------------------
 
+function imageTag(device: DeviceConfig): string {
+  return device.imageTag + (device.imageTagSuffix ?? "");
+}
+
+export function usesUpstreamImage(device: DeviceConfig): boolean {
+  return imageTag(device) !== "stable";
+}
+
 function buildImage(device: DeviceConfig, releaseImage: string): string[] {
-  const tag = device.imageTagSuffix
-    ? `${device.imageTag}${device.imageTagSuffix}`
-    : device.imageTag;
-  if (tag === "stable") {
+  if (!usesUpstreamImage(device)) {
     return [`    image: ${releaseImage}`];
   }
-  return [`    image: ghcr.io/blakeblackshear/frigate:${tag} # Upstream hardware-specific image`];
+  return [`    image: ghcr.io/blakeblackshear/frigate:${imageTag(device)} # Upstream hardware-specific image`];
 }
 
 function buildDevices(

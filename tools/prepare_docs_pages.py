@@ -55,6 +55,15 @@ def prepare(build: Path, docs_url: str, *, demo_preview: bool = False) -> None:
         legacy_page.parent.mkdir(parents=True, exist_ok=True)
         legacy_page.write_text(redirect(docs_url + route), encoding="utf-8")
 
+    # The latest guide lives at the root until the next snapshot archives it.
+    latest = json.loads((ROOT / "docs/versions.json").read_text())[0]
+    upgrade = Path("frigate/updating/index.html")
+    if not (build / upgrade).is_file():
+        raise SystemExit("The release upgrade guide is missing.")
+    permalink = build / latest / upgrade
+    permalink.parent.mkdir(parents=True, exist_ok=True)
+    permalink.write_text(redirect(docs_url + "frigate/updating/"), encoding="utf-8")
+
     demo = build / "demo"
     if demo.exists():
         shutil.rmtree(demo)

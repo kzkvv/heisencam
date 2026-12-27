@@ -17,10 +17,12 @@ export function useReleaseMetadata() {
 }
 
 export function useReleaseTemplate() {
+  const { version } = useDocsVersion();
   const { ref, image } = useReleaseMetadata();
   const sourceName = ref.replace(/^refs\/(heads|tags)\//, "");
   return (template) =>
     template
+      .replaceAll("{version}", version)
       .replaceAll("{ref}", ref)
       .replaceAll("{branch}", sourceName)
       .replaceAll("{encodedBranch}", encodeURIComponent(sourceName))

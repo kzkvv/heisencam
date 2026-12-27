@@ -16,13 +16,9 @@ import DockerComposeGenerator from './compose-generator'
 import Tabs from '@theme/Tabs';
 import TabItem from '@theme/TabItem';
 
-HeisenCam is a Docker container that can be run on any Docker host including as a [Home Assistant App](https://www.home-assistant.io/apps/). Note that the Home Assistant App is **not** the same thing as the integration. The [integration](../integrations/home-assistant.md) is required to integrate HeisenCam into Home Assistant, whether you are running HeisenCam as a standalone Docker container or as a Home Assistant App.
+Run HeisenCam in Docker and connect it to Home Assistant through the [integration](../integrations/home-assistant.md). The app store entry installs the upstream recorder.
 
-:::tip
-
-If you already have HeisenCam installed as a Home Assistant App, check out the [getting started guide](../guides/getting_started.md#configuring-frigate) to configure HeisenCam.
-
-:::
+If HeisenCam is already running, continue to [camera configuration](../guides/getting_started.md#configuring-frigate).
 
 ## Dependencies
 
@@ -53,10 +49,12 @@ The following ports are used by HeisenCam and can be mapped via docker as requir
 
 | Port   | Description                                                                                                                                                                |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `8971` | Authenticated UI and API access without TLS. Reverse proxies should use this port.                                                                                         |
-| `5000` | Internal unauthenticated UI and API access. Access to this port should be limited. Intended to be used within the docker network for services that integrate with HeisenCam. |
+| `8971` | Authenticated web UI and API. HTTPS is enabled by default with a self-signed certificate. Use HTTP only if you explicitly disabled [TLS](../configuration/tls.md). |
+| `5000` | Internal UI and API with no login. Keep this port off untrusted networks. Use the private Docker network for local services. |
 | `8554` | RTSP restreaming. By default, these streams are unauthenticated. Authentication can be configured in go2rtc section of config.                                             |
 | `8555` | WebRTC connections for cameras with two-way talk support.                                                                                                                  |
+
+For a normal installation, open `https://<server>:8971`. The [six-camera example](../guides/heisencam-demo.md#run-the-full-recorder) instead binds `127.0.0.1:8972` to container port `5000` for local HTTP access. Only if a client on the Docker host needs direct access to the internal API, use a loopback mapping such as `127.0.0.1:5000:5000`.
 
 #### Common Docker Compose storage configurations
 
@@ -379,7 +377,6 @@ If you can't use Docker Compose, you can run the container with something simila
   "    --privileged=true \\",
   "    -p 8971:8971 \\",
   "    -p 8554:8554 \\",
-  "    -p 5000:5000 \\",
   "    -p 8555:8555/tcp \\",
   "    -p 8555:8555/udp \\",
   "    --device /dev/memx0 \\",
@@ -551,7 +548,6 @@ Generate a HeisenCam Docker Compose configuration based on your hardware and req
   "          size: 1000000000",
   "    ports:",
   "      - \"8971:8971\"",
-  "      # - \"5000:5000\" # Internal unauthenticated access. Expose carefully.",
   "      - \"8554:8554\" # RTSP feeds",
   "      - \"8555:8555/tcp\" # WebRTC over tcp",
   "      - \"8555:8555/udp\" # WebRTC over udp",
@@ -592,7 +588,7 @@ HeisenCam publishes <ReleaseImage /> for AMD64 and ARM64. Pin `sha-<full commit 
 
 ## Home Assistant App
 
-This section describes the upstream Frigate app. To connect HeisenCam, run the candidate in Docker and configure the [Frigate integration](../integrations/home-assistant.md) in Home Assistant.
+This section describes the upstream Frigate app. To connect HeisenCam, run the 0.18.3 candidate in Docker and configure the [Frigate integration](../integrations/home-assistant.md) in Home Assistant.
 
 :::warning
 
@@ -732,18 +728,18 @@ Run the following commands to install the HeisenCam candidate:
 
 <ReleaseCodeBlock language="shell">
 {[
-  "# Download Frigate image",
+  "# Download the selected HeisenCam image",
   "docker pull {image}",
   "# Create directory to host Frigate config file on QNAP file system.",
   "# E.g., you can choose to create it under /share/Container.",
   "mkdir -p /share/Container/frigate/config",
-  "# Copy the config file prepared in step 2 into the newly created config directory.",
+  "# Copy the config.yml you prepared earlier into the new config directory.",
   "cp path/to/your/config/file /share/Container/frigate/config",
   "# Create directory to host Frigate media files on QNAP file system.",
   "# (if you have a surveillance disk, create media directory on the surveillance disk.",
   "# Example command assumes share_vol2 is the surveillance drive",
   "mkdir -p /share/share_vol2/frigate/media",
-  "# Create Frigate docker container.  Replace shm-size value with the value from preparation step 3.",
+  "# Use the shared memory size calculated for your cameras.",
   "# Also replace the time zone value for 'TZ' in the sample command.",
   "# Example command will create a docker container that uses at most 2 CPUs and 4G RAM.",
   "# You may need to add \"--env=LIBVA_DRIVER_NAME=i965 \\\" to the following docker run command if you",
@@ -778,9 +774,7 @@ Log into QNAP, open Container Station. HeisenCam docker container should be list
 
 :::warning
 
-macOS uses port 5000 for its Airplay Receiver service. If you want to expose port 5000 in HeisenCam for local app and API access the port will need to be mapped to another port on the host e.g. 5001
-
-Failure to remap port 5000 on the host will result in the WebUI and all API endpoints on port 5000 being unreachable, even if port 5000 is exposed correctly in Docker.
+Open the authenticated UI at `https://<server>:8971`. AirPlay Receiver can occupy port 5000 on macOS. If a local client needs the internal API, bind a different host port to loopback, for example `127.0.0.1:5001:5000`.
 
 :::
 
@@ -804,8 +798,6 @@ To allow HeisenCam to use the Apple Silicon Neural Engine / Processing Unit (NPU
   "      - /path/to/your/recordings:/media/frigate",
   "    ports:",
   "      - \"8971:8971\"",
-  "      # If exposing on macOS map to a different host port like 5001 or any other port with no conflicts",
-  "      # - \"5001:5000\" # Internal unauthenticated access. Expose carefully.",
   "      - \"8554:8554\" # RTSP feeds",
   "    extra_hosts:",
   "      # This is very important",
