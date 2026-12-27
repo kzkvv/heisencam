@@ -70,6 +70,57 @@ test.describe("Guest live view @high @mobile", () => {
     expect(sockets).toEqual([]);
   });
 
+  test("a revoked stream switches to the remaining guest camera", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    const entry = { name: "entry", width: 640, height: 360 };
+    const garden = { ...entry, name: "garden" };
+    let catalog = [entry, garden];
+    const sockets: string[] = [];
+    await page.route("**/api/guest/cameras", (route) =>
+      route.fulfill({ json: catalog }),
+    );
+    await page.routeWebSocket("**/live/**", (socket) => {
+      const path = new URL(socket.url()).pathname;
+      sockets.push(path);
+      if (path === "/live/guest/jsmpeg/entry") {
+        catalog = [garden];
+        void socket.close();
+      }
+    });
+
+    await page.goto("/guest");
+    const selector = page.getByRole("combobox", { name: "Camera" });
+    await expect(selector).toHaveValue("garden");
+    await expect(selector.getByRole("option")).toHaveCount(1);
+    await expect
+      .poll(() => sockets)
+      .toEqual(["/live/guest/jsmpeg/entry", "/live/guest/jsmpeg/garden"]);
+  });
+
+  test("losing the final guest stream clears the player", async ({
+    frigateApp,
+  }) => {
+    const { page } = frigateApp;
+    let shared = true;
+    await page.route("**/api/guest/cameras", (route) =>
+      route.fulfill({
+        json: shared ? [{ name: "entry", width: 640, height: 360 }] : [],
+      }),
+    );
+    await page.routeWebSocket("**/live/guest/jsmpeg/entry", (socket) => {
+      shared = false;
+      void socket.close();
+    });
+
+    await page.goto("/guest");
+    await expect(page.getByText("No live cameras are shared.")).toBeVisible();
+    await expect(page.getByRole("combobox")).toHaveCount(0);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+  });
+
   test("invalid camera data stays unavailable until a valid reload", async ({
     frigateApp,
   }) => {

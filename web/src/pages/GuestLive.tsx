@@ -25,7 +25,7 @@ export default function GuestLive() {
 
 function GuestLiveView() {
   const { t } = useTranslation("components/auth");
-  const { data: cameras, error, isLoading } = useGuestLiveCameras();
+  const { data: cameras, error, isLoading, mutate } = useGuestLiveCameras();
   const [selected, setSelected] = useState<string>();
   const camera =
     cameras?.find((camera) => camera.name === selected) ?? cameras?.[0];
@@ -63,7 +63,11 @@ function GuestLiveView() {
                 ))}
               </select>
             </label>
-            <GuestStream key={camera.name} camera={camera} />
+            <GuestStream
+              key={camera.name}
+              camera={camera}
+              refreshCatalog={() => void mutate()}
+            />
           </>
         ) : (
           <p role="status">{t("guest.noCameras")}</p>
@@ -73,7 +77,13 @@ function GuestLiveView() {
   );
 }
 
-function GuestStream({ camera }: { camera: GuestLiveCamera }) {
+function GuestStream({
+  camera,
+  refreshCatalog,
+}: {
+  camera: GuestLiveCamera;
+  refreshCatalog: () => void;
+}) {
   const { t } = useTranslation("components/auth");
   const containerRef = useRef<HTMLDivElement>(null);
   const [playing, setPlaying] = useState(false);
@@ -99,6 +109,10 @@ function GuestStream({ camera }: { camera: GuestLiveCamera }) {
         useWebGL
         guest
         onPlaying={() => setPlaying(true)}
+        onDisconnect={() => {
+          setPlaying(false);
+          refreshCatalog();
+        }}
       />
     </div>
   );
