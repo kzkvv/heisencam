@@ -218,8 +218,8 @@ class TestResolveMediaUri(unittest.TestCase):
         self._assert("/exports/", MediaAuthResolution.LISTING_MULTI_CAMERA)
 
 
-class TestExportResolution(unittest.TestCase):
-    """Export resolution requires a DB lookup."""
+class TestDatabaseMediaResolution(unittest.TestCase):
+    """Resolve event recordings and exports using their database records."""
 
     def setUp(self):
         migrate_db = SqliteExtDatabase("test.db")
@@ -249,6 +249,31 @@ class TestExportResolution(unittest.TestCase):
             thumb_path=f"/media/frigate/exports/{filename}.jpg",
             in_progress=False,
         ).execute()
+
+    def test_vod_event_is_scoped_to_its_camera(self):
+        for camera in ("front_door", "back_door"):
+            Event.insert(
+                id=f"sample-{camera}",
+                camera=camera,
+                label="person",
+                start_time=1000,
+                end_time=1010,
+                false_positive=False,
+                zones=[],
+                data={},
+            ).execute()
+
+        for name, denial in (
+            ("front_door", None),
+            ("back_door", 403),
+            ("missing", 403),
+        ):
+            path = f"/vod/event/sample-{name}/index.m3u8"
+            self.assertEqual(
+                deny_response_for_media_uri(path, "limited_user", self.config),
+                denial,
+                path,
+            )
 
     def test_export_resolves_camera(self):
         self._insert_export(
@@ -288,6 +313,27 @@ class TestDenyResponseForMediaUri(unittest.TestCase):
 
     def _deny(self, url, role):
         return deny_response_for_media_uri(url, role, self.config)
+
+    def test_vod_rejects_other_cameras_before_the_mapping_request(self):
+        for template in (
+            "/vod/{}/start/1000/end/1010/master.m3u8",
+            "/vod/{}/start/1000/end/1010/seg-1-v1-x3.m4s",
+            "/vod/clip/{}/start/1000/end/1010/index.m3u8",
+            "/vod/2026-10/1/10/{}/index.m3u8",
+            "/vod/2026-10/1/10/{}/America,New_York/index.m3u8",
+        ):
+            with self.subTest(path=template):
+                self.assertIsNone(
+                    self._deny(template.format("front_door"), "limited_user")
+                )
+                self.assertEqual(
+                    self._deny(template.format("back_door"), "limited_user"), 403
+                )
+                self.assertIsNone(self._deny(template.format("back_door"), "viewer"))
+                self.assertIsNone(self._deny(template.format("back_door"), "admin"))
+        self.assertIsNone(
+            self._deny("/api/vod/back_door/start/1000/end/1010", "limited_user")
+        )
 
     def test_admin_always_allowed(self):
         self.assertIsNone(self._deny("/clips/back_door-1.jpg", "admin"))
