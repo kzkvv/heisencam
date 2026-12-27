@@ -28,9 +28,11 @@ To choose the version yourself, set `VERSION`, run `python3 tools/pin_demo_image
 
 Update the guides in `docs/docs/` and the API schema in `docs/static/frigate-api.yaml` for the upcoming release. Keep version-specific data and images beside the guide that uses them, and link to other guides by their Markdown file paths.
 
-Set the full Git ref and Docker image for the release in `releases.json`. Use a tag ref such as `refs/tags/v2026.11.1` for a calendar release. The `current` entry applies to Next. The `{ref}` placeholder expands to the full Git ref, and `{branch}` expands to its short name. Use those placeholders with `ReleaseLink`, or use them with `{image}` in `ReleaseCodeBlock` examples. Use a placeholder like `{image-tensorrt}` for a hardware variant. The detector catalogue supports `{encodedBranch}` for Colab URLs. Before publishing, CI checks that the latest release's Git ref and image exist.
+Set the full Git ref and Docker image for the release in `releases.json`. Use a tag ref such as `refs/tags/v2026.11.1` for a calendar release. The `current` entry applies to Next. The `{ref}` placeholder expands to the full Git ref, `{branch}` to its short name and `{version}` to the documentation version. Use those placeholders with `ReleaseLink`, or use them with `{image}` in `ReleaseCodeBlock` examples. Use a placeholder like `{image-tensorrt}` for a hardware variant. The detector catalogue supports `{encodedBranch}` for Colab URLs. Before publishing, CI checks that the latest release's Git ref and image exist.
 
 From `docs/`, run `npm run snapshot` for a stable release. It reads the release number from the root `VERSION` file, generates the Docker Compose settings and API reference, and copies the documentation, data, API schema, and sidebar into versioned files. Commit the resulting `versions.json` and the new directories and sidebar under `versioned_docs/` and `versioned_sidebars/`.
+
+When publishing a GitHub Release, use the rendered upgrade link at `https://docs.heisen.cam/<version>/frigate/updating/`. While a version is latest, Pages redirects that address to the root guide. When a later version takes its place, the original address serves the archived guide. Check the published URL before using it. The [2026.11.1 release text](release-notes/2026.11.1.md) includes the migration and local demo instructions.
 
 ## Test the browser demo with the documentation
 

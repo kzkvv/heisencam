@@ -96,6 +96,9 @@ jobs:
           python3 tools/check_pages_links.py docs/build --docs-url "$HEISENCAM_DOCS_URL"
         env:
           HEISENCAM_DOCS_URL: ${{ steps.pages.outputs.base_url }}
+      - name: Check published release instructions and the permanent upgrade link
+        run: node --test scripts/release-pages.test.mjs
+        working-directory: docs
       - uses: actions/upload-pages-artifact@v4
         if: github.event_name != 'pull_request'
         with:
