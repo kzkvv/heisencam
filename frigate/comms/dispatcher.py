@@ -42,6 +42,7 @@ from frigate.const import (
 )
 from frigate.models import Event, Previews, Recordings, ReviewSegment
 from frigate.ptz.onvif import OnvifCommandEnum, OnvifController
+from frigate.record.change_indexer import ChangeIndexer
 from frigate.types import ModelStatusTypesEnum, TrackedObjectUpdateTypesEnum
 from frigate.util.object import get_camera_regions_grid
 from frigate.util.services import restart_frigate
@@ -59,12 +60,14 @@ class Dispatcher:
         onvif: OnvifController,
         ptz_metrics: dict[str, PTZMetrics],
         communicators: list[Communicator],
+        change_index: ChangeIndexer | None = None,
     ) -> None:
         self.config = config
         self.config_updater = config_updater
         self.onvif = onvif
         self.ptz_metrics = ptz_metrics
         self.comms = communicators
+        self.change_index = change_index
         self.camera_activity = CameraActivityManager(config, self.publish)
         self.audio_activity = AudioActivityManager(config, self.publish)
         self.model_state: dict[str, ModelStatusTypesEnum] = {}
@@ -156,6 +159,8 @@ class Dispatcher:
 
         def handle_insert_many_recordings() -> None:
             Recordings.insert_many(payload).execute()
+            if self.change_index is not None:
+                self.change_index.on_recordings(payload, self.config.cameras)
 
         def handle_request_region_grid() -> Any:
             camera = payload

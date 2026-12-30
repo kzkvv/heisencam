@@ -73,6 +73,7 @@ from frigate.object_detection.base import ObjectDetectProcess
 from frigate.output.output import OutputProcess
 from frigate.ptz.autotrack import PtzAutoTrackerThread
 from frigate.ptz.onvif import OnvifController
+from frigate.record.change_indexer import ChangeIndexer
 from frigate.record.cleanup import RecordingCleanup
 from frigate.record.export import migrate_exports
 from frigate.record.record import RecordProcess
@@ -337,12 +338,18 @@ class FrigateApp:
         comms.append(WebSocketClient(self.config))
         comms.append(self.inter_process_communicator)
 
+        self.change_index = None
+        if any(c.record.change_index for c in self.config.cameras.values()):
+            self.change_index = ChangeIndexer(self.db)
+            self.change_index.start()
+
         self.dispatcher = Dispatcher(
             self.config,
             self.inter_config_updater,
             self.onvif_controller,
             self.ptz_metrics,
             comms,
+            change_index=self.change_index,
         )
 
     def init_profile_manager(self) -> None:
@@ -713,6 +720,8 @@ class FrigateApp:
         self.review_segment_process.join()
 
         self.dispatcher.stop()
+        if self.change_index is not None:
+            self.change_index.stop()
         self.ptz_autotracker_thread.join()
 
         self.event_cleanup.join()

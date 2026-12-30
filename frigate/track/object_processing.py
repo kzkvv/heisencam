@@ -84,6 +84,7 @@ class TrackedObjectProcessor(threading.Thread):
                 CameraConfigUpdateEnum.enabled,
                 CameraConfigUpdateEnum.motion,
                 CameraConfigUpdateEnum.objects,
+                CameraConfigUpdateEnum.record,
                 CameraConfigUpdateEnum.remove,
                 CameraConfigUpdateEnum.timestamp_style,
                 CameraConfigUpdateEnum.zones,
@@ -244,6 +245,11 @@ class TrackedObjectProcessor(threading.Thread):
         camera_state.on("end", end)
         camera_state.on("snapshot", snapshot)
         camera_state.on("camera_activity", camera_activity)
+        if (
+            self.dispatcher.change_index is not None
+            and camera_state.camera_config.record.change_index
+        ):
+            camera_state.on("frame", self.dispatcher.change_index.on_frame)
         self.camera_states[camera] = camera_state
 
     def should_save_snapshot(
