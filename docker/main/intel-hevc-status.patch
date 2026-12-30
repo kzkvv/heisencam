@@ -1,0 +1,28 @@
+Intel iHD 25.2.6: retire HEVC reports through the newest use of a surface.
+
+When FFmpeg drops frames before hwdownload, a decode surface can appear
+several times in the pending queue. Stopping at its oldest use leaves stale
+reports in the ring until its read and write positions coincide. Search
+backwards for HEVC, keeping the offset relative to the oldest report so
+the existing retirement loop and all error checks stay intact.
+
+Revisit on driver upgrades: https://github.com/intel/media-driver/issues/2033
+
+--- a/media_driver/linux/common/codec/ddi/media_libva_decoder.cpp
++++ b/media_driver/linux/common/codec/ddi/media_libva_decoder.cpp
+@@ -377,9 +377,13 @@ VAStatus DdiDecode_StatusReport (legacy decoder)
+-            for (i = 0; i < uNumAvailableReport; i++)
++            const bool newestFirst = decoder->GetStandard() == CODECHAL_HEVC;
++            i = uNumAvailableReport;
++            for (uint32_t offset = 0; offset < uNumAvailableReport; ++offset)
+             {
+-                int32_t index = (decodeStatusBuf->m_firstIndex + i) & (CODECHAL_DECODE_STATUS_NUM - 1);
++                const uint32_t candidate = newestFirst ? uNumAvailableReport - 1 - offset : offset;
++                int32_t index = (decodeStatusBuf->m_firstIndex + candidate) & (CODECHAL_DECODE_STATUS_NUM - 1);
+                 if ((decodeStatusBuf->m_decodeStatus[index].m_decodeStatusReport.m_currDecodedPicRes.bo == surface->bo) ||
+                     (decoder->GetStandard() == CODECHAL_VC1 && decodeStatusBuf->m_decodeStatus[index].m_decodeStatusReport.m_deblockedPicResOlp.bo == surface->bo))
+                 {
++                    i = candidate;
+                     break;
+                 }
+             }
