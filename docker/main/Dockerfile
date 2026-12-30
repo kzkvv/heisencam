@@ -52,12 +52,12 @@ RUN --mount=type=tmpfs,target=/tmp --mount=type=tmpfs,target=/var/cache/apt \
     --mount=type=cache,target=/root/.ccache \
     /deps/build_sqlite_vec.sh
 
-# Build intel-media-driver from source against bookworm's system libva so it
-# works with Debian 12's glibc/libstdc++ (pre-built noble/trixie packages
-# require glibc 2.38 which is not available on bookworm).
+# Build iHD on Bookworm to keep its glibc and libstdc++ requirements compatible
+# with the runtime.
 FROM base AS intel-media-driver
 ARG DEBIAN_FRONTEND
 RUN --mount=type=bind,source=docker/main/build_intel_media_driver.sh,target=/deps/build_intel_media_driver.sh \
+    --mount=type=bind,source=docker/main/intel-hevc-status.patch,target=/deps/intel-hevc-status.patch \
     /deps/build_intel_media_driver.sh
 
 FROM wget AS go2rtc

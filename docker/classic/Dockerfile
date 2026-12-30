@@ -20,7 +20,15 @@ ARG TARGETARCH
 COPY docker/main/install_go2rtc.sh /tmp/install_go2rtc.sh
 RUN bash /tmp/install_go2rtc.sh
 
+# The upstream runtime ships the unpatched iHD driver on amd64.
+FROM debian:12 AS intel-media-driver
+ARG DEBIAN_FRONTEND=noninteractive
+RUN --mount=type=bind,source=docker/main/build_intel_media_driver.sh,target=/deps/build_intel_media_driver.sh \
+    --mount=type=bind,source=docker/main/intel-hevc-status.patch,target=/deps/intel-hevc-status.patch \
+    /deps/build_intel_media_driver.sh
+
 FROM ${FRIGATE_BASE}
+COPY --from=intel-media-driver /rootfs/ /
 ARG HEISENCAM_REVISION=development
 ARG HEISENCAM_CHANNEL=development
 ENV HEISENCAM_REVISION=$HEISENCAM_REVISION HEISENCAM_CHANNEL=$HEISENCAM_CHANNEL
