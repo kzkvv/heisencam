@@ -652,6 +652,12 @@ class CameraState:
                     self.frame_manager.close(self.previous_frame_id)
                 self.previous_frame_id = frame_name
 
+        # This owned array is replaced on the next update, never reused like
+        # the capture slot. Run observers outside the live snapshot lock.
+        if current_frame is not None:
+            for callback in self.callbacks.get("frame", ()):
+                callback(self.camera_config, frame_time, self._current_frame)
+
     def send_mqtt_snapshot(self, new_obj: TrackedObject, object_type: str) -> None:
         for c in self.callbacks["snapshot"]:
             updated = c(self.name, new_obj)

@@ -19,6 +19,41 @@ To keep a specific clip beyond your retention window, [export](../usage/exports.
 
 H265 recordings can be viewed in Chrome 108+, Edge and Safari only. All other browsers require recordings to be encoded with H264.
 
+## Find changes in a recorded area
+
+Enable `record.change_index` on a fixed camera to search for changes in a rectangle chosen **after** recording. The detection and recording streams must show the same view. Add the option to the camera's existing configuration and restart HeisenCam.
+
+```yaml
+cameras:
+  front:
+    record:
+      enabled: true
+      change_index: true
+```
+
+Indexing is off by default. HeisenCam samples the brightness of already decoded detection frames up to four times per second. A background worker stores compressed tile changes in the database for new, retained recordings. It saves no extra video or thumbnails. Disk use depends on scene activity. Deleting a recording removes its index. Disabling the option stops new indexing and hides these results until you enable it again.
+
+Users with access to the camera can call `POST /api/front/search/change-candidates`. This feature is available through the API. The existing motion search works independently.
+
+```json
+{
+  "start_time": 1767225600,
+  "end_time": 1767229200,
+  "box": [0.2, 0.1, 0.7, 0.9],
+  "limit": 10
+}
+```
+
+- Times are Unix seconds. The start is inclusive and the end is exclusive. A request can cover up to 24 hours and 12,000 recording segments.
+- `box` contains left, top, right and bottom coordinates from 0 to 1. Select at least two cells on each axis of the 48 by 36 grid.
+- Results default to the latest ten changes. Set `limit` from 1 to 100. To search from a frame where an object was visible, pass its time in `anchor_at`. Set `later` to `true` for the next changes, oldest first. A change spanning the anchor can appear in either direction.
+
+Each candidate has a `before_at` and an `after_at`. A brief change, such as a door opening and closing, can also have a `middle_at`. These times come from the detection stream. Check the original video around the interval. Stream delays can shift the apparent time, lighting can cause false matches, and small or brief changes can be missed.
+
+Check `partial` before interpreting empty results. Recordings made before indexing was enabled, missing frames, and an overloaded worker can leave gaps. The worker skips optional work when its queue fills. If two samples are more than 750 milliseconds apart, the search evaluates the two sides independently. It cannot tell when a change happened during that gap.
+
+The response counts usable index blocks in `indexed_segments` and missing or invalid blocks in `unindexed_segments`. A gap with no recording or a block with sparse samples can make `partial` true even if every available segment has an index. Check the original recordings wherever coverage is incomplete. If `has_more` is true, narrow the interval or move the anchor to see additional candidates.
+
 ## Common recording configurations
 
 ### Most conservative: Ensure all video is saved

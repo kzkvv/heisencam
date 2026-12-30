@@ -6664,6 +6664,47 @@ paths:
       security:
         - frigateUserAuth: []
       x-required-role: camera
+  /{camera_name}/search/change-candidates:
+    post:
+      tags:
+        - Motion Search
+      summary: Find indexed change candidates
+      description: |-
+        **Access:** Authenticated user with access to the referenced camera.
+
+        Return candidate times from the detection stream. Check the original recordings to confirm each change and review gaps in coverage.
+      operationId: change_candidates__camera_name__search_change_candidates_post
+      parameters:
+        - name: camera_name
+          in: path
+          required: true
+          schema:
+            anyOf:
+              - type: string
+              - type: 'null'
+            title: Camera Name
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeSearchRequest'
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChangeResults'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+      security:
+        - frigateUserAuth: []
+      x-required-role: camera
   /{camera_name}/search/motion:
     post:
       tags:
@@ -7438,6 +7479,95 @@ components:
       required:
         - value
       title: CameraSetBody
+    ChangeCandidate:
+      properties:
+        before_at:
+          type: number
+          title: Before At
+        after_at:
+          type: number
+          title: After At
+        middle_at:
+          anyOf:
+            - type: number
+            - type: 'null'
+          title: Middle At
+      type: object
+      required:
+        - before_at
+        - after_at
+        - middle_at
+      title: ChangeCandidate
+    ChangeResults:
+      properties:
+        candidates:
+          items:
+            $ref: '#/components/schemas/ChangeCandidate'
+          type: array
+          title: Candidates
+        indexed_segments:
+          type: integer
+          title: Indexed Segments
+        unindexed_segments:
+          type: integer
+          title: Unindexed Segments
+        partial:
+          type: boolean
+          title: Partial
+        has_more:
+          type: boolean
+          title: Has More
+      type: object
+      required:
+        - candidates
+        - indexed_segments
+        - unindexed_segments
+        - partial
+        - has_more
+      title: ChangeResults
+    ChangeSearchRequest:
+      properties:
+        start_time:
+          type: number
+          minimum: 0.0
+          title: Start Time
+        end_time:
+          type: number
+          exclusiveMinimum: 0.0
+          title: End Time
+        box:
+          prefixItems:
+            - type: number
+            - type: number
+            - type: number
+            - type: number
+          type: array
+          maxItems: 4
+          minItems: 4
+          title: Box
+          description: Normalized left, top, right, bottom
+        limit:
+          type: integer
+          maximum: 100.0
+          minimum: 1.0
+          title: Limit
+          default: 10
+        anchor_at:
+          anyOf:
+            - type: number
+            - type: 'null'
+          title: Anchor At
+        later:
+          type: boolean
+          title: Later
+          default: false
+      type: object
+      required:
+        - start_time
+        - end_time
+        - box
+      title: ChangeSearchRequest
+      description: Search one rectangle for changes within a day.
     ChaptersEnum:
       type: string
       enum:

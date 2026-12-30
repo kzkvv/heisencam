@@ -419,6 +419,10 @@
       "label": "Enable recording",
       "description": "Enable or disable recording for this camera."
     },
+    "change_index": {
+      "label": "Index recording changes",
+      "description": "Build a compact change index from decoded detection frames for new recordings. Requires a restart."
+    },
     "expire_interval": {
       "label": "Record cleanup interval",
       "description": "Minutes between cleanup passes that remove expired recording segments."

@@ -116,6 +116,11 @@ class RecordConfig(FrigateBaseModel):
         title="Enable recording",
         description="Enable or disable recording for all cameras; can be overridden per-camera.",
     )
+    change_index: bool = Field(
+        default=False,
+        title="Index recording changes",
+        description="Build a compact change index from decoded detection frames for new recordings. Requires a restart.",
+    )
     expire_interval: int = Field(
         default=60,
         title="Record cleanup interval",

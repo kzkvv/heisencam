@@ -563,6 +563,9 @@ record:
   # WARNING: If recording is disabled in the config, turning it on via
   #          the UI or MQTT later will have no effect.
   enabled: False
+  # Index changes in new recordings using the decoded detection frames.
+  # Requires a restart. The two streams should show the same view.
+  change_index: False
   # Optional: Number of minutes to wait between cleanup runs (default: shown below)
   # This can be used to reduce the frequency of deleting recording segments from disk if you want to minimize i/o
   expire_interval: 60

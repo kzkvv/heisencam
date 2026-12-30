@@ -1,9 +1,10 @@
 """Motion search API for detecting changes within a region of interest."""
 
 import logging
+import threading
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
@@ -17,11 +18,61 @@ from frigate.jobs.motion_search import (
     get_motion_search_job,
     start_motion_search_job,
 )
+from frigate.models import Recordings
+from frigate.record.change_query import ChangeResults, InvalidChangeQuery, query_changes
 from frigate.types import JobStatusTypesEnum
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=[Tags.motion_search])
+
+_change_search_slots = threading.BoundedSemaphore(2)
+
+
+class ChangeSearchRequest(BaseModel):
+    """Search one rectangle for changes within a day."""
+
+    start_time: float = Field(ge=0, allow_inf_nan=False)
+    end_time: float = Field(gt=0, allow_inf_nan=False)
+    box: tuple[float, float, float, float] = Field(
+        description="Normalized left, top, right, bottom"
+    )
+    limit: int = Field(default=10, ge=1, le=100)
+    anchor_at: float | None = Field(default=None, allow_inf_nan=False)
+    later: bool = False
+
+
+@router.post(
+    "/{camera_name}/search/change-candidates",
+    response_model=ChangeResults,
+    dependencies=[Depends(require_camera_access)],
+    summary="Find indexed change candidates",
+    description="Return candidate times from the detection stream. Check the original recordings to confirm each change and review gaps in coverage.",
+)
+def change_candidates(
+    request: Request, camera_name: str, body: ChangeSearchRequest
+) -> ChangeResults:
+    """Find changes without opening video in the request thread."""
+    camera = request.app.frigate_config.cameras.get(camera_name)
+    if not camera or not camera.record.change_index:
+        raise HTTPException(status_code=400, detail="Change indexing is disabled")
+    if not _change_search_slots.acquire(blocking=False):
+        raise HTTPException(status_code=429, detail="Too many change searches")
+    try:
+        return query_changes(
+            Recordings._meta.database,
+            camera_name,
+            body.start_time,
+            body.end_time,
+            body.box,
+            body.limit,
+            body.anchor_at,
+            body.later,
+        )
+    except InvalidChangeQuery as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    finally:
+        _change_search_slots.release()
 
 
 class MotionSearchRequest(BaseModel):
